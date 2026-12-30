@@ -346,7 +346,7 @@ export default function CreateOrderScreen() {
                   { color: isQuote ? colors.textInverse : colors.textSecondary },
                 ]}
               >
-                عرض سعر (بدون خصم مخزون)
+                عرض سعر
               </Text>
             </Pressable>
           </View>
