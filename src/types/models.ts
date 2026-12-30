@@ -19,6 +19,8 @@ export interface StoreSettings {
   brandColor: string;
   logoUri: string | null;
   storeLink: string;
+  qrImageUri: string | null;
+  qrLabel: string;
   returnPolicy: string;
   defaultTemplate: InvoiceTemplateId;
   openingCash: number;

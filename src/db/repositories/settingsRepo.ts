@@ -4,6 +4,8 @@ import type { ThemeMode } from '@/config/theme';
 import { getDb } from '@/db/client';
 import type { StoreSettings } from '@/types/models';
 
+const DEFAULT_QR_LABEL = 'امسح للتواصل مع المتجر';
+
 interface StoreSettingsRow {
   id: number;
   store_name: string;
@@ -12,6 +14,8 @@ interface StoreSettingsRow {
   brand_color: string;
   logo_uri: string | null;
   store_link: string;
+  qr_image_uri: string | null;
+  qr_label: string | null;
   return_policy: string;
   default_template: string;
   opening_cash: number;
@@ -34,6 +38,8 @@ function mapSettings(row: StoreSettingsRow): StoreSettings {
     brandColor: row.brand_color,
     logoUri: row.logo_uri,
     storeLink: row.store_link ?? '',
+    qrImageUri: row.qr_image_uri ?? null,
+    qrLabel: row.qr_label?.trim() || DEFAULT_QR_LABEL,
     returnPolicy: row.return_policy,
     defaultTemplate: row.default_template as InvoiceTemplateId,
     openingCash: row.opening_cash,
@@ -66,6 +72,8 @@ export interface UpdateStoreSettingsInput {
   brandColor?: string;
   logoUri?: string | null;
   storeLink?: string;
+  qrImageUri?: string | null;
+  qrLabel?: string;
   returnPolicy?: string;
   defaultTemplate?: InvoiceTemplateId;
   openingCash?: number;
@@ -89,6 +97,8 @@ export async function updateStoreSettings(input: UpdateStoreSettingsInput): Prom
       brand_color = ?,
       logo_uri = ?,
       store_link = ?,
+      qr_image_uri = ?,
+      qr_label = ?,
       return_policy = ?,
       default_template = ?,
       opening_cash = ?,
@@ -106,6 +116,8 @@ export async function updateStoreSettings(input: UpdateStoreSettingsInput): Prom
       input.brandColor ?? current.brandColor,
       input.logoUri !== undefined ? input.logoUri : current.logoUri,
       input.storeLink !== undefined ? input.storeLink.trim() : current.storeLink,
+      input.qrImageUri !== undefined ? input.qrImageUri : current.qrImageUri,
+      input.qrLabel !== undefined ? input.qrLabel.trim() || DEFAULT_QR_LABEL : current.qrLabel,
       input.returnPolicy !== undefined ? input.returnPolicy.trim() : current.returnPolicy,
       input.defaultTemplate ?? current.defaultTemplate,
       input.openingCash !== undefined ? input.openingCash : current.openingCash,

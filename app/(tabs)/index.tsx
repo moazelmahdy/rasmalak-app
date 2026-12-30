@@ -53,7 +53,7 @@ const BUILTIN_CATEGORIES: ExpenseCategory[] = ['ads', 'packaging', 'shipping', '
 
 export default function ProfitsScreen() {
   const { settings, subscription, colors, refreshTick, triggerRefresh } = useApp();
-  const currency = settings?.currency ?? 'SAR';
+  const currency = settings?.currency ?? 'EGP';
 
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());

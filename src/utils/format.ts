@@ -34,7 +34,7 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   bank_transfer: 'تحويل بنكي',
   instapay: 'إنستاباي',
   stc_pay: 'STC Pay',
-  wallet: 'محفظة إلكترونية',
+  wallet: 'فودافون كاش / محفظة',
   card: 'بطاقة',
 };
 
@@ -47,7 +47,7 @@ export const EXPENSE_CATEGORY_LABELS: Record<ExpenseCategory, string> = {
 };
 
 export function formatMoney(amount: number, currency: CurrencyCode): string {
-  const cfg = CURRENCIES[currency] ?? CURRENCIES.SAR;
+  const cfg = CURRENCIES[currency] ?? CURRENCIES.EGP;
   const safe = Number.isFinite(amount) ? amount : 0;
   const hasFraction = Math.abs(safe % 1) > 0.001;
   const formatted = safe.toLocaleString('en-US', {

@@ -37,7 +37,7 @@ const SEGMENTS: { key: CustomerSegmentFilter; label: string }[] = [
 
 export default function CustomersScreen() {
   const { settings, subscription, colors, refreshTick } = useApp();
-  const currency = settings?.currency ?? 'SAR';
+  const currency = settings?.currency ?? 'EGP';
 
   const [filter, setFilter] = useState<CustomerSegmentFilter>('all');
   const [search, setSearch] = useState('');

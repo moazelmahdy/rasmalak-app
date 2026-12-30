@@ -59,7 +59,7 @@ const MOVEMENT_LABELS: Record<StockMovement['movementType'], string> = {
 
 export default function InventoryScreen() {
   const { settings, subscription, colors, refreshTick, triggerRefresh } = useApp();
-  const currency = settings?.currency ?? 'SAR';
+  const currency = settings?.currency ?? 'EGP';
 
   const [filter, setFilter] = useState<InventoryFilter>('all');
   const [search, setSearch] = useState('');

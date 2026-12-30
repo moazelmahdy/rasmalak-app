@@ -51,7 +51,7 @@ export function WhatsAppCampaignModal({
 }: WhatsAppCampaignModalProps) {
   const { settings, colors } = useApp();
   const storeName = settings?.storeName ?? 'المتجر';
-  const currency = settings?.currency ?? 'SAR';
+  const currency = settings?.currency ?? 'EGP';
 
   const [segment, setSegment] = useState<CustomerSegmentFilter>('all');
   const [message, setMessage] = useState(QUICK_TEMPLATES[0].body);

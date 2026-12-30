@@ -6,7 +6,7 @@ import { createProduct } from '@/db/repositories/productsRepo';
 import { updateStoreSettings } from '@/db/repositories/settingsRepo';
 
 /**
- * يضيف بيانات تجريبية واقعية (منتجات، خدمات، عملاء، طلبات، ومصاريف) لاختبار الشاشات بسرعة.
+ * يضيف بيانات تجريبية واقعية للسوق المصري (جنيه مصري، إنستاباي، فودافون كاش، كاش).
  */
 export async function seedDemoData(): Promise<void> {
   const db = await getDb();
@@ -17,17 +17,18 @@ export async function seedDemoData(): Promise<void> {
 
   await updateStoreSettings({
     storeName: 'متجر ليان للهدايا والعطور',
-    phone: '0551234567',
-    currency: 'SAR',
-    openingCash: 1500,
+    phone: '01012345678',
+    currency: 'EGP',
+    openingCash: 5000,
+    qrLabel: 'امسح للتواصل أو للدفع',
   });
 
   const p1 = await createProduct({
     name: 'عطر عود ملكي 100مل',
     type: 'product',
     sku: 'OUD-100',
-    costPrice: 85,
-    salePrice: 195,
+    costPrice: 180,
+    salePrice: 390,
     stockQty: 18,
     lowStockThreshold: 5,
   });
@@ -36,8 +37,8 @@ export async function seedDemoData(): Promise<void> {
     name: 'بوكس هدية فاخر مع تغليف',
     type: 'product',
     sku: 'BOX-VIP',
-    costPrice: 45,
-    salePrice: 120,
+    costPrice: 95,
+    salePrice: 240,
     stockQty: 4,
     lowStockThreshold: 5,
   });
@@ -46,8 +47,8 @@ export async function seedDemoData(): Promise<void> {
     name: 'شمعة صويا فانيليا',
     type: 'product',
     sku: 'CND-01',
-    costPrice: 22,
-    salePrice: 65,
+    costPrice: 45,
+    salePrice: 130,
     stockQty: 2,
     lowStockThreshold: 4,
   });
@@ -55,13 +56,13 @@ export async function seedDemoData(): Promise<void> {
   const s1 = await createProduct({
     name: 'تغليف خاص + كارت إهداء مكتوب',
     type: 'service',
-    costPrice: 5,
-    salePrice: 25,
+    costPrice: 15,
+    salePrice: 60,
   });
 
-  const c1 = await createCustomer({ name: 'سارة العتيبي', phone: '0551112233' });
-  const c2 = await createCustomer({ name: 'أحمد منصور', phone: '0504445566' });
-  const c3 = await createCustomer({ name: 'نورة القحطاني', phone: '0567778899' });
+  const c1 = await createCustomer({ name: 'سارة محمد', phone: '01011122334' });
+  const c2 = await createCustomer({ name: 'أحمد منصور', phone: '01144455667' });
+  const c3 = await createCustomer({ name: 'نورهان علي', phone: '01277788990' });
 
   const now = new Date();
   const prevMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 15).toISOString();
@@ -73,9 +74,9 @@ export async function seedDemoData(): Promise<void> {
     customerName: c1.name,
     customerPhone: c1.phone,
     paymentType: 'full',
-    paymentMethod: 'bank_transfer',
-    paidAmount: 390,
-    shippingFee: 20,
+    paymentMethod: 'instapay',
+    paidAmount: 780,
+    shippingFee: 50,
     createdAt: prevMonthDate,
     items: [
       {
@@ -97,9 +98,9 @@ export async function seedDemoData(): Promise<void> {
     customerName: c1.name,
     customerPhone: c1.phone,
     paymentType: 'full',
-    paymentMethod: 'stc_pay',
-    paidAmount: 340,
-    shippingFee: 20,
+    paymentMethod: 'instapay',
+    paidAmount: 690,
+    shippingFee: 50,
     items: [
       {
         productId: p1.id,
@@ -129,16 +130,16 @@ export async function seedDemoData(): Promise<void> {
   });
   await deliverAndCollectOrder(o1.id);
 
-  // طلب بعربون مع الشحن (عليه متبقي)
+  // طلب بعربون فودافون كاش مع الشحن (عليه متبقي)
   await createOrder({
     isQuote: false,
     customerId: c2.id,
     customerName: c2.name,
     customerPhone: c2.phone,
     paymentType: 'deposit',
-    paymentMethod: 'bank_transfer',
-    paidAmount: 100,
-    shippingFee: 25,
+    paymentMethod: 'wallet',
+    paidAmount: 200,
+    shippingFee: 60,
     items: [
       {
         productId: p1.id,
@@ -182,17 +183,17 @@ export async function seedDemoData(): Promise<void> {
 
   await createExpense({
     category: 'ads',
-    amount: 95,
-    note: 'إعلان انستجرام وتيك توك',
+    amount: 250,
+    note: 'إعلان فيسبوك وانستجرام',
   });
   await createExpense({
     category: 'packaging',
-    amount: 40,
-    note: 'أكياس وورق تغليف',
+    amount: 120,
+    note: 'علب وأكياس تغليف',
   });
   await createExpense({
     category: 'ads',
-    amount: 80,
+    amount: 200,
     note: 'إعلان الشهر اللي فات',
     expenseDate: prevMonthDate,
   });

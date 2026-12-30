@@ -13,7 +13,7 @@ export function normalizeWhatsAppPhone(rawPhone: string, currency: CurrencyCode)
   if (!digits) return '';
   if (digits.startsWith('00')) return digits.slice(2);
 
-  const countryCode = CURRENCIES[currency]?.countryCode ?? '966';
+  const countryCode = CURRENCIES[currency]?.countryCode ?? '20';
   if (digits.startsWith(countryCode)) return digits;
   if (digits.startsWith('0')) return `${countryCode}${digits.slice(1)}`;
   return `${countryCode}${digits}`;

@@ -1,12 +1,12 @@
 import React, { useMemo } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, StyleSheet, Text, View } from 'react-native';
 import QRCode from 'qrcode';
 import Svg, { Rect } from 'react-native-svg';
 import { COLORS } from '@/config/theme';
 import { normalizeWhatsAppPhone } from '@/services/whatsapp';
 import type { StoreSettings } from '@/types/models';
 
-export function resolveStoreQrValue(settings: StoreSettings): string {
+export function resolveStoreQrValue(settings: Pick<StoreSettings, 'storeLink' | 'phone' | 'currency'>): string {
   const link = settings.storeLink?.trim();
   if (link) {
     if (/^https?:\/\//i.test(link)) return link;
@@ -62,32 +62,38 @@ export function buildQrSvgString(value: string, pixelSize = 84): string {
 
 interface StoreQrCodeProps {
   value: string;
+  imageUri?: string | null;
   size?: number;
   label?: string;
 }
 
-export function StoreQrCode({ value, size = 76, label }: StoreQrCodeProps) {
-  const matrix = useMemo(() => createQrMatrix(value), [value]);
+export function StoreQrCode({ value, imageUri, size = 76, label }: StoreQrCodeProps) {
+  const matrix = useMemo(
+    () => (imageUri ? null : createQrMatrix(value)),
+    [value, imageUri]
+  );
 
-  if (!matrix) return null;
+  if (!imageUri && !matrix) return null;
 
   const quietZone = 2;
-  const viewSize = matrix.size + quietZone * 2;
+  const viewSize = matrix ? matrix.size + quietZone * 2 : 25;
   const rects: React.ReactElement[] = [];
 
-  for (let row = 0; row < matrix.size; row += 1) {
-    for (let col = 0; col < matrix.size; col += 1) {
-      if (matrix.data[row * matrix.size + col]) {
-        rects.push(
-          <Rect
-            key={`${row}-${col}`}
-            x={col + quietZone}
-            y={row + quietZone}
-            width={1}
-            height={1}
-            fill={COLORS.text}
-          />
-        );
+  if (matrix) {
+    for (let row = 0; row < matrix.size; row += 1) {
+      for (let col = 0; col < matrix.size; col += 1) {
+        if (matrix.data[row * matrix.size + col]) {
+          rects.push(
+            <Rect
+              key={`${row}-${col}`}
+              x={col + quietZone}
+              y={row + quietZone}
+              width={1}
+              height={1}
+              fill={COLORS.text}
+            />
+          );
+        }
       }
     }
   }
@@ -95,17 +101,25 @@ export function StoreQrCode({ value, size = 76, label }: StoreQrCodeProps) {
   return (
     <View style={styles.container}>
       <View style={styles.frame}>
-        <Svg
-          width={size}
-          height={size}
-          viewBox={`0 0 ${viewSize} ${viewSize}`}
-        >
-          <Rect x={0} y={0} width={viewSize} height={viewSize} fill="#FFFFFF" />
-          {rects}
-        </Svg>
+        {imageUri ? (
+          <Image
+            source={{ uri: imageUri }}
+            style={{ width: size, height: size, borderRadius: 4 }}
+            resizeMode="contain"
+          />
+        ) : (
+          <Svg
+            width={size}
+            height={size}
+            viewBox={`0 0 ${viewSize} ${viewSize}`}
+          >
+            <Rect x={0} y={0} width={viewSize} height={viewSize} fill="#FFFFFF" />
+            {rects}
+          </Svg>
+        )}
       </View>
       {label ? (
-        <Text style={[styles.label, Platform.OS === 'ios' && { letterSpacing: 0 }]}>
+        <Text style={[styles.label, Platform.OS === 'ios' && { letterSpacing: 0 }]} numberOfLines={2}>
           {label}
         </Text>
       ) : null}
@@ -117,6 +131,7 @@ const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
     gap: 4,
+    maxWidth: 108,
   },
   frame: {
     padding: 4,

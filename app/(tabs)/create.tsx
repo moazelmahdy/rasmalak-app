@@ -65,7 +65,7 @@ const PAYMENT_METHODS: PaymentMethod[] = [
 export default function CreateOrderScreen() {
   const router = useRouter();
   const { settings, subscription, colors, refreshTick, triggerRefresh } = useApp();
-  const currency = settings?.currency ?? 'SAR';
+  const currency = settings?.currency ?? 'EGP';
 
   const [isQuote, setIsQuote] = useState(false);
   const [customers, setCustomers] = useState<Customer[]>([]);

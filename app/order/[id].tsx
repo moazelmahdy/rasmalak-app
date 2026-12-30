@@ -36,7 +36,7 @@ export default function OrderDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { settings, subscription, colors, triggerRefresh } = useApp();
-  const currency = settings?.currency ?? 'SAR';
+  const currency = settings?.currency ?? 'EGP';
 
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
@@ -292,7 +292,12 @@ export default function OrderDetailScreen() {
 
           {/* الإجماليات + باركود QR */}
           <View style={styles.footerGrid}>
-            <StoreQrCode value={qrValue} size={74} label="امسح للتواصل" />
+            <StoreQrCode
+              value={qrValue}
+              imageUri={settings.qrImageUri}
+              size={74}
+              label={settings.qrLabel || 'امسح للتواصل'}
+            />
 
             <View
               style={[

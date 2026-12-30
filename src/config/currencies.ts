@@ -1,4 +1,4 @@
-export type CurrencyCode = 'SAR' | 'EGP' | 'AED' | 'KWD' | 'QAR' | 'BHD' | 'OMR' | 'JOD';
+export type CurrencyCode = 'EGP' | 'SAR' | 'AED' | 'KWD' | 'QAR' | 'BHD' | 'OMR' | 'JOD';
 
 export interface CurrencyConfig {
   code: CurrencyCode;
@@ -9,18 +9,18 @@ export interface CurrencyConfig {
 }
 
 export const CURRENCIES: Record<CurrencyCode, CurrencyConfig> = {
-  SAR: {
-    code: 'SAR',
-    symbol: 'ر.س',
-    nameAr: 'ريال سعودي',
-    countryCode: '966',
-    decimals: 2,
-  },
   EGP: {
     code: 'EGP',
     symbol: 'ج.م',
     nameAr: 'جنيه مصري',
     countryCode: '20',
+    decimals: 2,
+  },
+  SAR: {
+    code: 'SAR',
+    symbol: 'ر.س',
+    nameAr: 'ريال سعودي',
+    countryCode: '966',
     decimals: 2,
   },
   AED: {
@@ -69,4 +69,4 @@ export const CURRENCIES: Record<CurrencyCode, CurrencyConfig> = {
 
 export const CURRENCY_LIST: CurrencyConfig[] = Object.values(CURRENCIES);
 
-export const DEFAULT_CURRENCY: CurrencyCode = 'SAR';
+export const DEFAULT_CURRENCY: CurrencyCode = 'EGP';

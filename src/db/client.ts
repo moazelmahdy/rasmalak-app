@@ -12,6 +12,8 @@ async function ensureStoreSettingsColumns(db: SQLite.SQLiteDatabase): Promise<vo
 
   const additions: { name: string; ddl: string }[] = [
     { name: 'store_link', ddl: "TEXT NOT NULL DEFAULT ''" },
+    { name: 'qr_image_uri', ddl: 'TEXT' },
+    { name: 'qr_label', ddl: "TEXT NOT NULL DEFAULT 'امسح للتواصل مع المتجر'" },
     { name: 'account_email', ddl: 'TEXT' },
     { name: 'account_user_id', ddl: 'TEXT' },
     { name: 'last_backup_at', ddl: 'TEXT' },
@@ -55,7 +57,7 @@ async function initializeDatabase(): Promise<SQLite.SQLiteDatabase> {
       [
         'متجر راس مالك',
         '',
-        'SAR',
+        'EGP',
         '#0F766E',
         'الاستبدال خلال 3 أيام من الاستلام بشرط بقاء المنتج بحالته الأصلية.',
         'whatsapp_card',

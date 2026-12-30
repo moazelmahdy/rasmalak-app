@@ -64,7 +64,7 @@ const STATUS_TONE: Record<OrderStatus, BadgeTone> = {
 export default function OrdersScreen() {
   const router = useRouter();
   const { settings, colors, refreshTick, triggerRefresh } = useApp();
-  const currency = settings?.currency ?? 'SAR';
+  const currency = settings?.currency ?? 'EGP';
 
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());

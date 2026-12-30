@@ -35,7 +35,10 @@ export function buildReceiptHtml(params: {
   const showLogo = allowCustomBranding && Boolean(settings.logoUri);
   const title = order.status === 'quote' ? 'عرض سعر تجاري' : 'إيصال طلب تجاري';
   const qrValue = resolveStoreQrValue(settings);
-  const qrSvg = buildQrSvgString(qrValue, 78);
+  const qrContent = settings.qrImageUri
+    ? `<img src="${escapeHtml(settings.qrImageUri)}" alt="QR" style="width:78px;height:78px;object-fit:contain;border-radius:6px;display:block;" />`
+    : buildQrSvgString(qrValue, 78);
+  const qrCaption = settings.qrLabel?.trim() || 'امسح للتواصل مع المتجر';
 
   const itemsRows = (order.items ?? [])
     .map(
@@ -154,8 +157,8 @@ export function buildReceiptHtml(params: {
 
       <div class="summary-grid">
         <div class="qr-box">
-          ${qrSvg}
-          <p class="qr-cap">امسح للتواصل مع المتجر</p>
+          ${qrContent}
+          <p class="qr-cap">${escapeHtml(qrCaption)}</p>
         </div>
 
         <div class="totals">

@@ -18,7 +18,9 @@ import {
   Crown,
   Database,
   ImagePlus,
+  Link2,
   Moon,
+  QrCode,
   RefreshCw,
   Save,
   Sun,
@@ -27,6 +29,7 @@ import {
   UserCircle2,
   X,
 } from 'lucide-react-native';
+import { resolveStoreQrValue, StoreQrCode } from '@/components/StoreQrCode';
 import { CURRENCY_LIST, type CurrencyCode } from '@/config/currencies';
 import { LEGAL_RECEIPT_NOTICE, PLAN_CONFIG } from '@/config/plans';
 import { BRAND_COLOR_PRESETS, CARD_ELEVATION, RADIUS, SPACING } from '@/config/theme';
@@ -42,7 +45,14 @@ export default function SettingsScreen() {
   const [storeName, setStoreName] = useState(settings?.storeName ?? 'متجر راس مالك');
   const [phone, setPhone] = useState(settings?.phone ?? '');
   const [storeLink, setStoreLink] = useState(settings?.storeLink ?? '');
-  const [currency, setCurrency] = useState<CurrencyCode>(settings?.currency ?? 'SAR');
+  const [qrMode, setQrMode] = useState<'auto' | 'upload'>(
+    settings?.qrImageUri ? 'upload' : 'auto'
+  );
+  const [qrImageUri, setQrImageUri] = useState<string | null>(settings?.qrImageUri ?? null);
+  const [qrLabel, setQrLabel] = useState(
+    settings?.qrLabel ?? 'امسح للتواصل مع المتجر'
+  );
+  const [currency, setCurrency] = useState<CurrencyCode>(settings?.currency ?? 'EGP');
   const [brandColor, setBrandColor] = useState(settings?.brandColor ?? colors.primary);
   const [logoUri, setLogoUri] = useState<string | null>(settings?.logoUri ?? null);
   const [openingCash, setOpeningCash] = useState(String(settings?.openingCash ?? 0));
@@ -81,6 +91,31 @@ export default function SettingsScreen() {
     }
   };
 
+  const handlePickQrImage = async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert('إذن الصور مطلوب', 'اسمح للتطبيق بالوصول للصور لرفع صورة QR.');
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.6,
+      base64: true,
+    });
+
+    if (!result.canceled && result.assets[0]) {
+      const asset = result.assets[0];
+      const nextUri = asset.base64
+        ? `data:image/jpeg;base64,${asset.base64}`
+        : asset.uri;
+      setQrImageUri(nextUri);
+      setQrMode('upload');
+    }
+  };
+
   const handleSave = async () => {
     setSaving(true);
     try {
@@ -88,6 +123,8 @@ export default function SettingsScreen() {
         storeName,
         phone,
         storeLink,
+        qrImageUri: qrMode === 'upload' ? qrImageUri : null,
+        qrLabel,
         currency,
         brandColor,
         logoUri,
@@ -106,7 +143,7 @@ export default function SettingsScreen() {
     try {
       await seedDemoData();
       triggerRefresh();
-      Alert.alert('تم التحميل', 'تمت إضافة بيانات تجريبية (منتجات، عملاء، طلبات، ومصاريف).');
+      Alert.alert('تم التحميل', 'تمت إضافة بيانات تجريبية للسوق المصري (جنيه مصري، إنستاباي، فودافون كاش).');
     } catch (err) {
       Alert.alert('تنبيه', err instanceof Error ? err.message : 'تعذر تحميل البيانات.');
     }
@@ -149,6 +186,7 @@ export default function SettingsScreen() {
     { backgroundColor: colors.surfaceAlt, borderColor: colors.borderStrong, color: colors.text },
   ];
   const isLinked = Boolean(settings?.accountEmail || settings?.accountUserId);
+  const previewQrValue = resolveStoreQrValue({ storeLink, phone, currency });
 
   return (
     <KeyboardAvoidingView
@@ -257,9 +295,9 @@ export default function SettingsScreen() {
           </Pressable>
         </View>
 
-        {/* بيانات المتجر واللوجو والـ QR */}
+        {/* بيانات المتجر واللوجو والعملة */}
         <View style={cardStyle}>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>بيانات المتجر والهوية</Text>
+          <Text style={[styles.cardTitle, { color: colors.text }]}>بيانات المتجر والعملة</Text>
 
           <View style={styles.logoSection}>
             {logoUri ? (
@@ -310,29 +348,14 @@ export default function SettingsScreen() {
               value={phone}
               onChangeText={setPhone}
               keyboardType="phone-pad"
-              placeholder="مثال: 0551234567 أو 01012345678"
+              placeholder="مثال: 01012345678"
               placeholderTextColor={colors.textMuted}
               style={inputStyle}
             />
           </View>
 
           <View style={styles.field}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>
-              رابط المتجر للباركود QR (اختياري)
-            </Text>
-            <TextInput
-              value={storeLink}
-              onChangeText={setStoreLink}
-              autoCapitalize="none"
-              keyboardType="url"
-              placeholder="رابط انستجرام أو المتجر — أو يترك فارغاً للواتساب تلقائياً"
-              placeholderTextColor={colors.textMuted}
-              style={inputStyle}
-            />
-          </View>
-
-          <View style={styles.field}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>العملة</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>العملة (الأساسي: الجنيه المصري)</Text>
             <View style={styles.currencyWrap}>
               {CURRENCY_LIST.map((c) => {
                 const active = currency === c.code;
@@ -402,18 +425,164 @@ export default function SettingsScreen() {
               style={[inputStyle, { minHeight: 74, textAlignVertical: 'top' }]}
             />
           </View>
-
-          <Pressable
-            onPress={handleSave}
-            disabled={saving}
-            style={[styles.saveBtn, { backgroundColor: colors.primary }, saving && { opacity: 0.6 }]}
-          >
-            <Save size={16} color={colors.textInverse} />
-            <Text style={[styles.saveBtnText, { color: colors.textInverse }]}>
-              {saving ? 'جاري الحفظ...' : 'حفظ الإعدادات'}
-            </Text>
-          </Pressable>
         </View>
+
+        {/* كارت باركود QR على الإيصالات: توليد تلقائي أو رفع صورة جاهزة */}
+        <View style={cardStyle}>
+          <View style={styles.qrCardHeader}>
+            <QrCode size={18} color={colors.primary} />
+            <Text style={[styles.cardTitle, { color: colors.text }]}>
+              باركود QR على الإيصالات
+            </Text>
+          </View>
+          <Text style={[styles.helperText, { color: colors.textMuted }]}>
+            مش لازم ترفع صورة — التطبيق بيولّد الباركود تلقائياً من رابطك أو رقم واتسابك. أو تقدر ترفع صورة QR جاهزة زي باركود إنستاباي أو المحفظة.
+          </Text>
+
+          <View style={styles.themeRow}>
+            <Pressable
+              onPress={() => setQrMode('auto')}
+              style={[
+                styles.themeBtn,
+                {
+                  backgroundColor: qrMode === 'auto' ? colors.primary : colors.surfaceAlt,
+                  borderColor: qrMode === 'auto' ? colors.primary : colors.border,
+                },
+              ]}
+            >
+              <Link2 size={15} color={qrMode === 'auto' ? '#FFFFFF' : colors.textSecondary} />
+              <Text
+                style={[
+                  styles.qrModeText,
+                  { color: qrMode === 'auto' ? '#FFFFFF' : colors.textSecondary },
+                ]}
+              >
+                توليد تلقائي (رابط/واتساب)
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => setQrMode('upload')}
+              style={[
+                styles.themeBtn,
+                {
+                  backgroundColor: qrMode === 'upload' ? colors.primary : colors.surfaceAlt,
+                  borderColor: qrMode === 'upload' ? colors.primary : colors.border,
+                },
+              ]}
+            >
+              <ImagePlus size={15} color={qrMode === 'upload' ? '#FFFFFF' : colors.textSecondary} />
+              <Text
+                style={[
+                  styles.qrModeText,
+                  { color: qrMode === 'upload' ? '#FFFFFF' : colors.textSecondary },
+                ]}
+              >
+                رفع صورة QR جاهزة
+              </Text>
+            </Pressable>
+          </View>
+
+          {qrMode === 'auto' ? (
+            <View style={styles.field}>
+              <Text style={[styles.label, { color: colors.textSecondary }]}>
+                رابط إنستجرام / إنستاباي / متجرك (اختياري)
+              </Text>
+              <TextInput
+                value={storeLink}
+                onChangeText={setStoreLink}
+                autoCapitalize="none"
+                keyboardType="url"
+                placeholder="لو سيبته فاضي هيعمل QR لرقم الواتساب تلقائياً"
+                placeholderTextColor={colors.textMuted}
+                style={inputStyle}
+              />
+            </View>
+          ) : (
+            <View style={styles.logoSection}>
+              {qrImageUri ? (
+                <View style={styles.logoPreviewWrap}>
+                  <Image
+                    source={{ uri: qrImageUri }}
+                    style={[styles.logoPreview, { backgroundColor: '#FFFFFF' }]}
+                    resizeMode="contain"
+                  />
+                  <Pressable
+                    onPress={() => setQrImageUri(null)}
+                    style={[styles.logoRemoveBtn, { backgroundColor: colors.danger }]}
+                    accessibilityLabel="حذف صورة QR"
+                  >
+                    <X size={13} color="#FFFFFF" />
+                  </Pressable>
+                </View>
+              ) : (
+                <View
+                  style={[
+                    styles.logoPlaceholder,
+                    { backgroundColor: colors.surfaceAlt, borderColor: colors.borderStrong },
+                  ]}
+                >
+                  <QrCode size={22} color={colors.textMuted} />
+                </View>
+              )}
+              <View style={{ flex: 1, gap: 6 }}>
+                <Text style={[styles.label, { color: colors.text }]}>
+                  سكرين شوت QR إنستاباي أو المحفظة أو صفحتك
+                </Text>
+                <Pressable
+                  onPress={handlePickQrImage}
+                  style={[
+                    styles.pickLogoBtn,
+                    { backgroundColor: colors.primarySoft, borderColor: colors.primaryLight },
+                  ]}
+                >
+                  <Text style={[styles.pickLogoText, { color: colors.primary }]}>
+                    {qrImageUri ? 'تغيير صورة QR' : 'رفع صورة QR من الاستوديو'}
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          )}
+
+          <View style={styles.field}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>النص تحت الباركود</Text>
+            <TextInput
+              value={qrLabel}
+              onChangeText={setQrLabel}
+              placeholder="مثال: امسح للدفع عبر إنستاباي أو للتواصل"
+              placeholderTextColor={colors.textMuted}
+              style={inputStyle}
+            />
+          </View>
+
+          <View
+            style={[
+              styles.qrPreviewBox,
+              { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              معاينة الباركود كما سيظهر على الإيصال:
+            </Text>
+            <StoreQrCode
+              value={previewQrValue}
+              imageUri={qrMode === 'upload' ? qrImageUri : null}
+              size={84}
+              label={qrLabel || 'امسح للتواصل مع المتجر'}
+            />
+          </View>
+        </View>
+
+        <Pressable
+          onPress={handleSave}
+          disabled={saving}
+          style={[styles.saveBtn, { backgroundColor: colors.primary }, saving && { opacity: 0.6 }]}
+        >
+          <Save size={16} color={colors.textInverse} />
+          <Text style={[styles.saveBtnText, { color: colors.textInverse }]}>
+            {saving ? 'جاري الحفظ...' : 'حفظ الإعدادات'}
+          </Text>
+        </Pressable>
 
         {/* أدوات تجربة سريعة */}
         <View style={cardStyle}>
@@ -423,7 +592,7 @@ export default function SettingsScreen() {
             style={[styles.demoBtn, { backgroundColor: colors.primarySoft }]}
           >
             <Database size={16} color={colors.primary} />
-            <Text style={[styles.demoBtnText, { color: colors.primary }]}>تحميل بيانات تجريبية جاهزة</Text>
+            <Text style={[styles.demoBtnText, { color: colors.primary }]}>تحميل بيانات تجريبية للسوق المصري</Text>
           </Pressable>
           <Pressable
             onPress={handleClearAll}
@@ -449,18 +618,29 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   cardTitle: { fontSize: 15, fontWeight: '800' },
+  helperText: { fontSize: 12, lineHeight: 18 },
   themeRow: { flexDirection: 'row', gap: 10 },
   themeBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 7,
+    gap: 6,
     paddingVertical: 11,
+    paddingHorizontal: 6,
     borderRadius: RADIUS.md,
     borderWidth: 1,
   },
   themeBtnText: { fontSize: 13, fontWeight: '800' },
+  qrModeText: { fontSize: 11, fontWeight: '800', textAlign: 'center' },
+  qrCardHeader: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  qrPreviewBox: {
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    padding: SPACING.md,
+    alignItems: 'center',
+    gap: 8,
+  },
   accountShortcut: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -548,7 +728,6 @@ const styles = StyleSheet.create({
     gap: 8,
     borderRadius: RADIUS.md,
     paddingVertical: 14,
-    marginTop: 4,
   },
   saveBtnText: { fontSize: 14, fontWeight: '800' },
   demoBtn: {
