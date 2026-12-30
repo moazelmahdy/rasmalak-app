@@ -1425,7 +1425,7 @@
       const newCost = Math.max(0, parseNum(document.getElementById('rsCost').value));
       p.stockQty += q;
       if (newCost > 0) p.costPrice = newCost;
-      state.stockMovements.push({ id: state.nextIds.move++, productName: p.name, movementType: 'restock', quantityDelta: q, createdAt: new Date().toISOString() });
+      state.stockMovements.push({ id: state.nextIds.movement++, productId: p.id, productName: p.name, movementType: 'restock', quantityDelta: q, unitCost: p.costPrice, createdAt: new Date().toISOString() });
       closeModal();
       showToast(`تمت إضافة ${q} إلى ${p.name}`);
       render();
