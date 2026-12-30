@@ -448,7 +448,7 @@ export default function InventoryScreen() {
                         </Text>
                       </View>
                       <View style={styles.metricCell}>
-                        <Text style={[styles.metricLabel, { color: colors.textMuted }]}>الرصيد</Text>
+                        <Text style={[styles.metricLabel, { color: colors.textMuted }]}>الكمية</Text>
                         <Text
                           style={[
                             styles.metricVal,
