@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,18 +16,30 @@ import {
   AlertTriangle,
   Check,
   Minus,
+  PackagePlus,
   Plus,
   ShoppingBag,
+  Sparkles,
   UserPlus,
 } from 'lucide-react-native';
 import { AppModal } from '@/components/AppModal';
 import { ScreenHeader } from '@/components/ScreenHeader';
-import { COLORS, RADIUS, SPACING } from '@/config/theme';
+import { CARD_ELEVATION, RADIUS, SPACING } from '@/config/theme';
 import { useApp } from '@/context/AppContext';
 import { listCustomers } from '@/db/repositories/customersRepo';
 import { countMonthlyOrders, createOrder } from '@/db/repositories/ordersRepo';
-import { listProducts } from '@/db/repositories/productsRepo';
-import type { Customer, PaymentMethod, PaymentType, Product } from '@/types/models';
+import {
+  createProduct,
+  getActiveCatalogCount,
+  listProducts,
+} from '@/db/repositories/productsRepo';
+import type {
+  CatalogItemType,
+  Customer,
+  PaymentMethod,
+  PaymentType,
+  Product,
+} from '@/types/models';
 import {
   formatMoney,
   PAYMENT_METHOD_LABELS,
@@ -50,7 +64,7 @@ const PAYMENT_METHODS: PaymentMethod[] = [
 
 export default function CreateOrderScreen() {
   const router = useRouter();
-  const { settings, subscription, refreshTick, triggerRefresh } = useApp();
+  const { settings, subscription, colors, refreshTick, triggerRefresh } = useApp();
   const currency = settings?.currency ?? 'SAR';
 
   const [isQuote, setIsQuote] = useState(false);
@@ -70,6 +84,15 @@ export default function CreateOrderScreen() {
   const [discountInput, setDiscountInput] = useState('0');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
+
+  // Quick Add Product/Service modal inside Create screen
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [qaType, setQaType] = useState<CatalogItemType>('product');
+  const [qaName, setQaName] = useState('');
+  const [qaCost, setQaCost] = useState('');
+  const [qaSale, setQaSale] = useState('');
+  const [qaStock, setQaStock] = useState('5');
+  const [qaSaving, setQaSaving] = useState(false);
 
   const loadRefs = useCallback(async () => {
     const [cList, pList] = await Promise.all([listCustomers(), listProducts()]);
@@ -103,6 +126,58 @@ export default function CreateOrderScreen() {
         )
         .filter((line) => line.quantity > 0)
     );
+  };
+
+  const openQuickAdd = async () => {
+    const limit = subscription?.limits.maxCatalogItems ?? null;
+    if (limit !== null) {
+      const count = await getActiveCatalogCount();
+      if (count >= limit) {
+        Alert.alert(
+          'وصلت للحد المجاني',
+          `الباقة المجانية تسمح بـ ${limit} منتجات/خدمات. فعّل باقة Pro لإضافة عدد غير محدود.`
+        );
+        return;
+      }
+    }
+    setQaType('product');
+    setQaName('');
+    setQaCost('');
+    setQaSale('');
+    setQaStock('5');
+    setQuickAddOpen(true);
+  };
+
+  const handleQuickAddSave = async () => {
+    if (!qaName.trim()) {
+      Alert.alert('تنبيه', 'اكتب اسم المنتج أو الخدمة.');
+      return;
+    }
+    const sale = parseAmount(qaSale);
+    if (sale <= 0) {
+      Alert.alert('تنبيه', 'اكتب سعر بيع أكبر من صفر.');
+      return;
+    }
+
+    setQaSaving(true);
+    try {
+      const created = await createProduct({
+        name: qaName,
+        type: qaType,
+        costPrice: Math.max(0, parseAmount(qaCost)),
+        salePrice: sale,
+        stockQty: qaType === 'product' ? Math.max(0, Math.floor(parseAmount(qaStock))) : 0,
+        lowStockThreshold: qaType === 'product' ? 3 : 0,
+      });
+      await loadRefs();
+      addToCart(created);
+      triggerRefresh();
+      setQuickAddOpen(false);
+    } catch (err) {
+      Alert.alert('خطأ', err instanceof Error ? err.message : 'تعذر إضافة الصنف.');
+    } finally {
+      setQaSaving(false);
+    }
   };
 
   const totals = useMemo(() => {
@@ -177,7 +252,6 @@ export default function CreateOrderScreen() {
         })),
       });
 
-      // Reset form
       setCart([]);
       setSelectedCustomer(null);
       setCustomerName('');
@@ -203,273 +277,357 @@ export default function CreateOrderScreen() {
     }
   };
 
+  const cardStyle = [
+    styles.card,
+    CARD_ELEVATION,
+    { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.shadowColor },
+  ];
+  const inputStyle = [
+    styles.input,
+    { backgroundColor: colors.surfaceAlt, borderColor: colors.borderStrong, color: colors.text },
+  ];
+
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScreenHeader
-        title="طلب أو عرض سعر جديد"
-        subtitle="خصم تلقائي من المخزون للمنتجات فقط"
-      />
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.headerBg }]} edges={['top']}>
+      <KeyboardAvoidingView
+        style={{ flex: 1, backgroundColor: colors.bg }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScreenHeader
+          title="طلب أو عرض سعر جديد"
+          subtitle="خصم تلقائي من المخزون للمنتجات فقط"
+        />
 
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        {/* نوع المستند */}
-        <View style={styles.segmentRow}>
-          <Pressable
-            onPress={() => setIsQuote(false)}
-            style={[styles.segmentBtn, !isQuote && styles.segmentBtnActive]}
-          >
-            <Text style={[styles.segmentText, !isQuote && styles.segmentTextActive]}>
-              طلب جديد
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => setIsQuote(true)}
-            style={[styles.segmentBtn, isQuote && styles.segmentBtnActive]}
-          >
-            <Text style={[styles.segmentText, isQuote && styles.segmentTextActive]}>
-              عرض سعر (بدون خصم مخزون)
-            </Text>
-          </Pressable>
-        </View>
-
-        {/* بيانات العميل */}
-        <View style={styles.card}>
-          <View style={styles.cardHeader}>
-            <Text style={styles.cardTitle}>بيانات العميل</Text>
-            {customers.length > 0 ? (
-              <Pressable
-                onPress={() => setCustomerPickerOpen(true)}
-                style={styles.pickBtn}
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          {/* نوع المستند */}
+          <View style={styles.segmentRow}>
+            <Pressable
+              onPress={() => setIsQuote(false)}
+              style={[
+                styles.segmentBtn,
+                {
+                  backgroundColor: !isQuote ? colors.primary : colors.surface,
+                  borderColor: !isQuote ? colors.primary : colors.border,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.segmentText,
+                  { color: !isQuote ? colors.textInverse : colors.textSecondary },
+                ]}
               >
-                <UserPlus size={14} color={COLORS.primary} />
-                <Text style={styles.pickBtnText}>اختر من عملائك</Text>
-              </Pressable>
-            ) : null}
-          </View>
-
-          {selectedCustomer && selectedCustomer.returnCount >= 2 ? (
-            <View style={styles.returnWarning}>
-              <AlertTriangle size={16} color={COLORS.danger} />
-              <Text style={styles.returnWarningText}>
-                تنبيه: العميل ده عنده {selectedCustomer.returnCount} مرتجعات سابقة! يُنصح بأخذ عربون قبل الشحن.
+                طلب جديد
               </Text>
-            </View>
-          ) : null}
-
-          <TextInput
-            value={customerName}
-            onChangeText={(v) => {
-              setCustomerName(v);
-              if (selectedCustomer && v !== selectedCustomer.name) {
-                setSelectedCustomer(null);
-              }
-            }}
-            placeholder="اسم العميل *"
-            style={styles.input}
-          />
-          <TextInput
-            value={customerPhone}
-            onChangeText={setCustomerPhone}
-            placeholder="رقم التليفون / الواتساب"
-            keyboardType="phone-pad"
-            style={styles.input}
-          />
-        </View>
-
-        {/* اختيار المنتجات والخدمات */}
-        <View style={styles.card}>
-          <View style={styles.cardHeader}>
-            <Text style={styles.cardTitle}>اختر الأصناف ({products.length})</Text>
-            <Pressable onPress={() => router.push('/(tabs)/inventory')}>
-              <Text style={styles.linkText}>+ أضف للمخزون</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setIsQuote(true)}
+              style={[
+                styles.segmentBtn,
+                {
+                  backgroundColor: isQuote ? colors.primary : colors.surface,
+                  borderColor: isQuote ? colors.primary : colors.border,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.segmentText,
+                  { color: isQuote ? colors.textInverse : colors.textSecondary },
+                ]}
+              >
+                عرض سعر (بدون خصم مخزون)
+              </Text>
             </Pressable>
           </View>
 
-          {products.length === 0 ? (
-            <Text style={styles.muted}>
-              أضف منتجاتك أو خدماتك من تبويب «المخزون» الأول عشان تظهر هنا.
-            </Text>
-          ) : (
-            <View style={styles.productsWrap}>
-              {products.map((p) => {
-                const inCart = cart.find((l) => l.product.id === p.id);
+          {/* بيانات العميل */}
+          <View style={cardStyle}>
+            <View style={styles.cardHeader}>
+              <Text style={[styles.cardTitle, { color: colors.text }]}>بيانات العميل</Text>
+              {customers.length > 0 ? (
+                <Pressable
+                  onPress={() => setCustomerPickerOpen(true)}
+                  style={[styles.pickBtn, { backgroundColor: colors.primarySoft }]}
+                >
+                  <UserPlus size={14} color={colors.primary} />
+                  <Text style={[styles.pickBtnText, { color: colors.primary }]}>اختر من عملائك</Text>
+                </Pressable>
+              ) : null}
+            </View>
+
+            {selectedCustomer && selectedCustomer.returnCount >= 2 ? (
+              <View style={[styles.returnWarning, { backgroundColor: colors.dangerBg }]}>
+                <AlertTriangle size={16} color={colors.danger} />
+                <Text style={[styles.returnWarningText, { color: colors.danger }]}>
+                  تنبيه: العميل ده عنده {selectedCustomer.returnCount} مرتجعات سابقة! يُنصح بأخذ عربون قبل الشحن.
+                </Text>
+              </View>
+            ) : null}
+
+            <TextInput
+              value={customerName}
+              onChangeText={(v) => {
+                setCustomerName(v);
+                if (selectedCustomer && v !== selectedCustomer.name) {
+                  setSelectedCustomer(null);
+                }
+              }}
+              placeholder="اسم العميل *"
+              placeholderTextColor={colors.textMuted}
+              style={inputStyle}
+            />
+            <TextInput
+              value={customerPhone}
+              onChangeText={setCustomerPhone}
+              placeholder="رقم التليفون / الواتساب"
+              placeholderTextColor={colors.textMuted}
+              keyboardType="phone-pad"
+              style={inputStyle}
+            />
+          </View>
+
+          {/* اختيار المنتجات والخدمات + إضافة سريعة */}
+          <View style={cardStyle}>
+            <View style={styles.cardHeader}>
+              <Text style={[styles.cardTitle, { color: colors.text }]}>
+                اختر الأصناف ({products.length})
+              </Text>
+              <Pressable
+                onPress={openQuickAdd}
+                style={[styles.pickBtn, { backgroundColor: colors.primarySoft }]}
+              >
+                <Plus size={14} color={colors.primary} />
+                <Text style={[styles.pickBtnText, { color: colors.primary }]}>
+                  منتج/خدمة سريعة
+                </Text>
+              </Pressable>
+            </View>
+
+            {products.length === 0 ? (
+              <Text style={{ color: colors.textMuted, fontSize: 12 }}>
+                اضغط «+ منتج/خدمة سريعة» عشان تضيف صنف فوراً وتكمل الطلب.
+              </Text>
+            ) : (
+              <View style={styles.productsWrap}>
+                {products.map((p) => {
+                  const inCart = cart.find((l) => l.product.id === p.id);
+                  return (
+                    <Pressable
+                      key={p.id}
+                      onPress={() => addToCart(p)}
+                      style={[
+                        styles.prodChip,
+                        {
+                          backgroundColor: inCart ? colors.primarySoft : colors.surfaceAlt,
+                          borderColor: inCart ? colors.primary : colors.border,
+                        },
+                      ]}
+                    >
+                      <Text style={[styles.prodChipName, { color: colors.text }]} numberOfLines={1}>
+                        {p.name}
+                      </Text>
+                      <Text style={[styles.prodChipPrice, { color: colors.textMuted }]}>
+                        {formatMoney(p.salePrice, currency)}
+                        {p.type === 'product' ? ` • متاح ${p.stockQty}` : ' • خدمة'}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
+
+            {cart.length > 0 ? (
+              <View style={[styles.cartBox, { borderTopColor: colors.border }]}>
+                {cart.map((line) => (
+                  <View key={line.product.id} style={styles.cartRow}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.cartName, { color: colors.text }]}>{line.product.name}</Text>
+                      <Text style={{ fontSize: 12, color: colors.textMuted }}>
+                        {formatMoney(line.product.salePrice, currency)} × {line.quantity} ={' '}
+                        {formatMoney(line.product.salePrice * line.quantity, currency)}
+                      </Text>
+                    </View>
+                    <View style={styles.qtyControls}>
+                      <Pressable
+                        onPress={() => changeQty(line.product.id, -1)}
+                        style={[styles.qtyBtn, { backgroundColor: colors.surfaceAlt }]}
+                      >
+                        <Minus size={14} color={colors.text} />
+                      </Pressable>
+                      <Text style={[styles.qtyVal, { color: colors.text }]}>{line.quantity}</Text>
+                      <Pressable
+                        onPress={() => changeQty(line.product.id, 1)}
+                        style={[styles.qtyBtn, { backgroundColor: colors.surfaceAlt }]}
+                      >
+                        <Plus size={14} color={colors.text} />
+                      </Pressable>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+          </View>
+
+          {/* الدفع والشحن والخصم */}
+          <View style={cardStyle}>
+            <Text style={[styles.cardTitle, { color: colors.text }]}>حالة وطريقة الدفع</Text>
+            <View style={styles.chipRow}>
+              {PAYMENT_TYPES.map((pt) => {
+                const active = paymentType === pt;
                 return (
                   <Pressable
-                    key={p.id}
-                    onPress={() => addToCart(p)}
-                    style={[styles.prodChip, inCart && styles.prodChipSelected]}
+                    key={pt}
+                    onPress={() => setPaymentType(pt)}
+                    style={[
+                      styles.choiceChip,
+                      { backgroundColor: active ? colors.primary : colors.surfaceAlt },
+                    ]}
                   >
-                    <Text style={styles.prodChipName} numberOfLines={1}>
-                      {p.name}
-                    </Text>
-                    <Text style={styles.prodChipPrice}>
-                      {formatMoney(p.salePrice, currency)}
-                      {p.type === 'product' ? ` • متاح ${p.stockQty}` : ' • خدمة'}
+                    <Text
+                      style={[
+                        styles.choiceText,
+                        { color: active ? colors.textInverse : colors.textSecondary },
+                      ]}
+                    >
+                      {PAYMENT_TYPE_LABELS[pt]}
                     </Text>
                   </Pressable>
                 );
               })}
             </View>
-          )}
 
-          {cart.length > 0 ? (
-            <View style={styles.cartBox}>
-              {cart.map((line) => (
-                <View key={line.product.id} style={styles.cartRow}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.cartName}>{line.product.name}</Text>
-                    <Text style={styles.muted}>
-                      {formatMoney(line.product.salePrice, currency)} × {line.quantity} ={' '}
-                      {formatMoney(line.product.salePrice * line.quantity, currency)}
+            {paymentType === 'deposit' ? (
+              <View style={styles.field}>
+                <Text style={[styles.label, { color: colors.textSecondary }]}>مبلغ العربون المدفوع</Text>
+                <TextInput
+                  value={depositInput}
+                  onChangeText={setDepositInput}
+                  keyboardType="decimal-pad"
+                  placeholder="0"
+                  placeholderTextColor={colors.textMuted}
+                  style={inputStyle}
+                />
+              </View>
+            ) : null}
+
+            <Text style={[styles.label, { color: colors.textSecondary }]}>طريقة الدفع</Text>
+            <View style={styles.chipRow}>
+              {PAYMENT_METHODS.map((pm) => {
+                const active = paymentMethod === pm;
+                return (
+                  <Pressable
+                    key={pm}
+                    onPress={() => setPaymentMethod(pm)}
+                    style={[
+                      styles.choiceChip,
+                      { backgroundColor: active ? colors.primary : colors.surfaceAlt },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.choiceText,
+                        { color: active ? colors.textInverse : colors.textSecondary },
+                      ]}
+                    >
+                      {PAYMENT_METHOD_LABELS[pm]}
                     </Text>
-                  </View>
-                  <View style={styles.qtyControls}>
-                    <Pressable
-                      onPress={() => changeQty(line.product.id, -1)}
-                      style={styles.qtyBtn}
-                    >
-                      <Minus size={14} color={COLORS.secondary} />
-                    </Pressable>
-                    <Text style={styles.qtyVal}>{line.quantity}</Text>
-                    <Pressable
-                      onPress={() => changeQty(line.product.id, 1)}
-                      style={styles.qtyBtn}
-                    >
-                      <Plus size={14} color={COLORS.secondary} />
-                    </Pressable>
-                  </View>
-                </View>
-              ))}
+                  </Pressable>
+                );
+              })}
             </View>
-          ) : null}
-        </View>
 
-        {/* الدفع والشحن والخصم */}
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>حالة وطريقة الدفع</Text>
-          <View style={styles.chipRow}>
-            {PAYMENT_TYPES.map((pt) => {
-              const active = paymentType === pt;
-              return (
-                <Pressable
-                  key={pt}
-                  onPress={() => setPaymentType(pt)}
-                  style={[styles.choiceChip, active && styles.choiceChipActive]}
-                >
-                  <Text style={[styles.choiceText, active && styles.choiceTextActive]}>
-                    {PAYMENT_TYPE_LABELS[pt]}
-                  </Text>
-                </Pressable>
-              );
-            })}
+            <View style={styles.twoCol}>
+              <View style={[styles.field, { flex: 1 }]}>
+                <Text style={[styles.label, { color: colors.textSecondary }]}>مصاريف الشحن</Text>
+                <TextInput
+                  value={shippingInput}
+                  onChangeText={setShippingInput}
+                  keyboardType="decimal-pad"
+                  placeholder="0"
+                  placeholderTextColor={colors.textMuted}
+                  style={inputStyle}
+                />
+              </View>
+              <View style={[styles.field, { flex: 1 }]}>
+                <Text style={[styles.label, { color: colors.textSecondary }]}>خصم للعميل</Text>
+                <TextInput
+                  value={discountInput}
+                  onChangeText={setDiscountInput}
+                  keyboardType="decimal-pad"
+                  placeholder="0"
+                  placeholderTextColor={colors.textMuted}
+                  style={inputStyle}
+                />
+              </View>
+            </View>
+
+            <TextInput
+              value={notes}
+              onChangeText={setNotes}
+              placeholder="ملاحظات على الطلب (اختياري)"
+              placeholderTextColor={colors.textMuted}
+              style={inputStyle}
+            />
           </View>
 
-          {paymentType === 'deposit' ? (
-            <View style={styles.field}>
-              <Text style={styles.label}>مبلغ العربون المدفوع</Text>
-              <TextInput
-                value={depositInput}
-                onChangeText={setDepositInput}
-                keyboardType="decimal-pad"
-                placeholder="0"
-                style={styles.input}
-              />
+          {/* ملخص الطلب وصافي الربح المتوقع قبل الحفظ */}
+          <View
+            style={[
+              styles.summaryCard,
+              { backgroundColor: colors.primarySoft, borderColor: colors.primaryLight },
+            ]}
+          >
+            <View style={styles.sumRow}>
+              <Text style={[styles.sumLabel, { color: colors.textSecondary }]}>الإجمالي النهائي</Text>
+              <Text style={[styles.sumGrand, { color: colors.primary }]}>
+                {formatMoney(totals.totalAmount, currency)}
+              </Text>
             </View>
-          ) : null}
-
-          <Text style={styles.label}>طريقة الدفع</Text>
-          <View style={styles.chipRow}>
-            {PAYMENT_METHODS.map((pm) => {
-              const active = paymentMethod === pm;
-              return (
-                <Pressable
-                  key={pm}
-                  onPress={() => setPaymentMethod(pm)}
-                  style={[styles.choiceChip, active && styles.choiceChipActive]}
-                >
-                  <Text style={[styles.choiceText, active && styles.choiceTextActive]}>
-                    {PAYMENT_METHOD_LABELS[pm]}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          <View style={styles.twoCol}>
-            <View style={[styles.field, { flex: 1 }]}>
-              <Text style={styles.label}>مصاريف الشحن</Text>
-              <TextInput
-                value={shippingInput}
-                onChangeText={setShippingInput}
-                keyboardType="decimal-pad"
-                placeholder="0"
-                style={styles.input}
-              />
+            <View style={styles.sumRow}>
+              <Text style={[styles.sumLabel, { color: colors.textSecondary }]}>المدفوع الآن</Text>
+              <Text style={[styles.sumVal, { color: colors.text }]}>
+                {formatMoney(totals.paidAmount, currency)}
+              </Text>
             </View>
-            <View style={[styles.field, { flex: 1 }]}>
-              <Text style={styles.label}>خصم للعميل</Text>
-              <TextInput
-                value={discountInput}
-                onChangeText={setDiscountInput}
-                keyboardType="decimal-pad"
-                placeholder="0"
-                style={styles.input}
-              />
+            <View style={styles.sumRow}>
+              <Text style={[styles.sumLabel, { color: colors.textSecondary }]}>المتبقي على العميل</Text>
+              <Text style={[styles.sumVal, { color: colors.warning }]}>
+                {formatMoney(totals.remainingAmount, currency)}
+              </Text>
+            </View>
+            <View style={[styles.sumDivider, { backgroundColor: colors.border }]} />
+            <View style={styles.sumRow}>
+              <Text style={[styles.sumProfitLabel, { color: colors.text }]}>
+                صافي الربح المتوقع من الطلب
+              </Text>
+              <Text
+                style={[
+                  styles.sumProfitVal,
+                  { color: totals.expectedProfit >= 0 ? colors.success : colors.danger },
+                ]}
+              >
+                {formatMoney(totals.expectedProfit, currency)}
+              </Text>
             </View>
           </View>
 
-          <TextInput
-            value={notes}
-            onChangeText={setNotes}
-            placeholder="ملاحظات على الطلب (اختياري)"
-            style={styles.input}
-          />
-        </View>
-
-        {/* ملخص الطلب وصافي الربح المتوقع قبل الحفظ */}
-        <View style={styles.summaryCard}>
-          <View style={styles.sumRow}>
-            <Text style={styles.sumLabel}>الإجمالي النهائي</Text>
-            <Text style={styles.sumGrand}>{formatMoney(totals.totalAmount, currency)}</Text>
-          </View>
-          <View style={styles.sumRow}>
-            <Text style={styles.sumLabel}>المدفوع الآن</Text>
-            <Text style={styles.sumVal}>{formatMoney(totals.paidAmount, currency)}</Text>
-          </View>
-          <View style={styles.sumRow}>
-            <Text style={styles.sumLabel}>المتبقي على العميل</Text>
-            <Text style={[styles.sumVal, { color: COLORS.warning }]}>
-              {formatMoney(totals.remainingAmount, currency)}
+          <Pressable
+            onPress={handleSave}
+            disabled={saving}
+            style={[styles.submitBtn, { backgroundColor: colors.primary }, saving && { opacity: 0.6 }]}
+          >
+            <ShoppingBag size={18} color={colors.textInverse} />
+            <Text style={[styles.submitBtnText, { color: colors.textInverse }]}>
+              {saving
+                ? 'جاري الحفظ...'
+                : isQuote
+                  ? 'حفظ عرض السعر'
+                  : 'تأكيد الطلب وخصم المخزون'}
             </Text>
-          </View>
-          <View style={styles.sumDivider} />
-          <View style={styles.sumRow}>
-            <Text style={styles.sumProfitLabel}>صافي الربح المتوقع من الطلب</Text>
-            <Text
-              style={[
-                styles.sumProfitVal,
-                { color: totals.expectedProfit >= 0 ? COLORS.success : COLORS.danger },
-              ]}
-            >
-              {formatMoney(totals.expectedProfit, currency)}
-            </Text>
-          </View>
-        </View>
-
-        <Pressable
-          onPress={handleSave}
-          disabled={saving}
-          style={[styles.submitBtn, saving && { opacity: 0.6 }]}
-        >
-          <ShoppingBag size={18} color={COLORS.textInverse} />
-          <Text style={styles.submitBtnText}>
-            {saving
-              ? 'جاري الحفظ...'
-              : isQuote
-                ? 'حفظ عرض السعر'
-                : 'تأكيد الطلب وخصم المخزون'}
-          </Text>
-        </Pressable>
-      </ScrollView>
+          </Pressable>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       {/* مودال اختيار عميل */}
       <AppModal
@@ -486,56 +644,157 @@ export default function CreateOrderScreen() {
               setCustomerPhone(c.phone);
               setCustomerPickerOpen(false);
             }}
-            style={styles.customerPickRow}
+            style={[styles.customerPickRow, { borderBottomColor: colors.border }]}
           >
             <View style={{ flex: 1 }}>
-              <Text style={styles.cartName}>{c.name}</Text>
-              <Text style={styles.muted}>
+              <Text style={[styles.cartName, { color: colors.text }]}>{c.name}</Text>
+              <Text style={{ fontSize: 12, color: colors.textMuted }}>
                 {c.phone || 'بدون رقم'}
                 {c.returnCount >= 2 ? ` • ⚠️ ${c.returnCount} مرتجعات` : ''}
               </Text>
             </View>
-            {selectedCustomer?.id === c.id ? <Check size={18} color={COLORS.primary} /> : null}
+            {selectedCustomer?.id === c.id ? <Check size={18} color={colors.primary} /> : null}
           </Pressable>
         ))}
+      </AppModal>
+
+      {/* مودال إضافة منتج/خدمة سريعة من نفس الشاشة */}
+      <AppModal
+        visible={quickAddOpen}
+        title="إضافة منتج أو خدمة سريعة"
+        onClose={() => setQuickAddOpen(false)}
+      >
+        <View style={styles.segmentRow}>
+          <Pressable
+            onPress={() => setQaType('product')}
+            style={[
+              styles.qaSegBtn,
+              { backgroundColor: qaType === 'product' ? colors.primary : colors.surfaceAlt },
+            ]}
+          >
+            <PackagePlus
+              size={15}
+              color={qaType === 'product' ? colors.textInverse : colors.textSecondary}
+            />
+            <Text
+              style={[
+                styles.segmentText,
+                { color: qaType === 'product' ? colors.textInverse : colors.textSecondary },
+              ]}
+            >
+              منتج بمخزون
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setQaType('service')}
+            style={[
+              styles.qaSegBtn,
+              { backgroundColor: qaType === 'service' ? colors.primary : colors.surfaceAlt },
+            ]}
+          >
+            <Sparkles
+              size={15}
+              color={qaType === 'service' ? colors.textInverse : colors.textSecondary}
+            />
+            <Text
+              style={[
+                styles.segmentText,
+                { color: qaType === 'service' ? colors.textInverse : colors.textSecondary },
+              ]}
+            >
+              خدمة بدون مخزون
+            </Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.field}>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>الاسم *</Text>
+          <TextInput
+            value={qaName}
+            onChangeText={setQaName}
+            placeholder={qaType === 'product' ? 'مثال: عطر مسك 50مل' : 'مثال: تغليف خاص'}
+            placeholderTextColor={colors.textMuted}
+            style={inputStyle}
+          />
+        </View>
+
+        <View style={styles.twoCol}>
+          <View style={[styles.field, { flex: 1 }]}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>التكلفة</Text>
+            <TextInput
+              value={qaCost}
+              onChangeText={setQaCost}
+              keyboardType="decimal-pad"
+              placeholder="0"
+              placeholderTextColor={colors.textMuted}
+              style={inputStyle}
+            />
+          </View>
+          <View style={[styles.field, { flex: 1 }]}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>سعر البيع *</Text>
+            <TextInput
+              value={qaSale}
+              onChangeText={setQaSale}
+              keyboardType="decimal-pad"
+              placeholder="0"
+              placeholderTextColor={colors.textMuted}
+              style={inputStyle}
+            />
+          </View>
+        </View>
+
+        {qaType === 'product' ? (
+          <View style={styles.field}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>الكمية المتاحة</Text>
+            <TextInput
+              value={qaStock}
+              onChangeText={setQaStock}
+              keyboardType="number-pad"
+              placeholder="5"
+              placeholderTextColor={colors.textMuted}
+              style={inputStyle}
+            />
+          </View>
+        ) : null}
+
+        <Pressable
+          onPress={handleQuickAddSave}
+          disabled={qaSaving}
+          style={[styles.submitBtn, { backgroundColor: colors.primary }, qaSaving && { opacity: 0.6 }]}
+        >
+          <Text style={[styles.submitBtnText, { color: colors.textInverse }]}>
+            {qaSaving ? 'جاري الحفظ...' : 'حفظ وإضافة للطلب مباشرة'}
+          </Text>
+        </Pressable>
       </AppModal>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.bg },
+  safe: { flex: 1 },
   scroll: { padding: SPACING.lg, gap: SPACING.md, paddingBottom: 40 },
   segmentRow: { flexDirection: 'row', gap: 8 },
   segmentBtn: {
     flex: 1,
     paddingVertical: 11,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
     alignItems: 'center',
   },
-  segmentBtnActive: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
-  },
-  segmentText: { fontSize: 12, fontWeight: '700', color: COLORS.textSecondary },
-  segmentTextActive: { color: COLORS.textInverse },
-  card: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: SPACING.md,
-    gap: 10,
-  },
-  cardHeader: {
+  qaSegBtn: {
+    flex: 1,
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    gap: 6,
+    paddingVertical: 11,
+    borderRadius: RADIUS.md,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  cardTitle: { fontSize: 15, fontWeight: '800', color: COLORS.text },
+  segmentText: { fontSize: 12, fontWeight: '700' },
+  card: { borderRadius: RADIUS.lg, borderWidth: 1, padding: SPACING.md, gap: 10 },
+  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  cardTitle: { fontSize: 15, fontWeight: '800' },
   pickBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -543,122 +802,56 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.primarySoft,
   },
-  pickBtnText: { fontSize: 12, fontWeight: '700', color: COLORS.primary },
-  linkText: { fontSize: 12, fontWeight: '700', color: COLORS.primary },
+  pickBtnText: { fontSize: 12, fontWeight: '700' },
   returnWarning: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: COLORS.dangerBg,
     padding: 10,
     borderRadius: RADIUS.md,
   },
-  returnWarningText: {
-    flex: 1,
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.danger,
-  },
+  returnWarningText: { flex: 1, fontSize: 12, fontWeight: '700' },
   input: {
-    backgroundColor: COLORS.bg,
     borderWidth: 1,
-    borderColor: COLORS.borderStrong,
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.md,
     paddingVertical: 10,
     fontSize: 14,
-    color: COLORS.text,
     textAlign: 'right',
   },
-  productsWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  prodChip: {
-    width: '48%',
-    backgroundColor: COLORS.bg,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
-    padding: 10,
-    gap: 4,
-  },
-  prodChipSelected: {
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.primarySoft,
-  },
-  prodChipName: { fontSize: 13, fontWeight: '800', color: COLORS.text },
-  prodChipPrice: { fontSize: 11, color: COLORS.textMuted, fontWeight: '600' },
-  cartBox: {
-    marginTop: 6,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-    paddingTop: 8,
-    gap: 8,
-  },
-  cartRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  cartName: { fontSize: 13, fontWeight: '700', color: COLORS.text },
+  productsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  prodChip: { width: '48%', borderWidth: 1, borderRadius: RADIUS.md, padding: 10, gap: 4 },
+  prodChipName: { fontSize: 13, fontWeight: '800' },
+  prodChipPrice: { fontSize: 11, fontWeight: '600' },
+  cartBox: { marginTop: 6, borderTopWidth: 1, paddingTop: 8, gap: 8 },
+  cartRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  cartName: { fontSize: 13, fontWeight: '700' },
   qtyControls: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  qtyBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: RADIUS.full,
-    backgroundColor: COLORS.surfaceAlt,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  qtyVal: { fontSize: 14, fontWeight: '800', color: COLORS.text, minWidth: 20, textAlign: 'center' },
+  qtyBtn: { width: 28, height: 28, borderRadius: RADIUS.full, alignItems: 'center', justifyContent: 'center' },
+  qtyVal: { fontSize: 14, fontWeight: '800', minWidth: 20, textAlign: 'center' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  choiceChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: RADIUS.full,
-    backgroundColor: COLORS.surfaceAlt,
-  },
-  choiceChipActive: { backgroundColor: COLORS.primary },
-  choiceText: { fontSize: 12, fontWeight: '700', color: COLORS.textSecondary },
-  choiceTextActive: { color: COLORS.textInverse },
+  choiceChip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: RADIUS.full },
+  choiceText: { fontSize: 12, fontWeight: '700' },
   twoCol: { flexDirection: 'row', gap: 10 },
   field: { gap: 5 },
-  label: { fontSize: 12, fontWeight: '700', color: COLORS.textSecondary },
-  muted: { fontSize: 12, color: COLORS.textMuted },
-  summaryCard: {
-    backgroundColor: COLORS.primarySoft,
-    borderWidth: 1,
-    borderColor: COLORS.primaryLight,
-    borderRadius: RADIUS.lg,
-    padding: SPACING.md,
-    gap: 8,
-  },
+  label: { fontSize: 12, fontWeight: '700' },
+  summaryCard: { borderWidth: 1, borderRadius: RADIUS.lg, padding: SPACING.md, gap: 8 },
   sumRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  sumLabel: { fontSize: 13, color: COLORS.textSecondary },
-  sumVal: { fontSize: 14, fontWeight: '800', color: COLORS.text },
-  sumGrand: { fontSize: 18, fontWeight: '900', color: COLORS.primary },
-  sumDivider: { height: 1, backgroundColor: COLORS.primaryLight, marginVertical: 2 },
-  sumProfitLabel: { fontSize: 13, fontWeight: '800', color: COLORS.text },
+  sumLabel: { fontSize: 13 },
+  sumVal: { fontSize: 14, fontWeight: '800' },
+  sumGrand: { fontSize: 18, fontWeight: '900' },
+  sumDivider: { height: 1, marginVertical: 2 },
+  sumProfitLabel: { fontSize: 13, fontWeight: '800' },
   sumProfitVal: { fontSize: 16, fontWeight: '900' },
   submitBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: COLORS.primary,
     borderRadius: RADIUS.md,
     paddingVertical: 15,
   },
-  submitBtnText: { color: COLORS.textInverse, fontSize: 15, fontWeight: '800' },
-  customerPickRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.surfaceAlt,
-  },
+  submitBtnText: { fontSize: 15, fontWeight: '800' },
+  customerPickRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1 },
 });

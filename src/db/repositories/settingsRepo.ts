@@ -1,5 +1,6 @@
 import type { CurrencyCode } from '@/config/currencies';
 import type { InvoiceTemplateId } from '@/config/plans';
+import type { ThemeMode } from '@/config/theme';
 import { getDb } from '@/db/client';
 import type { StoreSettings } from '@/types/models';
 
@@ -10,11 +11,16 @@ interface StoreSettingsRow {
   currency: string;
   brand_color: string;
   logo_uri: string | null;
+  store_link: string;
   return_policy: string;
   default_template: string;
   opening_cash: number;
   trial_started_at: string;
   is_pro_subscribed: number;
+  account_email: string | null;
+  account_user_id: string | null;
+  last_backup_at: string | null;
+  theme_mode: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -27,11 +33,16 @@ function mapSettings(row: StoreSettingsRow): StoreSettings {
     currency: row.currency as CurrencyCode,
     brandColor: row.brand_color,
     logoUri: row.logo_uri,
+    storeLink: row.store_link ?? '',
     returnPolicy: row.return_policy,
     defaultTemplate: row.default_template as InvoiceTemplateId,
     openingCash: row.opening_cash,
     trialStartedAt: row.trial_started_at,
     isProSubscribed: Boolean(row.is_pro_subscribed),
+    accountEmail: row.account_email ?? null,
+    accountUserId: row.account_user_id ?? null,
+    lastBackupAt: row.last_backup_at ?? null,
+    themeMode: row.theme_mode === 'dark' ? 'dark' : 'light',
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -54,10 +65,15 @@ export interface UpdateStoreSettingsInput {
   currency?: CurrencyCode;
   brandColor?: string;
   logoUri?: string | null;
+  storeLink?: string;
   returnPolicy?: string;
   defaultTemplate?: InvoiceTemplateId;
   openingCash?: number;
   isProSubscribed?: boolean;
+  accountEmail?: string | null;
+  accountUserId?: string | null;
+  lastBackupAt?: string | null;
+  themeMode?: ThemeMode;
 }
 
 export async function updateStoreSettings(input: UpdateStoreSettingsInput): Promise<StoreSettings> {
@@ -72,10 +88,15 @@ export async function updateStoreSettings(input: UpdateStoreSettingsInput): Prom
       currency = ?,
       brand_color = ?,
       logo_uri = ?,
+      store_link = ?,
       return_policy = ?,
       default_template = ?,
       opening_cash = ?,
       is_pro_subscribed = ?,
+      account_email = ?,
+      account_user_id = ?,
+      last_backup_at = ?,
+      theme_mode = ?,
       updated_at = ?
     WHERE id = 1`,
     [
@@ -84,6 +105,7 @@ export async function updateStoreSettings(input: UpdateStoreSettingsInput): Prom
       input.currency ?? current.currency,
       input.brandColor ?? current.brandColor,
       input.logoUri !== undefined ? input.logoUri : current.logoUri,
+      input.storeLink !== undefined ? input.storeLink.trim() : current.storeLink,
       input.returnPolicy !== undefined ? input.returnPolicy.trim() : current.returnPolicy,
       input.defaultTemplate ?? current.defaultTemplate,
       input.openingCash !== undefined ? input.openingCash : current.openingCash,
@@ -94,6 +116,10 @@ export async function updateStoreSettings(input: UpdateStoreSettingsInput): Prom
         : current.isProSubscribed
           ? 1
           : 0,
+      input.accountEmail !== undefined ? input.accountEmail : current.accountEmail,
+      input.accountUserId !== undefined ? input.accountUserId : current.accountUserId,
+      input.lastBackupAt !== undefined ? input.lastBackupAt : current.lastBackupAt,
+      input.themeMode ?? current.themeMode,
       now,
     ]
   );

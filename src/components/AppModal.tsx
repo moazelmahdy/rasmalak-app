@@ -10,7 +10,8 @@ import {
   View,
 } from 'react-native';
 import { X } from 'lucide-react-native';
-import { COLORS, RADIUS, SPACING } from '@/config/theme';
+import { RADIUS, SPACING } from '@/config/theme';
+import { useApp } from '@/context/AppContext';
 
 interface AppModalProps {
   visible: boolean;
@@ -20,6 +21,8 @@ interface AppModalProps {
 }
 
 export function AppModal({ visible, title, onClose, children }: AppModalProps) {
+  const { colors } = useApp();
+
   return (
     <Modal
       visible={visible}
@@ -32,11 +35,20 @@ export function AppModal({ visible, title, onClose, children }: AppModalProps) {
         style={styles.backdrop}
       >
         <Pressable style={styles.overlayTouch} onPress={onClose} />
-        <View style={styles.sheet}>
-          <View style={styles.header}>
-            <Text style={styles.title}>{title}</Text>
-            <Pressable onPress={onClose} style={styles.closeBtn} accessibilityLabel="إغلاق">
-              <X size={18} color={COLORS.secondary} />
+        <View
+          style={[
+            styles.sheet,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <View style={[styles.header, { borderBottomColor: colors.border }]}>
+            <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
+            <Pressable
+              onPress={onClose}
+              style={[styles.closeBtn, { backgroundColor: colors.surfaceAlt }]}
+              accessibilityLabel="إغلاق"
+            >
+              <X size={18} color={colors.textSecondary} />
             </Pressable>
           </View>
           <ScrollView
@@ -56,15 +68,15 @@ const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: 'rgba(15, 23, 42, 0.48)',
+    backgroundColor: 'rgba(9, 15, 26, 0.62)',
   },
   overlayTouch: {
     flex: 1,
   },
   sheet: {
-    backgroundColor: COLORS.surface,
     borderTopLeftRadius: RADIUS.xl,
     borderTopRightRadius: RADIUS.xl,
+    borderTopWidth: 1,
     maxHeight: '88%',
     paddingBottom: SPACING.xl,
   },
@@ -75,18 +87,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.md,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
   },
   title: {
     fontSize: 17,
     fontWeight: '800',
-    color: COLORS.text,
   },
   closeBtn: {
     width: 32,
     height: 32,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.surfaceAlt,
     alignItems: 'center',
     justifyContent: 'center',
   },

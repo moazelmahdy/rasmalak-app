@@ -1,5 +1,6 @@
 import type { CurrencyCode } from '@/config/currencies';
 import type { InvoiceTemplateId } from '@/config/plans';
+import type { ThemeMode } from '@/config/theme';
 
 export type CatalogItemType = 'product' | 'service';
 export type StockMovementType = 'initial' | 'restock' | 'sale' | 'return' | 'adjustment';
@@ -17,11 +18,16 @@ export interface StoreSettings {
   currency: CurrencyCode;
   brandColor: string;
   logoUri: string | null;
+  storeLink: string;
   returnPolicy: string;
   defaultTemplate: InvoiceTemplateId;
   openingCash: number;
   trialStartedAt: string; // ISO string
   isProSubscribed: boolean;
+  accountEmail: string | null;
+  accountUserId: string | null;
+  lastBackupAt: string | null;
+  themeMode: ThemeMode;
   createdAt: string;
   updatedAt: string;
 }
@@ -110,6 +116,7 @@ export interface Order {
 export interface Expense {
   id: number;
   category: ExpenseCategory;
+  customCategory: string | null;
   amount: number;
   note: string | null;
   orderId: number | null;

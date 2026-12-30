@@ -8,18 +8,22 @@ import {
   PlusCircle,
   Users,
 } from 'lucide-react-native';
-import { COLORS } from '@/config/theme';
+import { useApp } from '@/context/AppContext';
 
 export default function TabsLayout() {
+  const { colors } = useApp();
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: COLORS.primary,
-        tabBarInactiveTintColor: COLORS.textMuted,
+        tabBarHideOnKeyboard: true,
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: {
-          backgroundColor: COLORS.surface,
-          borderTopColor: COLORS.border,
+          backgroundColor: colors.tabBarBg,
+          borderTopColor: colors.border,
+          borderTopWidth: 1,
           height: Platform.OS === 'ios' ? 86 : 66,
           paddingTop: 6,
           paddingBottom: Platform.OS === 'ios' ? 24 : 8,
@@ -49,8 +53,13 @@ export default function TabsLayout() {
         options={{
           title: 'جديد',
           tabBarIcon: ({ focused }) => (
-            <View style={[styles.createIcon, focused && styles.createIconFocused]}>
-              <PlusCircle size={24} color={COLORS.textInverse} />
+            <View
+              style={[
+                styles.createIcon,
+                { backgroundColor: focused ? colors.primaryDark : colors.primary },
+              ]}
+            >
+              <PlusCircle size={24} color={colors.textInverse} />
             </View>
           ),
         }}
@@ -78,12 +87,8 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 2,
-  },
-  createIconFocused: {
-    backgroundColor: COLORS.primaryDark,
   },
 });

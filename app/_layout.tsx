@@ -3,14 +3,13 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { COLORS } from '@/config/theme';
 import { AppProvider, useApp } from '@/context/AppContext';
 import { ensureRTL } from '@/utils/rtl';
 
 ensureRTL();
 
 function RootNavigator() {
-  const { ready, error } = useApp();
+  const { ready, error, colors, isDark } = useApp();
 
   useEffect(() => {
     ensureRTL();
@@ -18,26 +17,31 @@ function RootNavigator() {
 
   if (error) {
     return (
-      <View style={styles.center}>
-        <Text style={styles.errorTitle}>تعذر تشغيل التطبيق</Text>
-        <Text style={styles.errorDesc}>{error}</Text>
+      <View style={[styles.center, { backgroundColor: colors.bg }]}>
+        <Text style={[styles.errorTitle, { color: colors.danger }]}>تعذر تشغيل التطبيق</Text>
+        <Text style={[styles.errorDesc, { color: colors.textSecondary }]}>{error}</Text>
       </View>
     );
   }
 
   if (!ready) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
-        <Text style={styles.loadingText}>جاري تجهيز راس مالك...</Text>
+      <View style={[styles.center, { backgroundColor: colors.headerBg }]}>
+        <ActivityIndicator size="large" color={colors.primaryLight} />
+        <Text style={[styles.loadingText, { color: colors.headerText }]}>جاري تجهيز راس مالك...</Text>
       </View>
     );
   }
 
   return (
     <>
-      <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false }}>
+      <StatusBar style="light" />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.bg },
+        }}
+      >
         <Stack.Screen name="(tabs)" />
         <Stack.Screen
           name="order/[id]"
@@ -45,8 +49,9 @@ function RootNavigator() {
             headerShown: true,
             title: 'تفاصيل ومعاينة الإيصال',
             headerTitleAlign: 'center',
-            headerTintColor: COLORS.text,
-            headerStyle: { backgroundColor: COLORS.surface },
+            headerTintColor: colors.headerText,
+            headerStyle: { backgroundColor: colors.headerBg },
+            headerShadowVisible: false,
           }}
         />
         <Stack.Screen
@@ -55,8 +60,20 @@ function RootNavigator() {
             headerShown: true,
             title: 'إعدادات المتجر والباقة',
             headerTitleAlign: 'center',
-            headerTintColor: COLORS.text,
-            headerStyle: { backgroundColor: COLORS.surface },
+            headerTintColor: colors.headerText,
+            headerStyle: { backgroundColor: colors.headerBg },
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
+          name="account"
+          options={{
+            headerShown: true,
+            title: 'حساب التاجر والنسخ الاحتياطي',
+            headerTitleAlign: 'center',
+            headerTintColor: colors.headerText,
+            headerStyle: { backgroundColor: colors.headerBg },
+            headerShadowVisible: false,
           }}
         />
       </Stack>
@@ -77,7 +94,6 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   center: {
     flex: 1,
-    backgroundColor: COLORS.bg,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
@@ -86,16 +102,13 @@ const styles = StyleSheet.create({
   loadingText: {
     fontSize: 15,
     fontWeight: '700',
-    color: COLORS.textSecondary,
   },
   errorTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: COLORS.danger,
   },
   errorDesc: {
     fontSize: 13,
-    color: COLORS.textSecondary,
     textAlign: 'center',
   },
 });

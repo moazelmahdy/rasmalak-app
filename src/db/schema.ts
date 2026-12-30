@@ -8,11 +8,16 @@ CREATE TABLE IF NOT EXISTS store_settings (
   currency TEXT NOT NULL DEFAULT 'SAR',
   brand_color TEXT NOT NULL DEFAULT '#0F766E',
   logo_uri TEXT,
+  store_link TEXT NOT NULL DEFAULT '',
   return_policy TEXT NOT NULL DEFAULT 'الاستبدال خلال 3 أيام من الاستلام بشرط بقاء المنتج بحالته الأصلية.',
   default_template TEXT NOT NULL DEFAULT 'whatsapp_card',
   opening_cash REAL NOT NULL DEFAULT 0,
   trial_started_at TEXT NOT NULL,
   is_pro_subscribed INTEGER NOT NULL DEFAULT 0,
+  account_email TEXT,
+  account_user_id TEXT,
+  last_backup_at TEXT,
+  theme_mode TEXT NOT NULL DEFAULT 'light',
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -94,6 +99,7 @@ CREATE TABLE IF NOT EXISTS order_items (
 CREATE TABLE IF NOT EXISTS expenses (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   category TEXT NOT NULL CHECK (category IN ('ads', 'packaging', 'shipping', 'returns', 'other')) DEFAULT 'other',
+  custom_category TEXT,
   amount REAL NOT NULL,
   note TEXT,
   order_id INTEGER,

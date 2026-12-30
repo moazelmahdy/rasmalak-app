@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { COLORS, RADIUS, SPACING } from '@/config/theme';
+import { RADIUS, SPACING } from '@/config/theme';
+import { useApp } from '@/context/AppContext';
 
 interface EmptyStateProps {
   icon: React.ReactNode;
@@ -17,14 +18,26 @@ export function EmptyState({
   actionLabel,
   onAction,
 }: EmptyStateProps) {
+  const { colors } = useApp();
+
   return (
-    <View style={styles.box}>
-      <View style={styles.iconCircle}>{icon}</View>
-      <Text style={styles.title}>{title}</Text>
-      <Text style={styles.desc}>{description}</Text>
+    <View
+      style={[
+        styles.box,
+        { backgroundColor: colors.surface, borderColor: colors.border },
+      ]}
+    >
+      <View style={[styles.iconCircle, { backgroundColor: colors.primarySoft }]}>
+        {icon}
+      </View>
+      <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
+      <Text style={[styles.desc, { color: colors.textMuted }]}>{description}</Text>
       {actionLabel && onAction ? (
-        <Pressable onPress={onAction} style={styles.btn}>
-          <Text style={styles.btnText}>{actionLabel}</Text>
+        <Pressable
+          onPress={onAction}
+          style={[styles.btn, { backgroundColor: colors.primary }]}
+        >
+          <Text style={[styles.btnText, { color: colors.textInverse }]}>{actionLabel}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -33,10 +46,8 @@ export function EmptyState({
 
 const styles = StyleSheet.create({
   box: {
-    backgroundColor: COLORS.surface,
     borderRadius: RADIUS.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
     padding: SPACING.xxl,
     alignItems: 'center',
     marginTop: SPACING.md,
@@ -45,7 +56,6 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: SPACING.md,
@@ -53,25 +63,21 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 16,
     fontWeight: '800',
-    color: COLORS.text,
     textAlign: 'center',
   },
   desc: {
     fontSize: 13,
-    color: COLORS.textMuted,
     textAlign: 'center',
     marginTop: 6,
     lineHeight: 20,
   },
   btn: {
     marginTop: SPACING.lg,
-    backgroundColor: COLORS.primary,
     paddingHorizontal: 18,
     paddingVertical: 10,
     borderRadius: RADIUS.md,
   },
   btnText: {
-    color: COLORS.textInverse,
     fontSize: 13,
     fontWeight: '700',
   },

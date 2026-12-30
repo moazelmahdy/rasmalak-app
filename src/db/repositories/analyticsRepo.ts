@@ -11,6 +11,7 @@ import { toYearMonthPrefix } from '@/utils/format';
 interface ExpenseRow {
   id: number;
   category: ExpenseCategory;
+  custom_category: string | null;
   amount: number;
   note: string | null;
   order_id: number | null;
@@ -22,6 +23,7 @@ function mapExpense(row: ExpenseRow): Expense {
   return {
     id: row.id,
     category: row.category,
+    customCategory: row.custom_category ?? null,
     amount: row.amount,
     note: row.note,
     orderId: row.order_id,
@@ -261,8 +263,21 @@ export async function listExpenses(params: {
   return rows.map(mapExpense);
 }
 
+export async function listCustomExpenseCategories(): Promise<string[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ custom_category: string }>(
+    `SELECT custom_category FROM expenses
+     WHERE custom_category IS NOT NULL AND trim(custom_category) != ''
+     GROUP BY custom_category
+     ORDER BY MAX(id) DESC
+     LIMIT 20`
+  );
+  return rows.map((r) => r.custom_category.trim()).filter(Boolean);
+}
+
 export async function createExpense(input: {
   category: ExpenseCategory;
+  customCategory?: string;
   amount: number;
   note?: string;
   expenseDate?: string;
@@ -273,11 +288,13 @@ export async function createExpense(input: {
   const db = await getDb();
   const now = new Date().toISOString();
   const expDate = input.expenseDate ?? now;
+  const customCat =
+    input.category === 'other' ? input.customCategory?.trim() || null : null;
 
   const res = await db.runAsync(
-    `INSERT INTO expenses (category, amount, note, expense_date, created_at)
-     VALUES (?, ?, ?, ?, ?)`,
-    [input.category, input.amount, input.note?.trim() || null, expDate, now]
+    `INSERT INTO expenses (category, custom_category, amount, note, expense_date, created_at)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [input.category, customCat, input.amount, input.note?.trim() || null, expDate, now]
   );
 
   const row = await db.getFirstAsync<ExpenseRow>('SELECT * FROM expenses WHERE id = ?', [

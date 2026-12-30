@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import {
   Alert,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -8,25 +11,75 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Crown, Database, RefreshCw, Save, Trash2 } from 'lucide-react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { useRouter } from 'expo-router';
+import {
+  ChevronLeft,
+  Crown,
+  Database,
+  ImagePlus,
+  Moon,
+  RefreshCw,
+  Save,
+  Sun,
+  Trash2,
+  UserCheck,
+  UserCircle2,
+  X,
+} from 'lucide-react-native';
 import { CURRENCY_LIST, type CurrencyCode } from '@/config/currencies';
 import { LEGAL_RECEIPT_NOTICE, PLAN_CONFIG } from '@/config/plans';
-import { BRAND_COLOR_PRESETS, COLORS, RADIUS, SPACING } from '@/config/theme';
+import { BRAND_COLOR_PRESETS, CARD_ELEVATION, RADIUS, SPACING } from '@/config/theme';
 import { useApp } from '@/context/AppContext';
 import { clearAllBusinessData, seedDemoData } from '@/db/seedDemoData';
 import { restoreProPurchases } from '@/services/subscriptions';
 import { parseAmount } from '@/utils/format';
 
 export default function SettingsScreen() {
-  const { settings, subscription, saveSettings, triggerRefresh } = useApp();
+  const router = useRouter();
+  const { settings, subscription, colors, isDark, saveSettings, triggerRefresh } = useApp();
 
   const [storeName, setStoreName] = useState(settings?.storeName ?? 'متجر راس مالك');
   const [phone, setPhone] = useState(settings?.phone ?? '');
+  const [storeLink, setStoreLink] = useState(settings?.storeLink ?? '');
   const [currency, setCurrency] = useState<CurrencyCode>(settings?.currency ?? 'SAR');
-  const [brandColor, setBrandColor] = useState(settings?.brandColor ?? COLORS.primary);
+  const [brandColor, setBrandColor] = useState(settings?.brandColor ?? colors.primary);
+  const [logoUri, setLogoUri] = useState<string | null>(settings?.logoUri ?? null);
   const [openingCash, setOpeningCash] = useState(String(settings?.openingCash ?? 0));
   const [returnPolicy, setReturnPolicy] = useState(settings?.returnPolicy ?? '');
   const [saving, setSaving] = useState(false);
+
+  const handlePickLogo = async () => {
+    if (!subscription?.limits.customBranding) {
+      Alert.alert(
+        'ميزة Pro',
+        'رفع لوجو المتجر وتخصيص لون البراند متاح في باقة Pro أو خلال فترة التجربة المجانية.'
+      );
+      return;
+    }
+
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert('إذن الصور مطلوب', 'اسمح للتطبيق بالوصول للصور لاختيار لوجو المتجر.');
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.5,
+      base64: true,
+    });
+
+    if (!result.canceled && result.assets[0]) {
+      const asset = result.assets[0];
+      const nextUri = asset.base64
+        ? `data:image/jpeg;base64,${asset.base64}`
+        : asset.uri;
+      setLogoUri(nextUri);
+    }
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -34,8 +87,10 @@ export default function SettingsScreen() {
       await saveSettings({
         storeName,
         phone,
+        storeLink,
         currency,
         brandColor,
+        logoUri,
         openingCash: parseAmount(openingCash),
         returnPolicy,
       });
@@ -84,185 +139,397 @@ export default function SettingsScreen() {
     Alert.alert('حالة الاشتراك', res.message);
   };
 
+  const cardStyle = [
+    styles.card,
+    CARD_ELEVATION,
+    { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.shadowColor },
+  ];
+  const inputStyle = [
+    styles.input,
+    { backgroundColor: colors.surfaceAlt, borderColor: colors.borderStrong, color: colors.text },
+  ];
+  const isLinked = Boolean(settings?.accountEmail || settings?.accountUserId);
+
   return (
-    <ScrollView contentContainerStyle={styles.scroll}>
-      {/* كارت الباقة والتجربة */}
-      <View style={styles.planCard}>
-        <View style={styles.planHeader}>
-          <Crown size={20} color={COLORS.accent} />
-          <Text style={styles.planTitle}>
-            {subscription?.tier === 'pro'
-              ? 'أنت على باقة Pro (مفعّلة)'
-              : subscription?.isTrialActive
-                ? `تجربة Pro مجانية — متبقي ${subscription.trialDaysRemaining} يوم`
-                : 'الباقة المجانية'}
-          </Text>
-        </View>
-        <Text style={styles.planDesc}>
-          المجاني: {PLAN_CONFIG.limits.free.maxMonthlyInvoices} فواتير/شهر (المحذوفة لا تُخصم) •{' '}
-          {PLAN_CONFIG.limits.free.maxCatalogItems} منتجات/خدمات • قالب واحد بعلامة مائية • أرباح الشهر الحالي.
-        </Text>
-        <Text style={styles.planDesc}>
-          Pro: كل المميزات بلا حدود • 3 قوالب بدون علامة مائية • كل الشهور والسنين • حملات واتساب سريعة.
-        </Text>
-
-        <Pressable onPress={handleRestore} style={styles.restoreBtn}>
-          <RefreshCw size={15} color={COLORS.primary} />
-          <Text style={styles.restoreBtnText}>استعادة اشتراك المتجر (RevenueCat)</Text>
-        </Pressable>
-      </View>
-
-      {/* بيانات المتجر */}
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>بيانات المتجر والعملة</Text>
-
-        <View style={styles.field}>
-          <Text style={styles.label}>اسم المتجر / المشروع</Text>
-          <TextInput value={storeName} onChangeText={setStoreName} style={styles.input} />
-        </View>
-
-        <View style={styles.field}>
-          <Text style={styles.label}>رقم تليفون المتجر (واتساب)</Text>
-          <TextInput
-            value={phone}
-            onChangeText={setPhone}
-            keyboardType="phone-pad"
-            placeholder="مثال: 0551234567 أو 01012345678"
-            style={styles.input}
-          />
-        </View>
-
-        <View style={styles.field}>
-          <Text style={styles.label}>العملة</Text>
-          <View style={styles.currencyWrap}>
-            {CURRENCY_LIST.map((c) => {
-              const active = currency === c.code;
-              return (
-                <Pressable
-                  key={c.code}
-                  onPress={() => setCurrency(c.code)}
-                  style={[styles.currencyChip, active && styles.currencyChipActive]}
-                >
-                  <Text
-                    style={[styles.currencyText, active && styles.currencyTextActive]}
-                  >
-                    {c.symbol} — {c.nameAr}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-
-        <View style={styles.field}>
-          <Text style={styles.label}>الكاش الافتتاحي (لحساب توتال رأس المال)</Text>
-          <TextInput
-            value={openingCash}
-            onChangeText={setOpeningCash}
-            keyboardType="decimal-pad"
-            placeholder="0"
-            style={styles.input}
-          />
-        </View>
-
-        <View style={styles.field}>
-          <Text style={styles.label}>لون البراند (يظهر في الإيصال في Pro)</Text>
-          <View style={styles.colorRow}>
-            {BRAND_COLOR_PRESETS.map((hex) => (
-              <Pressable
-                key={hex}
-                onPress={() => setBrandColor(hex)}
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: colors.bg }}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
+      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        {/* كارت مظهر التطبيق (نهاري / ليلي) */}
+        <View style={cardStyle}>
+          <Text style={[styles.cardTitle, { color: colors.text }]}>مظهر التطبيق (نهاري / ليلي)</Text>
+          <View style={styles.themeRow}>
+            <Pressable
+              onPress={() => void saveSettings({ themeMode: 'light' })}
+              style={[
+                styles.themeBtn,
+                {
+                  backgroundColor: !isDark ? colors.primary : colors.surfaceAlt,
+                  borderColor: !isDark ? colors.primary : colors.border,
+                },
+              ]}
+            >
+              <Sun size={17} color={!isDark ? '#FFFFFF' : colors.textSecondary} />
+              <Text
                 style={[
-                  styles.colorDot,
-                  { backgroundColor: hex },
-                  brandColor === hex && styles.colorDotActive,
+                  styles.themeBtnText,
+                  { color: !isDark ? '#FFFFFF' : colors.textSecondary },
                 ]}
-              />
-            ))}
+              >
+                الوضع النهاري
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => void saveSettings({ themeMode: 'dark' })}
+              style={[
+                styles.themeBtn,
+                {
+                  backgroundColor: isDark ? colors.primary : colors.surfaceAlt,
+                  borderColor: isDark ? colors.primary : colors.border,
+                },
+              ]}
+            >
+              <Moon size={17} color={isDark ? '#FFFFFF' : colors.textSecondary} />
+              <Text
+                style={[
+                  styles.themeBtnText,
+                  { color: isDark ? '#FFFFFF' : colors.textSecondary },
+                ]}
+              >
+                الوضع الليلي
+              </Text>
+            </Pressable>
           </View>
         </View>
 
-        <View style={styles.field}>
-          <Text style={styles.label}>سياسة الاستبدال والاسترجاع</Text>
-          <TextInput
-            value={returnPolicy}
-            onChangeText={setReturnPolicy}
-            multiline
-            numberOfLines={3}
-            style={[styles.input, { minHeight: 74, textAlignVertical: 'top' }]}
-          />
+        {/* كارت حساب التاجر والنسخ الاحتياطي السحابي */}
+        <Pressable
+          onPress={() => router.push('/account')}
+          style={[cardStyle, styles.accountShortcut]}
+        >
+          <View style={[styles.accountIcon, { backgroundColor: colors.primarySoft }]}>
+            {isLinked ? (
+              <UserCheck size={22} color={colors.primary} />
+            ) : (
+              <UserCircle2 size={22} color={colors.primary} />
+            )}
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.cardTitle, { color: colors.text }]}>
+              حساب التاجر والنسخ السحابي
+            </Text>
+            <Text style={[styles.accountSub, { color: colors.textMuted }]}>
+              {isLinked
+                ? `مربوط بحساب: ${settings?.accountEmail || 'حساب تاجر'}`
+                : 'وضع محلي (بدون حساب) — اضغط لربط حسابك وحفظ بياناتك'}
+            </Text>
+          </View>
+          <ChevronLeft size={18} color={colors.textMuted} />
+        </Pressable>
+
+        {/* كارت الباقة والتجربة */}
+        <View style={[styles.planCard, { backgroundColor: colors.heroCapitalBg }]}>
+          <View style={styles.planHeader}>
+            <Crown size={20} color="#FBBF24" />
+            <Text style={styles.planTitle}>
+              {subscription?.tier === 'pro'
+                ? 'أنت على باقة Pro (مفعّلة)'
+                : subscription?.isTrialActive
+                  ? `تجربة Pro مجانية — متبقي ${subscription.trialDaysRemaining} يوم`
+                  : 'الباقة المجانية'}
+            </Text>
+          </View>
+          <Text style={styles.planDesc}>
+            المجاني: {PLAN_CONFIG.limits.free.maxMonthlyInvoices} فواتير/شهر (المحذوفة لا تُخصم) •{' '}
+            {PLAN_CONFIG.limits.free.maxCatalogItems} منتجات/خدمات • قالب واحد بعلامة مائية • أرباح الشهر الحالي.
+          </Text>
+          <Text style={styles.planDesc}>
+            Pro: كل المميزات بلا حدود • 3 قوالب بدون علامة مائية • لوجو ولون المتجر • كل الشهور والسنين • حملات واتساب سريعة • نسخ سحابي.
+          </Text>
+
+          <Pressable
+            onPress={handleRestore}
+            style={[styles.restoreBtn, { backgroundColor: 'rgba(20, 184, 166, 0.2)' }]}
+          >
+            <RefreshCw size={15} color="#99F6E4" />
+            <Text style={styles.restoreBtnText}>استعادة اشتراك المتجر (RevenueCat)</Text>
+          </Pressable>
         </View>
 
-        <Pressable
-          onPress={handleSave}
-          disabled={saving}
-          style={[styles.saveBtn, saving && { opacity: 0.6 }]}
-        >
-          <Save size={16} color={COLORS.textInverse} />
-          <Text style={styles.saveBtnText}>{saving ? 'جاري الحفظ...' : 'حفظ الإعدادات'}</Text>
-        </Pressable>
-      </View>
+        {/* بيانات المتجر واللوجو والـ QR */}
+        <View style={cardStyle}>
+          <Text style={[styles.cardTitle, { color: colors.text }]}>بيانات المتجر والهوية</Text>
 
-      {/* أدوات تجربة سريعة */}
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>أدوات الاختبار والبيانات المحلية</Text>
-        <Pressable onPress={handleSeedDemo} style={styles.demoBtn}>
-          <Database size={16} color={COLORS.primary} />
-          <Text style={styles.demoBtnText}>تحميل بيانات تجريبية جاهزة</Text>
-        </Pressable>
-        <Pressable onPress={handleClearAll} style={styles.clearBtn}>
-          <Trash2 size={16} color={COLORS.danger} />
-          <Text style={styles.clearBtnText}>مسح كل بيانات المتجر</Text>
-        </Pressable>
-      </View>
+          <View style={styles.logoSection}>
+            {logoUri ? (
+              <View style={styles.logoPreviewWrap}>
+                <Image source={{ uri: logoUri }} style={styles.logoPreview} />
+                <Pressable
+                  onPress={() => setLogoUri(null)}
+                  style={[styles.logoRemoveBtn, { backgroundColor: colors.danger }]}
+                  accessibilityLabel="حذف اللوجو"
+                >
+                  <X size={13} color="#FFFFFF" />
+                </Pressable>
+              </View>
+            ) : (
+              <View
+                style={[
+                  styles.logoPlaceholder,
+                  { backgroundColor: colors.surfaceAlt, borderColor: colors.borderStrong },
+                ]}
+              >
+                <ImagePlus size={22} color={colors.textMuted} />
+              </View>
+            )}
+            <View style={{ flex: 1, gap: 6 }}>
+              <Text style={[styles.label, { color: colors.text }]}>لوجو المتجر (يظهر في الإيصالات)</Text>
+              <Pressable
+                onPress={handlePickLogo}
+                style={[
+                  styles.pickLogoBtn,
+                  { backgroundColor: colors.primarySoft, borderColor: colors.primaryLight },
+                ]}
+              >
+                <Text style={[styles.pickLogoText, { color: colors.primary }]}>
+                  {logoUri ? 'تغيير اللوجو' : 'رفع لوجو من الصور'}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
 
-      <Text style={styles.legal}>{LEGAL_RECEIPT_NOTICE}</Text>
-    </ScrollView>
+          <View style={styles.field}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>اسم المتجر / المشروع</Text>
+            <TextInput value={storeName} onChangeText={setStoreName} style={inputStyle} />
+          </View>
+
+          <View style={styles.field}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>رقم تليفون المتجر (واتساب)</Text>
+            <TextInput
+              value={phone}
+              onChangeText={setPhone}
+              keyboardType="phone-pad"
+              placeholder="مثال: 0551234567 أو 01012345678"
+              placeholderTextColor={colors.textMuted}
+              style={inputStyle}
+            />
+          </View>
+
+          <View style={styles.field}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              رابط المتجر للباركود QR (اختياري)
+            </Text>
+            <TextInput
+              value={storeLink}
+              onChangeText={setStoreLink}
+              autoCapitalize="none"
+              keyboardType="url"
+              placeholder="رابط انستجرام أو المتجر — أو يترك فارغاً للواتساب تلقائياً"
+              placeholderTextColor={colors.textMuted}
+              style={inputStyle}
+            />
+          </View>
+
+          <View style={styles.field}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>العملة</Text>
+            <View style={styles.currencyWrap}>
+              {CURRENCY_LIST.map((c) => {
+                const active = currency === c.code;
+                return (
+                  <Pressable
+                    key={c.code}
+                    onPress={() => setCurrency(c.code)}
+                    style={[
+                      styles.currencyChip,
+                      { backgroundColor: active ? colors.primary : colors.surfaceAlt },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.currencyText,
+                        { color: active ? colors.textInverse : colors.textSecondary },
+                      ]}
+                    >
+                      {c.symbol} — {c.nameAr}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          <View style={styles.field}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              الكاش الافتتاحي (لحساب توتال رأس المال)
+            </Text>
+            <TextInput
+              value={openingCash}
+              onChangeText={setOpeningCash}
+              keyboardType="decimal-pad"
+              placeholder="0"
+              placeholderTextColor={colors.textMuted}
+              style={inputStyle}
+            />
+          </View>
+
+          <View style={styles.field}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              لون البراند (يظهر في الإيصال في Pro)
+            </Text>
+            <View style={styles.colorRow}>
+              {BRAND_COLOR_PRESETS.map((hex) => (
+                <Pressable
+                  key={hex}
+                  onPress={() => setBrandColor(hex)}
+                  style={[
+                    styles.colorDot,
+                    { backgroundColor: hex },
+                    brandColor === hex && { borderWidth: 3, borderColor: colors.text },
+                  ]}
+                />
+              ))}
+            </View>
+          </View>
+
+          <View style={styles.field}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>سياسة الاستبدال والاسترجاع</Text>
+            <TextInput
+              value={returnPolicy}
+              onChangeText={setReturnPolicy}
+              multiline
+              numberOfLines={3}
+              style={[inputStyle, { minHeight: 74, textAlignVertical: 'top' }]}
+            />
+          </View>
+
+          <Pressable
+            onPress={handleSave}
+            disabled={saving}
+            style={[styles.saveBtn, { backgroundColor: colors.primary }, saving && { opacity: 0.6 }]}
+          >
+            <Save size={16} color={colors.textInverse} />
+            <Text style={[styles.saveBtnText, { color: colors.textInverse }]}>
+              {saving ? 'جاري الحفظ...' : 'حفظ الإعدادات'}
+            </Text>
+          </Pressable>
+        </View>
+
+        {/* أدوات تجربة سريعة */}
+        <View style={cardStyle}>
+          <Text style={[styles.cardTitle, { color: colors.text }]}>أدوات الاختبار والبيانات المحلية</Text>
+          <Pressable
+            onPress={handleSeedDemo}
+            style={[styles.demoBtn, { backgroundColor: colors.primarySoft }]}
+          >
+            <Database size={16} color={colors.primary} />
+            <Text style={[styles.demoBtnText, { color: colors.primary }]}>تحميل بيانات تجريبية جاهزة</Text>
+          </Pressable>
+          <Pressable
+            onPress={handleClearAll}
+            style={[styles.clearBtn, { backgroundColor: colors.dangerBg }]}
+          >
+            <Trash2 size={16} color={colors.danger} />
+            <Text style={[styles.clearBtnText, { color: colors.danger }]}>مسح كل بيانات المتجر</Text>
+          </Pressable>
+        </View>
+
+        <Text style={[styles.legal, { color: colors.textMuted }]}>{LEGAL_RECEIPT_NOTICE}</Text>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  scroll: { padding: SPACING.lg, gap: SPACING.md, backgroundColor: COLORS.bg, paddingBottom: 40 },
+  scroll: { padding: SPACING.lg, gap: SPACING.md, paddingBottom: 40 },
+  card: {
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    padding: SPACING.lg,
+    gap: 12,
+  },
+  cardTitle: { fontSize: 15, fontWeight: '800' },
+  themeRow: { flexDirection: 'row', gap: 10 },
+  themeBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    paddingVertical: 11,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+  },
+  themeBtnText: { fontSize: 13, fontWeight: '800' },
+  accountShortcut: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  accountIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  accountSub: { fontSize: 12, marginTop: 2 },
   planCard: {
-    backgroundColor: COLORS.secondary,
     borderRadius: RADIUS.xl,
     padding: SPACING.lg,
     gap: 8,
   },
   planHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  planTitle: { color: COLORS.textInverse, fontSize: 16, fontWeight: '900', flex: 1 },
+  planTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '900', flex: 1 },
   planDesc: { color: '#CBD5E1', fontSize: 12, lineHeight: 19 },
   restoreBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: COLORS.primarySoft,
     paddingVertical: 10,
     borderRadius: RADIUS.md,
     marginTop: 6,
   },
-  restoreBtnText: { color: COLORS.primary, fontSize: 13, fontWeight: '800' },
-  card: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: SPACING.lg,
-    gap: 12,
+  restoreBtnText: { color: '#99F6E4', fontSize: 13, fontWeight: '800' },
+  logoSection: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  logoPreviewWrap: { position: 'relative' },
+  logoPreview: { width: 64, height: 64, borderRadius: 14 },
+  logoRemoveBtn: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  cardTitle: { fontSize: 15, fontWeight: '800', color: COLORS.text },
-  field: { gap: 6 },
-  label: { fontSize: 12, fontWeight: '700', color: COLORS.textSecondary },
-  input: {
-    backgroundColor: COLORS.bg,
+  logoPlaceholder: {
+    width: 64,
+    height: 64,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: COLORS.borderStrong,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pickLogoBtn: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+  },
+  pickLogoText: { fontSize: 12, fontWeight: '800' },
+  field: { gap: 6 },
+  label: { fontSize: 12, fontWeight: '700' },
+  input: {
+    borderWidth: 1,
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.md,
     paddingVertical: 10,
     fontSize: 14,
-    color: COLORS.text,
     textAlign: 'right',
   },
   currencyWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -270,44 +537,37 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 7,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.surfaceAlt,
   },
-  currencyChipActive: { backgroundColor: COLORS.primary },
-  currencyText: { fontSize: 12, fontWeight: '700', color: COLORS.textSecondary },
-  currencyTextActive: { color: COLORS.textInverse },
+  currencyText: { fontSize: 12, fontWeight: '700' },
   colorRow: { flexDirection: 'row', gap: 12 },
   colorDot: { width: 32, height: 32, borderRadius: 16 },
-  colorDotActive: { borderWidth: 3, borderColor: COLORS.text },
   saveBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: COLORS.primary,
     borderRadius: RADIUS.md,
     paddingVertical: 14,
     marginTop: 4,
   },
-  saveBtnText: { color: COLORS.textInverse, fontSize: 14, fontWeight: '800' },
+  saveBtnText: { fontSize: 14, fontWeight: '800' },
   demoBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: COLORS.primarySoft,
     borderRadius: RADIUS.md,
     paddingVertical: 12,
   },
-  demoBtnText: { color: COLORS.primary, fontSize: 13, fontWeight: '800' },
+  demoBtnText: { fontSize: 13, fontWeight: '800' },
   clearBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: COLORS.dangerBg,
     borderRadius: RADIUS.md,
     paddingVertical: 12,
   },
-  clearBtnText: { color: COLORS.danger, fontSize: 13, fontWeight: '800' },
-  legal: { fontSize: 11, color: COLORS.textMuted, textAlign: 'center', lineHeight: 18 },
+  clearBtnText: { fontSize: 13, fontWeight: '800' },
+  legal: { fontSize: 11, textAlign: 'center', lineHeight: 18 },
 });

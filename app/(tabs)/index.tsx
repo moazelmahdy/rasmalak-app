@@ -22,7 +22,7 @@ import {
 import { AppModal } from '@/components/AppModal';
 import { MonthYearPicker } from '@/components/MonthYearPicker';
 import { ScreenHeader } from '@/components/ScreenHeader';
-import { COLORS, RADIUS, SPACING } from '@/config/theme';
+import { CARD_ELEVATION, RADIUS, SPACING } from '@/config/theme';
 import { useApp } from '@/context/AppContext';
 import {
   createExpense,
@@ -30,6 +30,7 @@ import {
   getPeriodProfitSummary,
   getTotalCapitalSummary,
   getYearlyMonthlyBreakdown,
+  listCustomExpenseCategories,
   listExpenses,
 } from '@/db/repositories/analyticsRepo';
 import type {
@@ -48,10 +49,10 @@ import {
   parseAmount,
 } from '@/utils/format';
 
-const EXPENSE_CATEGORIES: ExpenseCategory[] = ['ads', 'packaging', 'shipping', 'returns', 'other'];
+const BUILTIN_CATEGORIES: ExpenseCategory[] = ['ads', 'packaging', 'shipping', 'returns'];
 
 export default function ProfitsScreen() {
-  const { settings, subscription, refreshTick, triggerRefresh } = useApp();
+  const { settings, subscription, colors, refreshTick, triggerRefresh } = useApp();
   const currency = settings?.currency ?? 'SAR';
 
   const now = new Date();
@@ -63,23 +64,27 @@ export default function ProfitsScreen() {
   const [capital, setCapital] = useState<TotalCapitalSummary | null>(null);
   const [yearlyRows, setYearlyRows] = useState<MonthlyBreakdownRow[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [customCategories, setCustomCategories] = useState<string[]>([]);
 
   // Quick Expense modal
   const [expModalOpen, setExpModalOpen] = useState(false);
   const [expCategory, setExpCategory] = useState<ExpenseCategory>('ads');
+  const [customCatName, setCustomCatName] = useState('');
   const [expAmount, setExpAmount] = useState('');
   const [expNote, setExpNote] = useState('');
   const [savingExp, setSavingExp] = useState(false);
 
   const loadData = useCallback(async () => {
-    const [pSummary, capSummary, expList] = await Promise.all([
+    const [pSummary, capSummary, expList, savedCustomCats] = await Promise.all([
       getPeriodProfitSummary({ year, month }),
       getTotalCapitalSummary(),
       listExpenses({ year, month, limit: 25 }),
+      listCustomExpenseCategories(),
     ]);
     setSummary(pSummary);
     setCapital(capSummary);
     setExpenses(expList);
+    setCustomCategories(savedCustomCats);
 
     if (month === null) {
       const breakdown = await getYearlyMonthlyBreakdown(year);
@@ -102,10 +107,22 @@ export default function ProfitsScreen() {
     }
   };
 
+  const openExpenseModal = () => {
+    setExpCategory('ads');
+    setCustomCatName('');
+    setExpAmount('');
+    setExpNote('');
+    setExpModalOpen(true);
+  };
+
   const handleSaveExpense = async () => {
     const amt = parseAmount(expAmount);
     if (amt <= 0) {
       Alert.alert('تنبيه', 'اكتب مبلغ المصروف بشكل صحيح.');
+      return;
+    }
+    if (expCategory === 'other' && !customCatName.trim()) {
+      Alert.alert('تنبيه', 'اكتب اسم نوع المصروف المخصص (مثال: إيجار، خامات، تصوير).');
       return;
     }
 
@@ -118,12 +135,14 @@ export default function ProfitsScreen() {
 
       await createExpense({
         category: expCategory,
+        customCategory: expCategory === 'other' ? customCatName.trim() : undefined,
         amount: amt,
         note: expNote,
         expenseDate: targetDate,
       });
       setExpAmount('');
       setExpNote('');
+      setCustomCatName('');
       setExpModalOpen(false);
       triggerRefresh();
     } catch (err) {
@@ -134,9 +153,10 @@ export default function ProfitsScreen() {
   };
 
   const handleDeleteExpense = (exp: Expense) => {
+    const label = exp.customCategory || EXPENSE_CATEGORY_LABELS[exp.category];
     Alert.alert(
       'حذف المصروف',
-      `هل تريد حذف مصروف "${EXPENSE_CATEGORY_LABELS[exp.category]}" بقيمة ${formatMoney(exp.amount, currency)}؟`,
+      `هل تريد حذف مصروف "${label}" بقيمة ${formatMoney(exp.amount, currency)}؟`,
       [
         { text: 'إلغاء', style: 'cancel' },
         {
@@ -155,299 +175,450 @@ export default function ProfitsScreen() {
   const periodLabel = month !== null ? `${ARABIC_MONTHS[month - 1]} ${year}` : `سنة ${year} بالكامل`;
   const isProfitPositive = (summary?.netProfit ?? 0) >= 0;
 
+  const cardStyle = [
+    styles.card,
+    CARD_ELEVATION,
+    { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.shadowColor },
+  ];
+  const inputStyle = [
+    styles.input,
+    { backgroundColor: colors.surfaceAlt, borderColor: colors.borderStrong, color: colors.text },
+  ];
+
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScreenHeader
-        title="الأرباح ورأس المال"
-        subtitle={settings?.storeName}
-      />
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.headerBg }]} edges={['top']}>
+      <View style={[styles.bodyWrap, { backgroundColor: colors.bg }]}>
+        <ScreenHeader title="الأرباح ورأس المال" subtitle={settings?.storeName} />
 
-      <MonthYearPicker
-        year={year}
-        month={month}
-        onChange={(y, m) => {
-          setYear(y);
-          setMonth(m);
-        }}
-        allowFullYear
-        restrictToCurrentMonth={restrictHistory}
-      />
+        <MonthYearPicker
+          year={year}
+          month={month}
+          onChange={(y, m) => {
+            setYear(y);
+            setMonth(m);
+          }}
+          allowFullYear
+          restrictToCurrentMonth={restrictHistory}
+        />
 
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-      >
-        {/* كارت صافي الربح والخسارة */}
-        <View style={[styles.heroCard, !isProfitPositive && styles.heroCardLoss]}>
-          <View style={styles.heroTopRow}>
-            <Text style={styles.heroLabel}>صافي الربح — {periodLabel}</Text>
-            <View style={styles.marginBadge}>
-              {isProfitPositive ? (
-                <TrendingUp size={14} color={COLORS.primaryLight} />
-              ) : (
-                <TrendingDown size={14} color="#FECACA" />
-              )}
-              <Text style={styles.marginBadgeText}>
-                هامش {formatPercent(summary?.marginPercent ?? 0)}
-              </Text>
-            </View>
-          </View>
-
-          <Text style={styles.heroAmount}>
-            {formatMoney(summary?.netProfit ?? 0, currency)}
-          </Text>
-
-          {summary && summary.profitDelta !== null ? (
-            <Text style={styles.comparisonText}>
-              {summary.profitDelta >= 0 ? '▲' : '▼'}{' '}
-              {formatMoney(Math.abs(summary.profitDelta), currency)}{' '}
-              {summary.profitDeltaPercent !== null
-                ? `(${summary.profitDeltaPercent >= 0 ? '+' : ''}${summary.profitDeltaPercent.toFixed(0)}%) `
-                : ''}
-              مقارنة بـ {month !== null ? 'الشهر السابق' : 'السنة السابقة'}
-            </Text>
-          ) : null}
-
-          <View style={styles.pnlBreakdown}>
-            <View style={styles.pnlCol}>
-              <Text style={styles.pnlColLabel}>المبيعات المحصّلة</Text>
-              <Text style={styles.pnlColVal}>
-                {formatMoney(summary?.collectedSales ?? 0, currency)}
-              </Text>
-            </View>
-            <View style={styles.pnlDivider} />
-            <View style={styles.pnlCol}>
-              <Text style={styles.pnlColLabel}>تكلفة البضاعة</Text>
-              <Text style={styles.pnlColVal}>
-                - {formatMoney(summary?.cogs ?? 0, currency)}
-              </Text>
-            </View>
-            <View style={styles.pnlDivider} />
-            <View style={styles.pnlCol}>
-              <Text style={styles.pnlColLabel}>المصاريف</Text>
-              <Text style={styles.pnlColVal}>
-                - {formatMoney(summary?.expenses ?? 0, currency)}
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        {/* كارت إجمالي رأس المال والفلوس (التوتال) */}
-        <View style={styles.card}>
-          <View style={styles.cardHeader}>
-            <View style={styles.cardTitleRow}>
-              <Wallet size={18} color={COLORS.primary} />
-              <Text style={styles.cardTitle}>إجمالي رأس المال والفلوس (التوتال)</Text>
-            </View>
-          </View>
-
-          <Text style={styles.totalCapitalValue}>
-            {formatMoney(capital?.totalCapital ?? 0, currency)}
-          </Text>
-
-          <View style={styles.capitalGrid}>
-            <View style={styles.capitalBox}>
-              <Text style={styles.capitalBoxLabel}>صافي الكاش</Text>
-              <Text style={styles.capitalBoxVal}>
-                {formatMoney(capital?.netCash ?? 0, currency)}
-              </Text>
-            </View>
-            <View style={styles.capitalBox}>
-              <Text style={styles.capitalBoxLabel}>المخزون بالتكلفة</Text>
-              <Text style={styles.capitalBoxVal}>
-                {formatMoney(capital?.inventoryCostValue ?? 0, currency)}
-              </Text>
-            </View>
-            <View style={styles.capitalBox}>
-              <Text style={styles.capitalBoxLabel}>آجل عند العملاء</Text>
-              <Text style={[styles.capitalBoxVal, { color: COLORS.warning }]}>
-                {formatMoney(capital?.customerReceivables ?? 0, currency)}
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        {/* أكثر منتج مربح + زر مصروف سريع */}
-        <View style={styles.rowCards}>
-          <View style={[styles.card, { flex: 1 }]}>
-            <View style={styles.cardTitleRow}>
-              <Award size={17} color={COLORS.accent} />
-              <Text style={styles.cardTitle}>أكثر منتج مربح</Text>
-            </View>
-            {summary?.topProduct ? (
-              <View style={{ marginTop: 8, gap: 4 }}>
-                <Text style={styles.topProductName} numberOfLines={2}>
-                  {summary.topProduct.name}
-                </Text>
-                <Text style={styles.topProductProfit}>
-                  مكسب: {formatMoney(summary.topProduct.grossProfit, currency)}
-                </Text>
-                <Text style={styles.mutedSmall}>
-                  مبيعات {summary.topProduct.unitsSold} قطعة •{' '}
-                  {formatMoney(summary.topProduct.revenue, currency)}
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        >
+          {/* كارت صافي الربح والخسارة */}
+          <View
+            style={[
+              styles.heroCard,
+              CARD_ELEVATION,
+              {
+                backgroundColor: isProfitPositive ? colors.heroProfitBg : colors.heroLossBg,
+                shadowColor: colors.shadowColor,
+              },
+            ]}
+          >
+            <View style={styles.heroTopRow}>
+              <Text style={styles.heroLabel}>صافي الربح — {periodLabel}</Text>
+              <View style={styles.marginBadge}>
+                {isProfitPositive ? (
+                  <TrendingUp size={14} color="#99F6E4" />
+                ) : (
+                  <TrendingDown size={14} color="#FECACA" />
+                )}
+                <Text style={styles.marginBadgeText}>
+                  هامش {formatPercent(summary?.marginPercent ?? 0)}
                 </Text>
               </View>
-            ) : (
-              <Text style={[styles.mutedSmall, { marginTop: 8 }]}>
-                لا توجد مبيعات في هذه الفترة بعد.
+            </View>
+
+            <Text style={styles.heroAmount}>
+              {formatMoney(summary?.netProfit ?? 0, currency)}
+            </Text>
+
+            {summary && summary.profitDelta !== null ? (
+              <Text style={styles.comparisonText}>
+                {summary.profitDelta >= 0 ? '▲' : '▼'}{' '}
+                {formatMoney(Math.abs(summary.profitDelta), currency)}{' '}
+                {summary.profitDeltaPercent !== null
+                  ? `(${summary.profitDeltaPercent >= 0 ? '+' : ''}${summary.profitDeltaPercent.toFixed(0)}%) `
+                  : ''}
+                مقارنة بـ {month !== null ? 'الشهر السابق' : 'السنة السابقة'}
               </Text>
-            )}
-          </View>
+            ) : null}
 
-          <Pressable
-            onPress={() => setExpModalOpen(true)}
-            style={styles.quickExpenseBtn}
-          >
-            <View style={styles.quickExpIcon}>
-              <Plus size={22} color={COLORS.textInverse} />
-            </View>
-            <Text style={styles.quickExpTitle}>تسجيل مصروف سريع</Text>
-            <Text style={styles.quickExpSub}>إعلانات • تغليف • شحن</Text>
-          </Pressable>
-        </View>
-
-        {/* مقارنة شهر بشهر عند عرض السنة بالكامل */}
-        {month === null && yearlyRows.length > 0 ? (
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>مقارنة شهور {year}</Text>
-            <View style={{ marginTop: 10, gap: 8 }}>
-              {yearlyRows.map((row) => {
-                const maxVal = Math.max(
-                  1,
-                  ...yearlyRows.map((r) => Math.max(Math.abs(r.netProfit), r.collectedSales))
-                );
-                const widthPct = Math.min(100, Math.round((Math.abs(row.netProfit) / maxVal) * 100));
-                return (
-                  <Pressable
-                    key={row.month}
-                    onPress={() => setMonth(row.month)}
-                    style={styles.monthCompareRow}
-                  >
-                    <View style={styles.monthCompareTop}>
-                      <Text style={styles.monthCompareName}>{ARABIC_MONTHS[row.month - 1]}</Text>
-                      <Text style={styles.mutedSmall}>{row.ordersCount} طلب</Text>
-                      <Text
-                        style={[
-                          styles.monthCompareProfit,
-                          { color: row.netProfit >= 0 ? COLORS.success : COLORS.danger },
-                        ]}
-                      >
-                        {formatMoney(row.netProfit, currency)}
-                      </Text>
-                    </View>
-                    <View style={styles.barTrack}>
-                      <View
-                        style={[
-                          styles.barFill,
-                          {
-                            width: `${widthPct}%`,
-                            backgroundColor: row.netProfit >= 0 ? COLORS.primary : COLORS.danger,
-                          },
-                        ]}
-                      />
-                    </View>
-                  </Pressable>
-                );
-              })}
+            <View style={styles.pnlBreakdown}>
+              <View style={styles.pnlCol}>
+                <Text style={styles.pnlColLabel}>المبيعات المحصّلة</Text>
+                <Text style={styles.pnlColVal}>
+                  {formatMoney(summary?.collectedSales ?? 0, currency)}
+                </Text>
+              </View>
+              <View style={styles.pnlDivider} />
+              <View style={styles.pnlCol}>
+                <Text style={styles.pnlColLabel}>تكلفة البضاعة</Text>
+                <Text style={styles.pnlColVal}>
+                  - {formatMoney(summary?.cogs ?? 0, currency)}
+                </Text>
+              </View>
+              <View style={styles.pnlDivider} />
+              <View style={styles.pnlCol}>
+                <Text style={styles.pnlColLabel}>المصاريف</Text>
+                <Text style={styles.pnlColVal}>
+                  - {formatMoney(summary?.expenses ?? 0, currency)}
+                </Text>
+              </View>
             </View>
           </View>
-        ) : null}
 
-        {/* سجل المصاريف للفترة */}
-        <View style={styles.card}>
-          <View style={styles.cardHeader}>
+          {/* كارت إجمالي رأس المال والفلوس (التوتال) */}
+          <View style={cardStyle}>
             <View style={styles.cardTitleRow}>
-              <Receipt size={17} color={COLORS.secondary} />
-              <Text style={styles.cardTitle}>مصاريف الفترة ({expenses.length})</Text>
+              <Wallet size={18} color={colors.primary} />
+              <Text style={[styles.cardTitle, { color: colors.text }]}>
+                إجمالي رأس المال والفلوس (التوتال)
+              </Text>
             </View>
-            <Pressable onPress={() => setExpModalOpen(true)}>
-              <Text style={styles.linkText}>+ إضافة مصروف</Text>
+
+            <Text style={[styles.totalCapitalValue, { color: colors.text }]}>
+              {formatMoney(capital?.totalCapital ?? 0, currency)}
+            </Text>
+
+            <View style={styles.capitalGrid}>
+              <View
+                style={[
+                  styles.capitalBox,
+                  { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+                ]}
+              >
+                <Text style={[styles.capitalBoxLabel, { color: colors.textMuted }]}>
+                  صافي الكاش
+                </Text>
+                <Text style={[styles.capitalBoxVal, { color: colors.text }]}>
+                  {formatMoney(capital?.netCash ?? 0, currency)}
+                </Text>
+              </View>
+              <View
+                style={[
+                  styles.capitalBox,
+                  { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+                ]}
+              >
+                <Text style={[styles.capitalBoxLabel, { color: colors.textMuted }]}>
+                  المخزون بالتكلفة
+                </Text>
+                <Text style={[styles.capitalBoxVal, { color: colors.text }]}>
+                  {formatMoney(capital?.inventoryCostValue ?? 0, currency)}
+                </Text>
+              </View>
+              <View
+                style={[
+                  styles.capitalBox,
+                  { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+                ]}
+              >
+                <Text style={[styles.capitalBoxLabel, { color: colors.textMuted }]}>
+                  آجل عند العملاء
+                </Text>
+                <Text style={[styles.capitalBoxVal, { color: colors.warning }]}>
+                  {formatMoney(capital?.customerReceivables ?? 0, currency)}
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          {/* أكثر منتج مربح + الزر الوحيد لتسجيل مصروف سريع */}
+          <View style={styles.rowCards}>
+            <View style={[cardStyle, { flex: 1 }]}>
+              <View style={styles.cardTitleRow}>
+                <Award size={17} color={colors.accent} />
+                <Text style={[styles.cardTitle, { color: colors.text }]}>أكثر منتج مربح</Text>
+              </View>
+              {summary?.topProduct ? (
+                <View style={{ marginTop: 8, gap: 4 }}>
+                  <Text style={[styles.topProductName, { color: colors.text }]} numberOfLines={2}>
+                    {summary.topProduct.name}
+                  </Text>
+                  <Text style={[styles.topProductProfit, { color: colors.success }]}>
+                    مكسب: {formatMoney(summary.topProduct.grossProfit, currency)}
+                  </Text>
+                  <Text style={[styles.mutedSmall, { color: colors.textMuted }]}>
+                    مبيعات {summary.topProduct.unitsSold} قطعة •{' '}
+                    {formatMoney(summary.topProduct.revenue, currency)}
+                  </Text>
+                </View>
+              ) : (
+                <Text style={[styles.mutedSmall, { color: colors.textMuted, marginTop: 8 }]}>
+                  لا توجد مبيعات في هذه الفترة بعد.
+                </Text>
+              )}
+            </View>
+
+            <Pressable
+              onPress={openExpenseModal}
+              style={[
+                styles.quickExpenseBtn,
+                CARD_ELEVATION,
+                { backgroundColor: colors.heroCapitalBg, shadowColor: colors.shadowColor },
+              ]}
+            >
+              <View style={[styles.quickExpIcon, { backgroundColor: colors.primary }]}>
+                <Plus size={22} color="#FFFFFF" />
+              </View>
+              <Text style={styles.quickExpTitle}>تسجيل مصروف سريع</Text>
+              <Text style={styles.quickExpSub}>إعلانات • تغليف • مخصص</Text>
             </Pressable>
           </View>
 
-          {expenses.length === 0 ? (
-            <Text style={[styles.mutedSmall, { marginTop: 8 }]}>
-              لم تسجل مصاريف في {periodLabel}.
-            </Text>
-          ) : (
-            <View style={{ marginTop: 8, gap: 8 }}>
-              {expenses.map((exp) => (
-                <View key={exp.id} style={styles.expenseRow}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.expenseCat}>
-                      {EXPENSE_CATEGORY_LABELS[exp.category]}
-                      {exp.note ? ` — ${exp.note}` : ''}
-                    </Text>
-                    <Text style={styles.mutedSmall}>{formatShortDate(exp.expenseDate)}</Text>
-                  </View>
-                  <Text style={styles.expenseAmt}>
-                    - {formatMoney(exp.amount, currency)}
-                  </Text>
-                  <Pressable
-                    onPress={() => handleDeleteExpense(exp)}
-                    style={styles.deleteBtn}
-                    accessibilityLabel="حذف المصروف"
-                  >
-                    <Trash2 size={15} color={COLORS.textMuted} />
-                  </Pressable>
-                </View>
-              ))}
+          {/* مقارنة شهر بشهر عند عرض السنة بالكامل */}
+          {month === null && yearlyRows.length > 0 ? (
+            <View style={cardStyle}>
+              <Text style={[styles.cardTitle, { color: colors.text }]}>مقارنة شهور {year}</Text>
+              <View style={{ marginTop: 10, gap: 8 }}>
+                {yearlyRows.map((row) => {
+                  const maxVal = Math.max(
+                    1,
+                    ...yearlyRows.map((r) => Math.max(Math.abs(r.netProfit), r.collectedSales))
+                  );
+                  const widthPct = Math.min(100, Math.round((Math.abs(row.netProfit) / maxVal) * 100));
+                  return (
+                    <Pressable
+                      key={row.month}
+                      onPress={() => setMonth(row.month)}
+                      style={styles.monthCompareRow}
+                    >
+                      <View style={styles.monthCompareTop}>
+                        <Text style={[styles.monthCompareName, { color: colors.text }]}>
+                          {ARABIC_MONTHS[row.month - 1]}
+                        </Text>
+                        <Text style={[styles.mutedSmall, { color: colors.textMuted }]}>
+                          {row.ordersCount} طلب
+                        </Text>
+                        <Text
+                          style={[
+                            styles.monthCompareProfit,
+                            { color: row.netProfit >= 0 ? colors.success : colors.danger },
+                          ]}
+                        >
+                          {formatMoney(row.netProfit, currency)}
+                        </Text>
+                      </View>
+                      <View style={[styles.barTrack, { backgroundColor: colors.surfaceAlt }]}>
+                        <View
+                          style={[
+                            styles.barFill,
+                            {
+                              width: `${widthPct}%`,
+                              backgroundColor: row.netProfit >= 0 ? colors.primary : colors.danger,
+                            },
+                          ]}
+                        />
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
             </View>
-          )}
-        </View>
-      </ScrollView>
+          ) : null}
 
-      {/* مودال تسجيل مصروف سريع */}
+          {/* سجل المصاريف للفترة — بدون تكرار زر إضافة مصروف */}
+          <View style={cardStyle}>
+            <View style={styles.cardTitleRow}>
+              <Receipt size={17} color={colors.textSecondary} />
+              <Text style={[styles.cardTitle, { color: colors.text }]}>
+                مصاريف الفترة ({expenses.length})
+              </Text>
+            </View>
+
+            {expenses.length === 0 ? (
+              <Text style={[styles.mutedSmall, { color: colors.textMuted, marginTop: 8 }]}>
+                لم تسجل مصاريف في {periodLabel}. استخدم زر «تسجيل مصروف سريع» بالأعلى.
+              </Text>
+            ) : (
+              <View style={{ marginTop: 8 }}>
+                {expenses.map((exp, idx) => {
+                  const displayCategory =
+                    exp.customCategory || EXPENSE_CATEGORY_LABELS[exp.category];
+                  return (
+                    <View
+                      key={exp.id}
+                      style={[
+                        styles.expenseRow,
+                        idx < expenses.length - 1 && {
+                          borderBottomWidth: 1,
+                          borderBottomColor: colors.border,
+                        },
+                      ]}
+                    >
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.expenseCat, { color: colors.text }]}>
+                          {displayCategory}
+                          {exp.note ? ` — ${exp.note}` : ''}
+                        </Text>
+                        <Text style={[styles.mutedSmall, { color: colors.textMuted }]}>
+                          {formatShortDate(exp.expenseDate)}
+                        </Text>
+                      </View>
+                      <Text style={[styles.expenseAmt, { color: colors.danger }]}>
+                        - {formatMoney(exp.amount, currency)}
+                      </Text>
+                      <Pressable
+                        onPress={() => handleDeleteExpense(exp)}
+                        style={styles.deleteBtn}
+                        accessibilityLabel="حذف المصروف"
+                      >
+                        <Trash2 size={15} color={colors.textMuted} />
+                      </Pressable>
+                    </View>
+                  );
+                })}
+              </View>
+            )}
+          </View>
+        </ScrollView>
+      </View>
+
+      {/* مودال تسجيل مصروف سريع مع تصنيفات مخصصة للتاجر */}
       <AppModal
         visible={expModalOpen}
         title="تسجيل مصروف سريع"
         onClose={() => setExpModalOpen(false)}
       >
-        <Text style={styles.inputLabel}>نوع المصروف</Text>
+        <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>نوع المصروف</Text>
         <View style={styles.catGrid}>
-          {EXPENSE_CATEGORIES.map((cat) => {
+          {BUILTIN_CATEGORIES.map((cat) => {
             const active = expCategory === cat;
             return (
               <Pressable
                 key={cat}
-                onPress={() => setExpCategory(cat)}
-                style={[styles.catChip, active && styles.catChipActive]}
+                onPress={() => {
+                  setExpCategory(cat);
+                  setCustomCatName('');
+                }}
+                style={[
+                  styles.catChip,
+                  { backgroundColor: active ? colors.primary : colors.surfaceAlt },
+                ]}
               >
-                <Text style={[styles.catChipText, active && styles.catChipTextActive]}>
+                <Text
+                  style={[
+                    styles.catChipText,
+                    { color: active ? colors.textInverse : colors.textSecondary },
+                  ]}
+                >
                   {EXPENSE_CATEGORY_LABELS[cat]}
                 </Text>
               </Pressable>
             );
           })}
+
+          {customCategories.map((label) => {
+            const active = expCategory === 'other' && customCatName === label;
+            return (
+              <Pressable
+                key={label}
+                onPress={() => {
+                  setExpCategory('other');
+                  setCustomCatName(label);
+                }}
+                style={[
+                  styles.catChip,
+                  {
+                    backgroundColor: active ? colors.primary : colors.primarySoft,
+                    borderWidth: 1,
+                    borderColor: active ? colors.primary : colors.primaryLight,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.catChipText,
+                    { color: active ? colors.textInverse : colors.primary },
+                  ]}
+                >
+                  {label}
+                </Text>
+              </Pressable>
+            );
+          })}
+
+          <Pressable
+            onPress={() => {
+              setExpCategory('other');
+              setCustomCatName('');
+            }}
+            style={[
+              styles.catChip,
+              {
+                backgroundColor:
+                  expCategory === 'other' && !customCategories.includes(customCatName)
+                    ? colors.primary
+                    : colors.surfaceAlt,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.catChipText,
+                {
+                  color:
+                    expCategory === 'other' && !customCategories.includes(customCatName)
+                      ? colors.textInverse
+                      : colors.textSecondary,
+                },
+              ]}
+            >
+              + أخرى (تخصيص)
+            </Text>
+          </Pressable>
         </View>
 
+        {expCategory === 'other' ? (
+          <View style={styles.field}>
+            <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
+              اسم نوع المصروف *
+            </Text>
+            <TextInput
+              value={customCatName}
+              onChangeText={setCustomCatName}
+              placeholder="مثال: إيجار، تصوير منتجات، خامات، إنترنت..."
+              placeholderTextColor={colors.textMuted}
+              style={inputStyle}
+            />
+          </View>
+        ) : null}
+
         <View style={styles.field}>
-          <Text style={styles.inputLabel}>المبلغ ({currency})</Text>
+          <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
+            المبلغ ({currency}) *
+          </Text>
           <TextInput
             value={expAmount}
             onChangeText={setExpAmount}
             keyboardType="decimal-pad"
             placeholder="مثال: 150"
-            style={styles.input}
+            placeholderTextColor={colors.textMuted}
+            style={inputStyle}
           />
         </View>
 
         <View style={styles.field}>
-          <Text style={styles.inputLabel}>ملاحظة (اختياري)</Text>
+          <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
+            ملاحظة (اختياري)
+          </Text>
           <TextInput
             value={expNote}
             onChangeText={setExpNote}
-            placeholder="مثال: إعلان انستجرام أو علب تغليف"
-            style={styles.input}
+            placeholder="تفاصيل إضافية عن المصروف"
+            placeholderTextColor={colors.textMuted}
+            style={inputStyle}
           />
         </View>
 
         <Pressable
           onPress={handleSaveExpense}
           disabled={savingExp}
-          style={[styles.primaryBtn, savingExp && { opacity: 0.6 }]}
+          style={[styles.primaryBtn, { backgroundColor: colors.primary }, savingExp && { opacity: 0.6 }]}
         >
-          <Text style={styles.primaryBtnText}>
+          <Text style={[styles.primaryBtnText, { color: colors.textInverse }]}>
             {savingExp ? 'جاري الحفظ...' : 'حفظ المصروف'}
           </Text>
         </Pressable>
@@ -457,152 +628,54 @@ export default function ProfitsScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    backgroundColor: COLORS.bg,
-  },
-  scroll: {
-    padding: SPACING.lg,
-    gap: SPACING.md,
-    paddingBottom: 32,
-  },
-  heroCard: {
-    backgroundColor: COLORS.primary,
-    borderRadius: RADIUS.xl,
-    padding: SPACING.lg,
-    gap: 10,
-  },
-  heroCardLoss: {
-    backgroundColor: COLORS.danger,
-  },
-  heroTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  heroLabel: {
-    color: COLORS.primaryLight,
-    fontSize: 13,
-    fontWeight: '700',
-  },
+  safe: { flex: 1 },
+  bodyWrap: { flex: 1 },
+  scroll: { padding: SPACING.lg, gap: SPACING.md, paddingBottom: 32 },
+  heroCard: { borderRadius: RADIUS.xl, padding: SPACING.lg, gap: 10 },
+  heroTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  heroLabel: { color: 'rgba(255,255,255,0.88)', fontSize: 13, fontWeight: '700' },
   marginBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    backgroundColor: 'rgba(255,255,255,0.18)',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: RADIUS.full,
   },
-  marginBadgeText: {
-    color: COLORS.textInverse,
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  heroAmount: {
-    color: COLORS.textInverse,
-    fontSize: 32,
-    fontWeight: '900',
-  },
-  comparisonText: {
-    color: 'rgba(255,255,255,0.9)',
-    fontSize: 12,
-    fontWeight: '600',
-  },
+  marginBadgeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
+  heroAmount: { color: '#FFFFFF', fontSize: 32, fontWeight: '900' },
+  comparisonText: { color: 'rgba(255,255,255,0.9)', fontSize: 12, fontWeight: '600' },
   pnlBreakdown: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(15, 23, 42, 0.2)',
+    backgroundColor: 'rgba(9, 15, 26, 0.28)',
     borderRadius: RADIUS.md,
     padding: SPACING.md,
     marginTop: 4,
   },
-  pnlCol: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 4,
-  },
-  pnlDivider: {
-    width: 1,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-  },
-  pnlColLabel: {
-    color: 'rgba(255,255,255,0.8)',
-    fontSize: 11,
-  },
-  pnlColVal: {
-    color: COLORS.textInverse,
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  card: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: SPACING.lg,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  cardTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  cardTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: COLORS.text,
-  },
-  totalCapitalValue: {
-    fontSize: 26,
-    fontWeight: '900',
-    color: COLORS.secondary,
-    marginTop: 8,
-    marginBottom: 12,
-  },
-  capitalGrid: {
-    flexDirection: 'row',
-    gap: 8,
-  },
+  pnlCol: { flex: 1, alignItems: 'center', gap: 4 },
+  pnlDivider: { width: 1, backgroundColor: 'rgba(255,255,255,0.2)' },
+  pnlColLabel: { color: 'rgba(255,255,255,0.82)', fontSize: 11 },
+  pnlColVal: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
+  card: { borderRadius: RADIUS.lg, borderWidth: 1, padding: SPACING.lg },
+  cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  cardTitle: { fontSize: 15, fontWeight: '800' },
+  totalCapitalValue: { fontSize: 26, fontWeight: '900', marginTop: 8, marginBottom: 12 },
+  capitalGrid: { flexDirection: 'row', gap: 8 },
   capitalBox: {
     flex: 1,
-    backgroundColor: COLORS.bg,
     borderRadius: RADIUS.md,
     padding: 10,
     borderWidth: 1,
-    borderColor: COLORS.border,
     gap: 4,
   },
-  capitalBoxLabel: {
-    fontSize: 11,
-    color: COLORS.textMuted,
-    fontWeight: '600',
-  },
-  capitalBoxVal: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: COLORS.text,
-  },
-  rowCards: {
-    flexDirection: 'row',
-    gap: SPACING.md,
-  },
-  topProductName: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: COLORS.text,
-  },
-  topProductProfit: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.success,
-  },
+  capitalBoxLabel: { fontSize: 11, fontWeight: '600' },
+  capitalBoxVal: { fontSize: 13, fontWeight: '800' },
+  rowCards: { flexDirection: 'row', gap: SPACING.md },
+  topProductName: { fontSize: 14, fontWeight: '800' },
+  topProductProfit: { fontSize: 13, fontWeight: '700' },
   quickExpenseBtn: {
     width: 138,
-    backgroundColor: COLORS.secondary,
     borderRadius: RADIUS.lg,
     padding: SPACING.md,
     alignItems: 'center',
@@ -613,131 +686,35 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  quickExpTitle: {
-    color: COLORS.textInverse,
-    fontSize: 13,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-  quickExpSub: {
-    color: '#94A3B8',
-    fontSize: 10,
-    textAlign: 'center',
-  },
-  monthCompareRow: {
-    gap: 4,
-    paddingVertical: 4,
-  },
-  monthCompareTop: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  monthCompareName: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.text,
-    width: 72,
-  },
-  monthCompareProfit: {
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  barTrack: {
-    height: 7,
-    backgroundColor: COLORS.surfaceAlt,
-    borderRadius: RADIUS.full,
-    overflow: 'hidden',
-  },
-  barFill: {
-    height: '100%',
-    borderRadius: RADIUS.full,
-  },
-  expenseRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.surfaceAlt,
-  },
-  expenseCat: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.text,
-  },
-  expenseAmt: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: COLORS.danger,
-  },
-  deleteBtn: {
-    padding: 6,
-  },
-  mutedSmall: {
-    fontSize: 11,
-    color: COLORS.textMuted,
-  },
-  linkText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.primary,
-  },
-  catGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  catChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: RADIUS.full,
-    backgroundColor: COLORS.surfaceAlt,
-  },
-  catChipActive: {
-    backgroundColor: COLORS.primary,
-  },
-  catChipText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.textSecondary,
-  },
-  catChipTextActive: {
-    color: COLORS.textInverse,
-  },
-  field: {
-    gap: 6,
-  },
-  inputLabel: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.textSecondary,
-  },
+  quickExpTitle: { color: '#FFFFFF', fontSize: 13, fontWeight: '800', textAlign: 'center' },
+  quickExpSub: { color: '#94A3B8', fontSize: 10, textAlign: 'center' },
+  monthCompareRow: { gap: 4, paddingVertical: 4 },
+  monthCompareTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  monthCompareName: { fontSize: 13, fontWeight: '700', width: 72 },
+  monthCompareProfit: { fontSize: 13, fontWeight: '800' },
+  barTrack: { height: 7, borderRadius: RADIUS.full, overflow: 'hidden' },
+  barFill: { height: '100%', borderRadius: RADIUS.full },
+  expenseRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9 },
+  expenseCat: { fontSize: 13, fontWeight: '700' },
+  expenseAmt: { fontSize: 13, fontWeight: '800' },
+  deleteBtn: { padding: 6 },
+  mutedSmall: { fontSize: 11 },
+  catGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  catChip: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: RADIUS.full },
+  catChipText: { fontSize: 12, fontWeight: '700' },
+  field: { gap: 6 },
+  inputLabel: { fontSize: 13, fontWeight: '700' },
   input: {
-    backgroundColor: COLORS.bg,
     borderWidth: 1,
-    borderColor: COLORS.borderStrong,
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.md,
     paddingVertical: 11,
     fontSize: 15,
-    color: COLORS.text,
     textAlign: 'right',
   },
-  primaryBtn: {
-    backgroundColor: COLORS.primary,
-    borderRadius: RADIUS.md,
-    paddingVertical: 14,
-    alignItems: 'center',
-    marginTop: 4,
-  },
-  primaryBtnText: {
-    color: COLORS.textInverse,
-    fontSize: 15,
-    fontWeight: '800',
-  },
+  primaryBtn: { borderRadius: RADIUS.md, paddingVertical: 14, alignItems: 'center', marginTop: 4 },
+  primaryBtnText: { fontSize: 15, fontWeight: '800' },
 });

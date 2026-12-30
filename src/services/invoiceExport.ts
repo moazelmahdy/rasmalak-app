@@ -3,6 +3,7 @@ import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
 import type { ComponentRef, RefObject } from 'react';
 import type { View } from 'react-native';
+import { buildQrSvgString, resolveStoreQrValue } from '@/components/StoreQrCode';
 import { LEGAL_RECEIPT_NOTICE, type InvoiceTemplateId } from '@/config/plans';
 import type { Order, StoreSettings } from '@/types/models';
 import {
@@ -26,28 +27,73 @@ export function buildReceiptHtml(params: {
   settings: StoreSettings;
   template: InvoiceTemplateId;
   showWatermark: boolean;
+  allowCustomBranding?: boolean;
 }): string {
-  const { order, settings, template, showWatermark } = params;
+  const { order, settings, template, showWatermark, allowCustomBranding = true } = params;
   const currency = settings.currency;
-  const brand = settings.brandColor || '#0F766E';
+  const brand = allowCustomBranding && settings.brandColor ? settings.brandColor : '#0F766E';
+  const showLogo = allowCustomBranding && Boolean(settings.logoUri);
   const title = order.status === 'quote' ? 'عرض سعر تجاري' : 'إيصال طلب تجاري';
+  const qrValue = resolveStoreQrValue(settings);
+  const qrSvg = buildQrSvgString(qrValue, 78);
 
   const itemsRows = (order.items ?? [])
     .map(
       (item, index) => `
       <tr>
         <td>${index + 1}</td>
-        <td>${escapeHtml(item.itemName)}</td>
-        <td>${item.quantity}</td>
+        <td><strong>${escapeHtml(item.itemName)}</strong></td>
+        <td style="text-align:center;">${item.quantity}</td>
         <td>${escapeHtml(formatMoney(item.unitPrice, currency))}</td>
-        <td><strong>${escapeHtml(formatMoney(item.unitPrice * item.quantity, currency))}</strong></td>
+        <td style="text-align:left;"><strong>${escapeHtml(formatMoney(item.unitPrice * item.quantity, currency))}</strong></td>
       </tr>
     `
     )
     .join('');
 
-  const headerBg = template === 'boutique' ? '#1E293B' : template === 'corporate' ? brand : '#F0FDFA';
-  const headerColor = template === 'whatsapp_card' ? '#0F172A' : '#FFFFFF';
+  const logoHtml = showLogo && settings.logoUri
+    ? `<img src="${escapeHtml(settings.logoUri)}" alt="logo" style="width:58px;height:58px;border-radius:${template === 'boutique' ? '29px' : '12px'};object-fit:cover;border:2px solid ${template === 'boutique' ? '#D97706' : 'rgba(255,255,255,0.4)'};" />`
+    : '';
+
+  const isBoutique = template === 'boutique';
+  const isCorporate = template === 'corporate';
+
+  const cardBorder = isBoutique ? '2px solid #D97706' : isCorporate ? `1.5px solid ${brand}` : '1px solid #CBD5E1';
+  const headerCss = isBoutique
+    ? 'background:#1E293B;color:#FFFFFF;padding:26px 24px;text-align:center;border-bottom:3px solid #D97706;'
+    : isCorporate
+      ? `background:${brand};color:#FFFFFF;padding:22px 24px;display:flex;justify-content:space-between;align-items:center;`
+      : 'background:#E6F7F5;color:#0F172A;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0F766E;';
+
+  const badgeStyle = isBoutique
+    ? 'display:inline-block;margin-top:10px;padding:5px 14px;border-radius:999px;background:rgba(217,119,6,0.2);border:1px solid #D97706;color:#FDE68A;font-weight:800;font-size:12px;'
+    : isCorporate
+      ? 'display:inline-block;padding:6px 14px;border-radius:6px;background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.4);color:#FFFFFF;font-weight:800;font-size:12px;'
+      : 'display:inline-block;padding:5px 12px;border-radius:999px;background:#0F766E;color:#FFFFFF;font-weight:800;font-size:12px;';
+
+  const headerHtml = isBoutique
+    ? `
+      <div style="${headerCss}">
+        ${logoHtml ? `<div style="margin-bottom:10px;">${logoHtml}</div>` : ''}
+        <p style="font-size:24px;font-weight:900;margin:0;letter-spacing:0.3px;">${escapeHtml(settings.storeName)}</p>
+        <p style="font-size:12px;color:#FDE68A;margin:5px 0 0 0;">${title} • #${escapeHtml(order.orderNumber)}</p>
+        <span style="${badgeStyle}">${escapeHtml(ORDER_STATUS_LABELS[order.status])}</span>
+      </div>
+    `
+    : `
+      <div style="${headerCss}">
+        <div style="display:flex;align-items:center;gap:12px;">
+          ${logoHtml}
+          <div>
+            <p style="font-size:21px;font-weight:900;margin:0;">${escapeHtml(settings.storeName)}</p>
+            <p style="font-size:12px;opacity:0.88;margin:4px 0 0 0;">${title} • #${escapeHtml(order.orderNumber)}</p>
+          </div>
+        </div>
+        <div style="${badgeStyle}">${escapeHtml(ORDER_STATUS_LABELS[order.status])}</div>
+      </div>
+    `;
+
+  const thBg = isBoutique ? '#FFFBEB' : isCorporate ? '#E2E8F0' : '#F1F5F9';
 
   return `
 <!DOCTYPE html>
@@ -56,36 +102,29 @@ export function buildReceiptHtml(params: {
   <meta charset="UTF-8" />
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, Arial, sans-serif; }
-    body { margin: 0; padding: 24px; background: #ffffff; color: #0F172A; direction: rtl; }
-    .card { border: 1px solid #E2E8F0; border-radius: 16px; overflow: hidden; max-width: 720px; margin: 0 auto; }
-    .header { background: ${headerBg}; color: ${headerColor}; padding: 22px 24px; display: flex; justify-content: space-between; align-items: center; }
-    .store-name { font-size: 22px; font-weight: 800; margin: 0 0 4px 0; }
-    .doc-title { font-size: 13px; opacity: 0.9; margin: 0; }
-    .badge { display: inline-block; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,0.18); font-weight: 700; font-size: 12px; border: 1px solid rgba(255,255,255,0.3); }
-    .body { padding: 20px 24px; }
-    .meta { display: flex; justify-content: space-between; gap: 16px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 14px; margin-bottom: 18px; font-size: 13px; }
+    body { margin: 0; padding: 24px; background: #EAEFF5; color: #0F172A; direction: rtl; }
+    .card { background: #FFFFFF; border: ${cardBorder}; border-radius: ${isCorporate ? '10px' : '18px'}; overflow: hidden; max-width: 720px; margin: 0 auto; }
+    .body { padding: 22px 24px; }
+    .meta { display: flex; justify-content: space-between; gap: 16px; background: #F8FAFC; border: 1px solid #D7E0EC; border-radius: 12px; padding: 14px; margin-bottom: 18px; font-size: 13px; }
     .meta-col p { margin: 4px 0; }
     table { width: 100%; border-collapse: collapse; margin-bottom: 18px; font-size: 13px; }
-    th { background: #F1F5F9; color: #334155; padding: 10px 8px; text-align: right; border-bottom: 2px solid #E2E8F0; }
+    th { background: ${thBg}; color: #1E293B; padding: 10px 8px; text-align: right; border-bottom: 2px solid ${isBoutique ? '#F59E0B' : '#CBD5E1'}; }
     td { padding: 10px 8px; border-bottom: 1px solid #E2E8F0; text-align: right; }
-    .totals { width: 100%; max-width: 320px; margin-right: auto; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 12px 16px; font-size: 13px; }
+    .summary-grid { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-top: 8px; }
+    .qr-box { text-align: center; padding: 8px; border: 1px solid #D7E0EC; border-radius: 10px; background: #FFFFFF; }
+    .qr-cap { font-size: 10px; color: #475569; margin: 5px 0 0 0; font-weight: 700; }
+    .totals { flex: 1; max-width: 340px; background: ${isBoutique ? '#FFFBEB' : '#F8FAFC'}; border: 1px solid ${isBoutique ? '#FCD34D' : '#CBD5E1'}; border-radius: 12px; padding: 12px 16px; font-size: 13px; }
     .row { display: flex; justify-content: space-between; padding: 5px 0; }
-    .row.grand { border-top: 1px solid #CBD5E1; margin-top: 6px; padding-top: 10px; font-size: 16px; font-weight: 800; color: ${brand}; }
-    .row.due { color: #B91C1C; font-weight: 700; }
-    .policy { margin-top: 18px; padding: 12px; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 10px; font-size: 12px; color: #92400E; }
+    .row.grand { border-top: 1px solid #CBD5E1; margin-top: 6px; padding-top: 10px; font-size: 16px; font-weight: 900; color: ${isBoutique ? '#92400E' : brand}; }
+    .row.due { color: #B91C1C; font-weight: 800; }
+    .policy { margin-top: 16px; padding: 11px 13px; background: #FEF3C7; border: 1px solid #FDE68A; border-radius: 10px; font-size: 12px; color: #92400E; }
     .legal { margin-top: 14px; text-align: center; font-size: 11px; color: #64748B; }
-    .watermark { margin-top: 10px; text-align: center; font-size: 12px; font-weight: 700; color: #94A3B8; }
+    .watermark { margin-top: 8px; text-align: center; font-size: 11px; font-weight: 800; color: #94A3B8; }
   </style>
 </head>
 <body>
   <div class="card">
-    <div class="header">
-      <div>
-        <p class="store-name">${escapeHtml(settings.storeName)}</p>
-        <p class="doc-title">${title} • #${escapeHtml(order.orderNumber)}</p>
-      </div>
-      <div class="badge">${escapeHtml(ORDER_STATUS_LABELS[order.status])}</div>
-    </div>
+    ${headerHtml}
     <div class="body">
       <div class="meta">
         <div class="meta-col">
@@ -103,9 +142,9 @@ export function buildReceiptHtml(params: {
           <tr>
             <th>#</th>
             <th>الصنف</th>
-            <th>الكمية</th>
+            <th style="text-align:center;">الكمية</th>
             <th>السعر</th>
-            <th>الإجمالي</th>
+            <th style="text-align:left;">الإجمالي</th>
           </tr>
         </thead>
         <tbody>
@@ -113,13 +152,20 @@ export function buildReceiptHtml(params: {
         </tbody>
       </table>
 
-      <div class="totals">
-        <div class="row"><span>المجموع الفرعي</span><span>${escapeHtml(formatMoney(order.subtotal, currency))}</span></div>
-        ${order.discount > 0 ? `<div class="row"><span>الخصم</span><span>- ${escapeHtml(formatMoney(order.discount, currency))}</span></div>` : ''}
-        ${order.shippingFee > 0 ? `<div class="row"><span>الشحن</span><span>${escapeHtml(formatMoney(order.shippingFee, currency))}</span></div>` : ''}
-        <div class="row grand"><span>الإجمالي</span><span>${escapeHtml(formatMoney(order.totalAmount, currency))}</span></div>
-        <div class="row"><span>المدفوع / العربون</span><span>${escapeHtml(formatMoney(order.paidAmount, currency))}</span></div>
-        <div class="row due"><span>المتبقي</span><span>${escapeHtml(formatMoney(order.remainingAmount, currency))}</span></div>
+      <div class="summary-grid">
+        <div class="qr-box">
+          ${qrSvg}
+          <p class="qr-cap">امسح للتواصل مع المتجر</p>
+        </div>
+
+        <div class="totals">
+          <div class="row"><span>المجموع الفرعي</span><span>${escapeHtml(formatMoney(order.subtotal, currency))}</span></div>
+          ${order.discount > 0 ? `<div class="row"><span>الخصم</span><span>- ${escapeHtml(formatMoney(order.discount, currency))}</span></div>` : ''}
+          ${order.shippingFee > 0 ? `<div class="row"><span>الشحن</span><span>${escapeHtml(formatMoney(order.shippingFee, currency))}</span></div>` : ''}
+          <div class="row grand"><span>الإجمالي</span><span>${escapeHtml(formatMoney(order.totalAmount, currency))}</span></div>
+          <div class="row"><span>المدفوع / العربون</span><span style="color:#15803D;font-weight:700;">${escapeHtml(formatMoney(order.paidAmount, currency))}</span></div>
+          <div class="row due"><span>المتبقي</span><span>${escapeHtml(formatMoney(order.remainingAmount, currency))}</span></div>
+        </div>
       </div>
 
       ${settings.returnPolicy ? `<div class="policy"><strong>سياسة الاستبدال والاسترجاع:</strong> ${escapeHtml(settings.returnPolicy)}</div>` : ''}
@@ -137,6 +183,7 @@ export async function exportReceiptAsPdf(params: {
   settings: StoreSettings;
   template: InvoiceTemplateId;
   showWatermark: boolean;
+  allowCustomBranding?: boolean;
 }): Promise<string> {
   const html = buildReceiptHtml(params);
   const { uri } = await Print.printToFileAsync({ html });

@@ -25,7 +25,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { MonthYearPicker } from '@/components/MonthYearPicker';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { StatusBadge, type BadgeTone } from '@/components/StatusBadge';
-import { COLORS, RADIUS, SPACING } from '@/config/theme';
+import { CARD_ELEVATION, RADIUS, SPACING } from '@/config/theme';
 import { useApp } from '@/context/AppContext';
 import {
   convertQuoteToOrder,
@@ -63,7 +63,7 @@ const STATUS_TONE: Record<OrderStatus, BadgeTone> = {
 
 export default function OrdersScreen() {
   const router = useRouter();
-  const { settings, refreshTick, triggerRefresh } = useApp();
+  const { settings, colors, refreshTick, triggerRefresh } = useApp();
   const currency = settings?.currency ?? 'SAR';
 
   const now = new Date();
@@ -182,212 +182,265 @@ export default function OrdersScreen() {
     });
   };
 
+  const inputStyle = [
+    styles.input,
+    { backgroundColor: colors.surfaceAlt, borderColor: colors.borderStrong, color: colors.text },
+  ];
+
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScreenHeader
-        title="الطلبات وعروض الأسعار"
-        subtitle={`${orders.length} سجل في الفترة المختارة`}
-      />
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.headerBg }]} edges={['top']}>
+      <View style={[styles.bodyWrap, { backgroundColor: colors.bg }]}>
+        <ScreenHeader
+          title="الطلبات وعروض الأسعار"
+          subtitle={`${orders.length} سجل في الفترة المختارة`}
+        />
 
-      <MonthYearPicker
-        year={year}
-        month={month}
-        onChange={(y, m) => {
-          setYear(y);
-          setMonth(m);
-        }}
-        allowFullYear
-      />
+        <MonthYearPicker
+          year={year}
+          month={month}
+          onChange={(y, m) => {
+            setYear(y);
+            setMonth(m);
+          }}
+          allowFullYear
+        />
 
-      <View style={styles.controlsArea}>
-        <View style={styles.searchBox}>
-          <Search size={17} color={COLORS.textMuted} />
-          <TextInput
-            value={search}
-            onChangeText={setSearch}
-            placeholder="بحث باسم العميل أو التليفون أو رقم الطلب..."
-            placeholderTextColor={COLORS.textMuted}
-            style={styles.searchInput}
-          />
+        <View style={styles.controlsArea}>
+          <View
+            style={[
+              styles.searchBox,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <Search size={17} color={colors.textMuted} />
+            <TextInput
+              value={search}
+              onChangeText={setSearch}
+              placeholder="بحث باسم العميل أو التليفون أو رقم الطلب..."
+              placeholderTextColor={colors.textMuted}
+              style={[styles.searchInput, { color: colors.text }]}
+            />
+          </View>
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filterStrip}
+          >
+            {STATUS_FILTERS.map((f) => {
+              const active = statusFilter === f.key;
+              return (
+                <Pressable
+                  key={f.key}
+                  onPress={() => setStatusFilter(f.key)}
+                  style={[
+                    styles.filterChip,
+                    {
+                      backgroundColor: active ? colors.primary : colors.surface,
+                      borderColor: active ? colors.primary : colors.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.filterText,
+                      { color: active ? colors.textInverse : colors.textSecondary },
+                    ]}
+                  >
+                    {f.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
         </View>
 
         <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterStrip}
+          contentContainerStyle={styles.scroll}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         >
-          {STATUS_FILTERS.map((f) => {
-            const active = statusFilter === f.key;
-            return (
-              <Pressable
-                key={f.key}
-                onPress={() => setStatusFilter(f.key)}
-                style={[styles.filterChip, active && styles.filterChipActive]}
-              >
-                <Text style={[styles.filterText, active && styles.filterTextActive]}>
-                  {f.label}
-                </Text>
-              </Pressable>
-            );
-          })}
+          {orders.length === 0 ? (
+            <EmptyState
+              icon={<ClipboardList size={28} color={colors.primary} />}
+              title="لا توجد طلبات هنا"
+              description="اعمل أول طلب أو عرض سعر من تبويب «جديد» وهيتابع المخزون والأرباح تلقائياً."
+              actionLabel="+ إنشاء طلب جديد"
+              onAction={() => router.push('/(tabs)/create')}
+            />
+          ) : (
+            orders.map((order) => {
+              const hasRemaining =
+                order.status !== 'returned' && order.status !== 'quote' && order.remainingAmount > 0;
+
+              return (
+                <Pressable
+                  key={order.id}
+                  onPress={() => router.push(`/order/${order.id}`)}
+                  style={[
+                    styles.orderCard,
+                    CARD_ELEVATION,
+                    {
+                      backgroundColor: colors.surface,
+                      borderColor: colors.border,
+                      shadowColor: colors.shadowColor,
+                    },
+                  ]}
+                >
+                  <View style={styles.orderTop}>
+                    <View style={{ flex: 1, gap: 3 }}>
+                      <View style={styles.nameRow}>
+                        <Text style={[styles.customerName, { color: colors.text }]}>
+                          {order.customerName}
+                        </Text>
+                        <StatusBadge
+                          label={ORDER_STATUS_LABELS[order.status]}
+                          tone={STATUS_TONE[order.status]}
+                        />
+                      </View>
+                      <Text style={[styles.metaText, { color: colors.textMuted }]}>
+                        #{order.orderNumber} • {formatDateTime(order.createdAt)}
+                        {order.customerPhone ? ` • ${order.customerPhone}` : ''}
+                      </Text>
+                    </View>
+                    <FileText size={18} color={colors.textMuted} />
+                  </View>
+
+                  <View style={[styles.moneyRow, { backgroundColor: colors.surfaceAlt }]}>
+                    <View style={styles.moneyCell}>
+                      <Text style={[styles.moneyLabel, { color: colors.textMuted }]}>الإجمالي</Text>
+                      <Text style={[styles.moneyVal, { color: colors.text }]}>
+                        {formatMoney(order.totalAmount, currency)}
+                      </Text>
+                    </View>
+                    <View style={styles.moneyCell}>
+                      <Text style={[styles.moneyLabel, { color: colors.textMuted }]}>المدفوع</Text>
+                      <Text style={[styles.moneyVal, { color: colors.success }]}>
+                        {formatMoney(order.paidAmount, currency)}
+                      </Text>
+                    </View>
+                    <View style={styles.moneyCell}>
+                      <Text style={[styles.moneyLabel, { color: colors.textMuted }]}>المتبقي</Text>
+                      <Text
+                        style={[
+                          styles.moneyVal,
+                          { color: order.remainingAmount > 0 ? colors.danger : colors.textMuted },
+                        ]}
+                      >
+                        {formatMoney(order.remainingAmount, currency)}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <Text style={[styles.paymentNote, { color: colors.textSecondary }]}>
+                    {PAYMENT_TYPE_LABELS[order.paymentType]} ({PAYMENT_METHOD_LABELS[order.paymentMethod]})
+                  </Text>
+
+                  <View style={[styles.actionsWrap, { borderTopColor: colors.border }]}>
+                    {order.status === 'quote' ? (
+                      <Pressable
+                        onPress={() => handleConvertQuote(order)}
+                        style={[styles.actionBtn, { backgroundColor: colors.primary }]}
+                      >
+                        <ArrowRightLeft size={14} color={colors.textInverse} />
+                        <Text style={[styles.actionText, { color: colors.textInverse }]}>
+                          تحويل لطلب وخصم المخزون
+                        </Text>
+                      </Pressable>
+                    ) : null}
+
+                    {(order.status === 'shipping' || hasRemaining) && order.status !== 'returned' ? (
+                      <Pressable
+                        onPress={() => handleDeliverCollect(order)}
+                        style={[styles.actionBtn, { backgroundColor: colors.successBg }]}
+                      >
+                        <CheckCircle2 size={14} color={colors.success} />
+                        <Text style={[styles.actionText, { color: colors.success }]}>
+                          {order.status === 'delivered' ? 'تحصيل المتبقي' : 'تسليم وتحصيل'}
+                        </Text>
+                      </Pressable>
+                    ) : null}
+
+                    {hasRemaining && order.customerPhone ? (
+                      <Pressable
+                        onPress={() => handleWhatsAppReminder(order)}
+                        style={[
+                          styles.actionBtn,
+                          {
+                            backgroundColor: colors.successBg,
+                            borderWidth: 1,
+                            borderColor: colors.success,
+                          },
+                        ]}
+                      >
+                        <MessageCircle size={14} color={colors.success} />
+                        <Text style={[styles.actionText, { color: colors.success }]}>
+                          تذكير واتساب
+                        </Text>
+                      </Pressable>
+                    ) : null}
+
+                    {order.status !== 'returned' && order.status !== 'quote' ? (
+                      <Pressable
+                        onPress={() => openReturnModal(order)}
+                        style={[styles.actionBtn, { backgroundColor: colors.dangerBg }]}
+                      >
+                        <RotateCcw size={14} color={colors.danger} />
+                        <Text style={[styles.actionText, { color: colors.danger }]}>مرتجع</Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                </Pressable>
+              );
+            })
+          )}
         </ScrollView>
       </View>
 
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-      >
-        {orders.length === 0 ? (
-          <EmptyState
-            icon={<ClipboardList size={28} color={COLORS.primary} />}
-            title="لا توجد طلبات هنا"
-            description="اعمل أول طلب أو عرض سعر من تبويب «جديد» وهيتابع المخزون والأرباح تلقائياً."
-            actionLabel="+ إنشاء طلب جديد"
-            onAction={() => router.push('/(tabs)/create')}
-          />
-        ) : (
-          orders.map((order) => {
-            const hasRemaining =
-              order.status !== 'returned' && order.status !== 'quote' && order.remainingAmount > 0;
-
-            return (
-              <Pressable
-                key={order.id}
-                onPress={() => router.push(`/order/${order.id}`)}
-                style={styles.orderCard}
-              >
-                <View style={styles.orderTop}>
-                  <View style={{ flex: 1, gap: 3 }}>
-                    <View style={styles.nameRow}>
-                      <Text style={styles.customerName}>{order.customerName}</Text>
-                      <StatusBadge
-                        label={ORDER_STATUS_LABELS[order.status]}
-                        tone={STATUS_TONE[order.status]}
-                      />
-                    </View>
-                    <Text style={styles.metaText}>
-                      #{order.orderNumber} • {formatDateTime(order.createdAt)}
-                      {order.customerPhone ? ` • ${order.customerPhone}` : ''}
-                    </Text>
-                  </View>
-                  <FileText size={18} color={COLORS.textMuted} />
-                </View>
-
-                <View style={styles.moneyRow}>
-                  <View style={styles.moneyCell}>
-                    <Text style={styles.moneyLabel}>الإجمالي</Text>
-                    <Text style={styles.moneyVal}>
-                      {formatMoney(order.totalAmount, currency)}
-                    </Text>
-                  </View>
-                  <View style={styles.moneyCell}>
-                    <Text style={styles.moneyLabel}>المدفوع</Text>
-                    <Text style={[styles.moneyVal, { color: COLORS.success }]}>
-                      {formatMoney(order.paidAmount, currency)}
-                    </Text>
-                  </View>
-                  <View style={styles.moneyCell}>
-                    <Text style={styles.moneyLabel}>المتبقي</Text>
-                    <Text
-                      style={[
-                        styles.moneyVal,
-                        { color: order.remainingAmount > 0 ? COLORS.danger : COLORS.textMuted },
-                      ]}
-                    >
-                      {formatMoney(order.remainingAmount, currency)}
-                    </Text>
-                  </View>
-                </View>
-
-                <Text style={styles.paymentNote}>
-                  {PAYMENT_TYPE_LABELS[order.paymentType]} ({PAYMENT_METHOD_LABELS[order.paymentMethod]})
-                </Text>
-
-                {/* أزرار الإجراءات السريعة */}
-                <View style={styles.actionsWrap}>
-                  {order.status === 'quote' ? (
-                    <Pressable
-                      onPress={() => handleConvertQuote(order)}
-                      style={[styles.actionBtn, styles.actionPrimary]}
-                    >
-                      <ArrowRightLeft size={14} color={COLORS.textInverse} />
-                      <Text style={styles.actionPrimaryText}>تحويل لطلب وخصم المخزون</Text>
-                    </Pressable>
-                  ) : null}
-
-                  {(order.status === 'shipping' || hasRemaining) && order.status !== 'returned' ? (
-                    <Pressable
-                      onPress={() => handleDeliverCollect(order)}
-                      style={[styles.actionBtn, styles.actionSuccess]}
-                    >
-                      <CheckCircle2 size={14} color={COLORS.success} />
-                      <Text style={styles.actionSuccessText}>
-                        {order.status === 'delivered' ? 'تحصيل المتبقي' : 'تسليم وتحصيل'}
-                      </Text>
-                    </Pressable>
-                  ) : null}
-
-                  {hasRemaining && order.customerPhone ? (
-                    <Pressable
-                      onPress={() => handleWhatsAppReminder(order)}
-                      style={[styles.actionBtn, styles.actionWa]}
-                    >
-                      <MessageCircle size={14} color="#15803D" />
-                      <Text style={styles.actionWaText}>تذكير واتساب</Text>
-                    </Pressable>
-                  ) : null}
-
-                  {order.status !== 'returned' && order.status !== 'quote' ? (
-                    <Pressable
-                      onPress={() => openReturnModal(order)}
-                      style={[styles.actionBtn, styles.actionDanger]}
-                    >
-                      <RotateCcw size={14} color={COLORS.danger} />
-                      <Text style={styles.actionDangerText}>مرتجع</Text>
-                    </Pressable>
-                  ) : null}
-                </View>
-              </Pressable>
-            );
-          })
-        )}
-      </ScrollView>
-
-      {/* مودال تسجيل مرتجع */}
       <AppModal
         visible={Boolean(returnTarget)}
         title={`تسجيل مرتجع #${returnTarget?.orderNumber ?? ''}`}
         onClose={() => setReturnTarget(null)}
       >
-        <Text style={styles.returnInfo}>
+        <Text
+          style={[
+            styles.returnInfo,
+            { backgroundColor: colors.warningBg, color: colors.warning },
+          ]}
+        >
           عند التأكيد: هترجع كميات المنتجات للمخزون تلقائياً، وهتتسجل خسارة الشحن كمصروف، وهيزيد عدّاد تحذير المرتجعات على العميل ({returnTarget?.customerName}).
         </Text>
 
         <View style={styles.field}>
-          <Text style={styles.label}>خسارة الشحن (تُسجل كمصروف مرتجعات)</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            خسارة الشحن (تُسجل كمصروف مرتجعات)
+          </Text>
           <TextInput
             value={shippingLoss}
             onChangeText={setShippingLoss}
             keyboardType="decimal-pad"
             placeholder="0"
-            style={styles.input}
+            placeholderTextColor={colors.textMuted}
+            style={inputStyle}
           />
         </View>
 
         <View style={styles.field}>
-          <Text style={styles.label}>سبب المرتجع (اختياري)</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            سبب المرتجع (اختياري)
+          </Text>
           <TextInput
             value={returnNote}
             onChangeText={setReturnNote}
             placeholder="مثال: العميل لم يرد على المندوب"
-            style={styles.input}
+            placeholderTextColor={colors.textMuted}
+            style={inputStyle}
           />
         </View>
 
         <Pressable
           onPress={handleConfirmReturn}
           disabled={processingReturn}
-          style={[styles.dangerSubmitBtn, processingReturn && { opacity: 0.6 }]}
+          style={[styles.dangerSubmitBtn, { backgroundColor: colors.danger }, processingReturn && { opacity: 0.6 }]}
         >
           <Text style={styles.dangerSubmitText}>
             {processingReturn ? 'جاري التنفيذ...' : 'تأكيد المرتجع واسترجاع المخزون'}
@@ -399,125 +452,39 @@ export default function OrdersScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    backgroundColor: COLORS.bg,
-  },
-  controlsArea: {
-    paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.md,
-    gap: SPACING.sm,
-  },
+  safe: { flex: 1 },
+  bodyWrap: { flex: 1 },
+  controlsArea: { paddingHorizontal: SPACING.lg, paddingTop: SPACING.md, gap: SPACING.sm },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.md,
     paddingVertical: 10,
   },
-  searchInput: {
-    flex: 1,
-    fontSize: 14,
-    color: COLORS.text,
-    textAlign: 'right',
-  },
-  filterStrip: {
-    gap: 8,
-    paddingBottom: 4,
-  },
+  searchInput: { flex: 1, fontSize: 14, textAlign: 'right' },
+  filterStrip: { gap: 8, paddingBottom: 4 },
   filterChip: {
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
   },
-  filterChipActive: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
-  },
-  filterText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.textSecondary,
-  },
-  filterTextActive: {
-    color: COLORS.textInverse,
-  },
-  scroll: {
-    padding: SPACING.lg,
-    gap: SPACING.md,
-    paddingBottom: 32,
-  },
-  orderCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: SPACING.md,
-    gap: 10,
-  },
-  orderTop: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  nameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  customerName: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: COLORS.text,
-  },
-  metaText: {
-    fontSize: 11,
-    color: COLORS.textMuted,
-  },
-  moneyRow: {
-    flexDirection: 'row',
-    backgroundColor: COLORS.bg,
-    borderRadius: RADIUS.md,
-    padding: 10,
-    gap: 6,
-  },
-  moneyCell: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 3,
-  },
-  moneyLabel: {
-    fontSize: 10,
-    color: COLORS.textMuted,
-    fontWeight: '600',
-  },
-  moneyVal: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: COLORS.text,
-  },
-  paymentNote: {
-    fontSize: 11,
-    color: COLORS.textSecondary,
-    fontWeight: '600',
-  },
-  actionsWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    paddingTop: 6,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.surfaceAlt,
-  },
+  filterText: { fontSize: 12, fontWeight: '700' },
+  scroll: { padding: SPACING.lg, gap: SPACING.md, paddingBottom: 32 },
+  orderCard: { borderRadius: RADIUS.lg, borderWidth: 1, padding: SPACING.md, gap: 10 },
+  orderTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  customerName: { fontSize: 15, fontWeight: '800' },
+  metaText: { fontSize: 11 },
+  moneyRow: { flexDirection: 'row', borderRadius: RADIUS.md, padding: 10, gap: 6 },
+  moneyCell: { flex: 1, alignItems: 'center', gap: 3 },
+  moneyLabel: { fontSize: 10, fontWeight: '600' },
+  moneyVal: { fontSize: 13, fontWeight: '800' },
+  paymentNote: { fontSize: 11, fontWeight: '600' },
+  actionsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 8, borderTopWidth: 1 },
   actionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -526,77 +493,18 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: RADIUS.md,
   },
-  actionPrimary: {
-    backgroundColor: COLORS.primary,
-  },
-  actionPrimaryText: {
-    color: COLORS.textInverse,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  actionSuccess: {
-    backgroundColor: COLORS.successBg,
-  },
-  actionSuccessText: {
-    color: COLORS.success,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  actionWa: {
-    backgroundColor: '#DCFCE7',
-    borderWidth: 1,
-    borderColor: '#86EFAC',
-  },
-  actionWaText: {
-    color: '#15803D',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  actionDanger: {
-    backgroundColor: COLORS.dangerBg,
-  },
-  actionDangerText: {
-    color: COLORS.danger,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  returnInfo: {
-    fontSize: 12,
-    color: COLORS.warning,
-    backgroundColor: COLORS.warningBg,
-    padding: 12,
-    borderRadius: RADIUS.md,
-    lineHeight: 19,
-  },
-  field: {
-    gap: 6,
-  },
-  label: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.textSecondary,
-  },
+  actionText: { fontSize: 12, fontWeight: '700' },
+  returnInfo: { fontSize: 12, padding: 12, borderRadius: RADIUS.md, lineHeight: 19 },
+  field: { gap: 6 },
+  label: { fontSize: 12, fontWeight: '700' },
   input: {
-    backgroundColor: COLORS.bg,
     borderWidth: 1,
-    borderColor: COLORS.borderStrong,
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.md,
     paddingVertical: 11,
     fontSize: 15,
-    color: COLORS.text,
     textAlign: 'right',
   },
-  dangerSubmitBtn: {
-    backgroundColor: COLORS.danger,
-    borderRadius: RADIUS.md,
-    paddingVertical: 14,
-    alignItems: 'center',
-    marginTop: 4,
-  },
-  dangerSubmitText: {
-    color: COLORS.textInverse,
-    fontSize: 14,
-    fontWeight: '800',
-  },
+  dangerSubmitBtn: { borderRadius: RADIUS.md, paddingVertical: 14, alignItems: 'center', marginTop: 4 },
+  dangerSubmitText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
 });

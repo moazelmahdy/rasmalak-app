@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { getThemeColors, LIGHT_COLORS, type ThemeColors, type ThemeMode } from '@/config/theme';
 import { getDb } from '@/db/client';
 import {
   getStoreSettings,
@@ -17,9 +18,13 @@ interface AppContextValue {
   error: string | null;
   settings: StoreSettings | null;
   subscription: SubscriptionStatus | null;
+  themeMode: ThemeMode;
+  isDark: boolean;
+  colors: ThemeColors;
   refreshTick: number;
   triggerRefresh: () => void;
   saveSettings: (patch: UpdateStoreSettingsInput) => Promise<void>;
+  toggleTheme: () => Promise<void>;
 }
 
 const AppContext = createContext<AppContextValue>({
@@ -27,9 +32,13 @@ const AppContext = createContext<AppContextValue>({
   error: null,
   settings: null,
   subscription: null,
+  themeMode: 'light',
+  isDark: false,
+  colors: LIGHT_COLORS,
   refreshTick: 0,
   triggerRefresh: () => {},
   saveSettings: async () => {},
+  toggleTheme: async () => {},
 });
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
@@ -67,6 +76,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setRefreshTick((t) => t + 1);
   }, []);
 
+  const themeMode: ThemeMode = settings?.themeMode ?? 'light';
+  const isDark = themeMode === 'dark';
+  const colors = useMemo(() => getThemeColors(themeMode), [themeMode]);
+
+  const toggleTheme = useCallback(async () => {
+    const next: ThemeMode = (settings?.themeMode ?? 'light') === 'dark' ? 'light' : 'dark';
+    if (settings) {
+      setSettings({ ...settings, themeMode: next });
+    }
+    const updated = await updateStoreSettings({ themeMode: next });
+    setSettings(updated);
+  }, [settings]);
+
   const subscription = useMemo(
     () => (settings ? evaluateSubscriptionStatus(settings) : null),
     [settings]
@@ -78,11 +100,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       error,
       settings,
       subscription,
+      themeMode,
+      isDark,
+      colors,
       refreshTick,
       triggerRefresh,
       saveSettings,
+      toggleTheme,
     }),
-    [ready, error, settings, subscription, refreshTick, triggerRefresh, saveSettings]
+    [
+      ready,
+      error,
+      settings,
+      subscription,
+      themeMode,
+      isDark,
+      colors,
+      refreshTick,
+      triggerRefresh,
+      saveSettings,
+      toggleTheme,
+    ]
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

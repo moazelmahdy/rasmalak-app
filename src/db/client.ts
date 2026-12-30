@@ -6,10 +6,39 @@ const DB_NAME = 'rasmalak.db';
 let dbInstance: SQLite.SQLiteDatabase | null = null;
 let initPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
+async function ensureStoreSettingsColumns(db: SQLite.SQLiteDatabase): Promise<void> {
+  const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(store_settings)');
+  const names = new Set(columns.map((c) => c.name));
+
+  const additions: { name: string; ddl: string }[] = [
+    { name: 'store_link', ddl: "TEXT NOT NULL DEFAULT ''" },
+    { name: 'account_email', ddl: 'TEXT' },
+    { name: 'account_user_id', ddl: 'TEXT' },
+    { name: 'last_backup_at', ddl: 'TEXT' },
+    { name: 'theme_mode', ddl: "TEXT NOT NULL DEFAULT 'light'" },
+  ];
+
+  for (const col of additions) {
+    if (!names.has(col.name)) {
+      await db.execAsync(`ALTER TABLE store_settings ADD COLUMN ${col.name} ${col.ddl};`);
+    }
+  }
+}
+
+async function ensureExpensesColumns(db: SQLite.SQLiteDatabase): Promise<void> {
+  const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(expenses)');
+  const names = new Set(columns.map((c) => c.name));
+  if (!names.has('custom_category')) {
+    await db.execAsync('ALTER TABLE expenses ADD COLUMN custom_category TEXT;');
+  }
+}
+
 async function initializeDatabase(): Promise<SQLite.SQLiteDatabase> {
   const db = await SQLite.openDatabaseAsync(DB_NAME);
   await db.execAsync('PRAGMA journal_mode = WAL;');
   await db.execAsync(SCHEMA_SQL);
+  await ensureStoreSettingsColumns(db);
+  await ensureExpensesColumns(db);
 
   // Ensure singleton store_settings row exists (starts 3-day free Pro trial on first launch).
   const existing = await db.getFirstAsync<{ id: number }>(

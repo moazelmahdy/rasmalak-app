@@ -2,6 +2,7 @@ import React, { type ComponentRef, useCallback, useEffect, useRef, useState } fr
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,8 +11,9 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { FileDown, Image as ImageIcon, Trash2 } from 'lucide-react-native';
+import { resolveStoreQrValue, StoreQrCode } from '@/components/StoreQrCode';
 import { LEGAL_RECEIPT_NOTICE, type InvoiceTemplateId } from '@/config/plans';
-import { COLORS, RADIUS, SPACING } from '@/config/theme';
+import { CARD_ELEVATION, RADIUS, SPACING } from '@/config/theme';
 import { useApp } from '@/context/AppContext';
 import { getOrderById, softDeleteOrder } from '@/db/repositories/ordersRepo';
 import { exportReceiptAsPdf, shareReceiptViewAsPng } from '@/services/invoiceExport';
@@ -33,7 +35,7 @@ const TEMPLATES: { id: InvoiceTemplateId; label: string; proOnly?: boolean }[] =
 export default function OrderDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { settings, subscription, triggerRefresh } = useApp();
+  const { settings, subscription, colors, triggerRefresh } = useApp();
   const currency = settings?.currency ?? 'SAR';
 
   const [order, setOrder] = useState<Order | null>(null);
@@ -60,29 +62,31 @@ export default function OrderDetailScreen() {
 
   if (loading) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
+      <View style={[styles.center, { backgroundColor: colors.bg }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
 
   if (!order || !settings) {
     return (
-      <View style={styles.center}>
-        <Text style={styles.notFound}>الطلب غير موجود.</Text>
+      <View style={[styles.center, { backgroundColor: colors.bg }]}>
+        <Text style={[styles.notFound, { color: colors.textMuted }]}>الطلب غير موجود.</Text>
       </View>
     );
   }
 
   const showWatermark = subscription?.limits.showWatermark ?? true;
-  const brandColor = subscription?.limits.customBranding ? settings.brandColor : COLORS.primary;
-  const headerBg =
-    template === 'boutique'
-      ? '#1E293B'
-      : template === 'corporate'
-        ? brandColor
-        : COLORS.primarySoft;
-  const headerText = template === 'whatsapp_card' ? COLORS.text : COLORS.textInverse;
+  const allowCustomBranding = subscription?.limits.customBranding ?? false;
+  const brandColor = allowCustomBranding ? settings.brandColor : '#0F766E';
+  const showLogo = allowCustomBranding && Boolean(settings.logoUri);
+  const qrValue = resolveStoreQrValue(settings);
+
+  const isBoutique = template === 'boutique';
+  const isCorporate = template === 'corporate';
+
+  const headerBg = isBoutique ? '#1E293B' : isCorporate ? brandColor : '#E6F7F5';
+  const headerText = template === 'whatsapp_card' ? '#0F172A' : '#FFFFFF';
 
   const handleSelectTemplate = (tpl: (typeof TEMPLATES)[number]) => {
     if (tpl.proOnly && !subscription?.limits.allowedTemplates.includes(tpl.id)) {
@@ -98,7 +102,13 @@ export default function OrderDetailScreen() {
   const handleExportPdf = async () => {
     setExporting(true);
     try {
-      await exportReceiptAsPdf({ order, settings, template, showWatermark });
+      await exportReceiptAsPdf({
+        order,
+        settings,
+        template,
+        showWatermark,
+        allowCustomBranding,
+      });
     } catch {
       Alert.alert('خطأ', 'تعذر تصدير ملف PDF.');
     } finally {
@@ -137,7 +147,10 @@ export default function OrderDetailScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.scroll}>
+    <ScrollView
+      contentContainerStyle={[styles.scroll, { backgroundColor: colors.bg }]}
+      style={{ backgroundColor: colors.bg }}
+    >
       {/* اختيار القالب */}
       <View style={styles.tplRow}>
         {TEMPLATES.map((tpl) => {
@@ -146,9 +159,20 @@ export default function OrderDetailScreen() {
             <Pressable
               key={tpl.id}
               onPress={() => handleSelectTemplate(tpl)}
-              style={[styles.tplBtn, active && styles.tplBtnActive]}
+              style={[
+                styles.tplBtn,
+                {
+                  backgroundColor: active ? colors.primary : colors.surface,
+                  borderColor: active ? colors.primary : colors.border,
+                },
+              ]}
             >
-              <Text style={[styles.tplText, active && styles.tplTextActive]}>
+              <Text
+                style={[
+                  styles.tplText,
+                  { color: active ? colors.textInverse : colors.textSecondary },
+                ]}
+              >
                 {tpl.label}
               </Text>
             </Pressable>
@@ -156,19 +180,75 @@ export default function OrderDetailScreen() {
         })}
       </View>
 
-      {/* بطاقة الإيصال القابلة للتصوير كصورة PNG */}
-      <View ref={receiptRef} collapsable={false} style={styles.receiptCard}>
-        <View style={[styles.receiptHeader, { backgroundColor: headerBg }]}>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.storeName, { color: headerText }]}>{settings.storeName}</Text>
-            <Text style={[styles.docMeta, { color: headerText, opacity: 0.85 }]}>
+      {/* بطاقة الإيصال القابلة للتصوير كصورة PNG — تظل بيضاء أنيقة للطباعة والواتساب */}
+      <View
+        ref={receiptRef}
+        collapsable={false}
+        style={[
+          styles.receiptCard,
+          CARD_ELEVATION,
+          {
+            borderColor: isBoutique ? '#D97706' : isCorporate ? brandColor : '#CBD5E1',
+            borderWidth: isBoutique ? 2 : 1,
+            borderRadius: isCorporate ? 10 : 18,
+          },
+        ]}
+      >
+        {isBoutique ? (
+          <View style={[styles.boutiqueHeader, { backgroundColor: headerBg }]}>
+            {showLogo && settings.logoUri ? (
+              <Image source={{ uri: settings.logoUri }} style={styles.boutiqueLogo} />
+            ) : null}
+            <Text style={styles.boutiqueStore}>{settings.storeName}</Text>
+            <Text style={styles.boutiqueMeta}>
               {order.status === 'quote' ? 'عرض سعر تجاري' : 'إيصال طلب تجاري'} • #{order.orderNumber}
             </Text>
+            <View style={styles.boutiqueStamp}>
+              <Text style={styles.boutiqueStampText}>{ORDER_STATUS_LABELS[order.status]}</Text>
+            </View>
           </View>
-          <View style={styles.stamp}>
-            <Text style={styles.stampText}>{ORDER_STATUS_LABELS[order.status]}</Text>
+        ) : (
+          <View
+            style={[
+              styles.receiptHeader,
+              {
+                backgroundColor: headerBg,
+                borderBottomWidth: template === 'whatsapp_card' ? 2 : 0,
+                borderBottomColor: '#0F766E',
+              },
+            ]}
+          >
+            <View style={styles.headerBrandRow}>
+              {showLogo && settings.logoUri ? (
+                <Image
+                  source={{ uri: settings.logoUri }}
+                  style={[
+                    styles.headerLogo,
+                    { borderColor: isCorporate ? 'rgba(255,255,255,0.45)' : '#0F766E' },
+                  ]}
+                />
+              ) : null}
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.storeName, { color: headerText }]}>{settings.storeName}</Text>
+                <Text style={[styles.docMeta, { color: headerText, opacity: 0.88 }]}>
+                  {order.status === 'quote' ? 'عرض سعر تجاري' : 'إيصال طلب تجاري'} • #{order.orderNumber}
+                </Text>
+              </View>
+            </View>
+            <View
+              style={[
+                styles.stamp,
+                {
+                  backgroundColor: isCorporate ? 'rgba(255,255,255,0.2)' : '#0F766E',
+                  borderColor: isCorporate ? 'rgba(255,255,255,0.4)' : '#0F766E',
+                  borderRadius: isCorporate ? 6 : RADIUS.full,
+                },
+              ]}
+            >
+              <Text style={styles.stampText}>{ORDER_STATUS_LABELS[order.status]}</Text>
+            </View>
           </View>
-        </View>
+        )}
 
         <View style={styles.receiptBody}>
           <View style={styles.infoBox}>
@@ -182,7 +262,16 @@ export default function OrderDetailScreen() {
             </Text>
           </View>
 
-          <View style={styles.tableHeader}>
+          <View
+            style={[
+              styles.tableHeader,
+              {
+                backgroundColor: isBoutique ? '#FFFBEB' : isCorporate ? '#E2E8F0' : '#F1F5F9',
+                borderBottomWidth: isBoutique ? 1.5 : 1,
+                borderBottomColor: isBoutique ? '#F59E0B' : '#CBD5E1',
+              },
+            ]}
+          >
             <Text style={[styles.th, { flex: 2 }]}>الصنف</Text>
             <Text style={[styles.th, { flex: 0.7, textAlign: 'center' }]}>كمية</Text>
             <Text style={[styles.th, { flex: 1.2, textAlign: 'left' }]}>الإجمالي</Text>
@@ -201,40 +290,55 @@ export default function OrderDetailScreen() {
             </View>
           ))}
 
-          <View style={styles.totalsBox}>
-            <View style={styles.totRow}>
-              <Text style={styles.totLabel}>المجموع الفرعي</Text>
-              <Text style={styles.totVal}>{formatMoney(order.subtotal, currency)}</Text>
-            </View>
-            {order.discount > 0 ? (
+          {/* الإجماليات + باركود QR */}
+          <View style={styles.footerGrid}>
+            <StoreQrCode value={qrValue} size={74} label="امسح للتواصل" />
+
+            <View
+              style={[
+                styles.totalsBox,
+                isBoutique && { backgroundColor: '#FFFBEB', borderColor: '#FCD34D' },
+              ]}
+            >
               <View style={styles.totRow}>
-                <Text style={styles.totLabel}>الخصم</Text>
-                <Text style={styles.totVal}>- {formatMoney(order.discount, currency)}</Text>
+                <Text style={styles.totLabel}>الفرعي</Text>
+                <Text style={styles.totVal}>{formatMoney(order.subtotal, currency)}</Text>
               </View>
-            ) : null}
-            {order.shippingFee > 0 ? (
+              {order.discount > 0 ? (
+                <View style={styles.totRow}>
+                  <Text style={styles.totLabel}>الخصم</Text>
+                  <Text style={styles.totVal}>- {formatMoney(order.discount, currency)}</Text>
+                </View>
+              ) : null}
+              {order.shippingFee > 0 ? (
+                <View style={styles.totRow}>
+                  <Text style={styles.totLabel}>الشحن</Text>
+                  <Text style={styles.totVal}>{formatMoney(order.shippingFee, currency)}</Text>
+                </View>
+              ) : null}
+              <View style={[styles.totRow, styles.totGrandRow]}>
+                <Text style={styles.totGrandLabel}>الإجمالي</Text>
+                <Text
+                  style={[
+                    styles.totGrandVal,
+                    { color: isBoutique ? '#92400E' : brandColor },
+                  ]}
+                >
+                  {formatMoney(order.totalAmount, currency)}
+                </Text>
+              </View>
               <View style={styles.totRow}>
-                <Text style={styles.totLabel}>الشحن</Text>
-                <Text style={styles.totVal}>{formatMoney(order.shippingFee, currency)}</Text>
+                <Text style={styles.totLabel}>المدفوع</Text>
+                <Text style={[styles.totVal, { color: '#15803D' }]}>
+                  {formatMoney(order.paidAmount, currency)}
+                </Text>
               </View>
-            ) : null}
-            <View style={[styles.totRow, styles.totGrandRow]}>
-              <Text style={styles.totGrandLabel}>الإجمالي</Text>
-              <Text style={[styles.totGrandVal, { color: brandColor }]}>
-                {formatMoney(order.totalAmount, currency)}
-              </Text>
-            </View>
-            <View style={styles.totRow}>
-              <Text style={styles.totLabel}>المدفوع / العربون</Text>
-              <Text style={[styles.totVal, { color: COLORS.success }]}>
-                {formatMoney(order.paidAmount, currency)}
-              </Text>
-            </View>
-            <View style={styles.totRow}>
-              <Text style={styles.totLabel}>المتبقي</Text>
-              <Text style={[styles.totVal, { color: COLORS.danger }]}>
-                {formatMoney(order.remainingAmount, currency)}
-              </Text>
+              <View style={styles.totRow}>
+                <Text style={styles.totLabel}>المتبقي</Text>
+                <Text style={[styles.totVal, { color: '#B91C1C' }]}>
+                  {formatMoney(order.remainingAmount, currency)}
+                </Text>
+              </View>
             </View>
           </View>
 
@@ -256,54 +360,74 @@ export default function OrderDetailScreen() {
         <Pressable
           onPress={handleSharePng}
           disabled={exporting}
-          style={[styles.exportBtn, styles.pngBtn]}
+          style={[styles.exportBtn, { backgroundColor: colors.primary }]}
         >
-          <ImageIcon size={17} color={COLORS.textInverse} />
+          <ImageIcon size={17} color="#FFFFFF" />
           <Text style={styles.exportBtnText}>مشاركة صورة PNG (واتساب)</Text>
         </Pressable>
 
         <Pressable
           onPress={handleExportPdf}
           disabled={exporting}
-          style={[styles.exportBtn, styles.pdfBtn]}
+          style={[styles.exportBtn, { backgroundColor: colors.heroCapitalBg }]}
         >
-          <FileDown size={17} color={COLORS.textInverse} />
+          <FileDown size={17} color="#FFFFFF" />
           <Text style={styles.exportBtnText}>تصدير PDF للطباعة</Text>
         </Pressable>
       </View>
 
       <Pressable onPress={handleDelete} style={styles.deleteBtn}>
-        <Trash2 size={16} color={COLORS.danger} />
-        <Text style={styles.deleteText}>حذف هذا السجل</Text>
+        <Trash2 size={16} color={colors.danger} />
+        <Text style={[styles.deleteText, { color: colors.danger }]}>حذف هذا السجل</Text>
       </Pressable>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.bg },
-  notFound: { fontSize: 15, color: COLORS.textMuted },
-  scroll: { padding: SPACING.lg, gap: SPACING.md, backgroundColor: COLORS.bg, paddingBottom: 40 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  notFound: { fontSize: 15 },
+  scroll: { padding: SPACING.lg, gap: SPACING.md, paddingBottom: 40 },
   tplRow: { flexDirection: 'row', gap: 8 },
   tplBtn: {
     flex: 1,
     paddingVertical: 9,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
     alignItems: 'center',
   },
-  tplBtnActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-  tplText: { fontSize: 12, fontWeight: '700', color: COLORS.textSecondary },
-  tplTextActive: { color: COLORS.textInverse },
+  tplText: { fontSize: 12, fontWeight: '700' },
   receiptCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.xl,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    backgroundColor: '#FFFFFF',
     overflow: 'hidden',
   },
+  boutiqueHeader: {
+    paddingVertical: 22,
+    paddingHorizontal: SPACING.lg,
+    alignItems: 'center',
+    gap: 6,
+    borderBottomWidth: 3,
+    borderBottomColor: '#D97706',
+  },
+  boutiqueLogo: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    borderWidth: 2,
+    borderColor: '#D97706',
+  },
+  boutiqueStore: { color: '#FFFFFF', fontSize: 20, fontWeight: '900', textAlign: 'center' },
+  boutiqueMeta: { color: '#FDE68A', fontSize: 12, fontWeight: '600' },
+  boutiqueStamp: {
+    marginTop: 4,
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+    borderRadius: RADIUS.full,
+    backgroundColor: 'rgba(217,119,6,0.2)',
+    borderWidth: 1,
+    borderColor: '#D97706',
+  },
+  boutiqueStampText: { color: '#FDE68A', fontSize: 11, fontWeight: '800' },
   receiptHeader: {
     padding: SPACING.lg,
     flexDirection: 'row',
@@ -311,69 +435,75 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 10,
   },
-  storeName: { fontSize: 19, fontWeight: '900' },
-  docMeta: { fontSize: 12, fontWeight: '600', marginTop: 3 },
+  headerBrandRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  headerLogo: { width: 46, height: 46, borderRadius: 10, borderWidth: 1.5 },
+  storeName: { fontSize: 18, fontWeight: '900' },
+  docMeta: { fontSize: 11, fontWeight: '600', marginTop: 2 },
   stamp: {
-    backgroundColor: 'rgba(255,255,255,0.22)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.35)',
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: RADIUS.full,
   },
-  stampText: { fontSize: 11, fontWeight: '800', color: COLORS.text },
+  stampText: { fontSize: 11, fontWeight: '800', color: '#FFFFFF' },
   receiptBody: { padding: SPACING.lg, gap: 12 },
   infoBox: {
-    backgroundColor: COLORS.bg,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
     borderRadius: RADIUS.md,
     padding: SPACING.md,
     gap: 4,
   },
-  infoLine: { fontSize: 12, fontWeight: '600', color: COLORS.textSecondary },
+  infoLine: { fontSize: 12, fontWeight: '600', color: '#334155' },
   tableHeader: {
     flexDirection: 'row',
-    backgroundColor: COLORS.surfaceAlt,
     paddingVertical: 8,
     paddingHorizontal: 10,
     borderRadius: RADIUS.sm,
   },
-  th: { fontSize: 11, fontWeight: '800', color: COLORS.textSecondary },
+  th: { fontSize: 11, fontWeight: '800', color: '#334155' },
   tableRow: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 8,
     paddingHorizontal: 10,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.surfaceAlt,
+    borderBottomColor: '#F1F5F9',
   },
-  tdName: { fontSize: 13, fontWeight: '700', color: COLORS.text },
-  tdSub: { fontSize: 10, color: COLORS.textMuted },
-  td: { fontSize: 13, color: COLORS.text },
-  tdBold: { fontSize: 13, fontWeight: '800', color: COLORS.text },
+  tdName: { fontSize: 13, fontWeight: '700', color: '#0F172A' },
+  tdSub: { fontSize: 10, color: '#64748B' },
+  td: { fontSize: 13, color: '#0F172A' },
+  tdBold: { fontSize: 13, fontWeight: '800', color: '#0F172A' },
+  footerGrid: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
   totalsBox: {
-    backgroundColor: COLORS.bg,
+    flex: 1,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
     borderRadius: RADIUS.md,
     padding: SPACING.md,
-    gap: 6,
+    gap: 5,
   },
   totRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  totLabel: { fontSize: 12, color: COLORS.textSecondary },
-  totVal: { fontSize: 13, fontWeight: '800', color: COLORS.text },
+  totLabel: { fontSize: 11, color: '#475569' },
+  totVal: { fontSize: 12, fontWeight: '800', color: '#0F172A' },
   totGrandRow: {
     borderTopWidth: 1,
-    borderTopColor: COLORS.borderStrong,
-    paddingTop: 8,
-    marginTop: 4,
+    borderTopColor: '#CBD5E1',
+    paddingTop: 6,
+    marginTop: 2,
   },
-  totGrandLabel: { fontSize: 14, fontWeight: '900', color: COLORS.text },
-  totGrandVal: { fontSize: 17, fontWeight: '900' },
+  totGrandLabel: { fontSize: 13, fontWeight: '900', color: '#0F172A' },
+  totGrandVal: { fontSize: 15, fontWeight: '900' },
   policyBox: {
-    backgroundColor: COLORS.warningBg,
+    backgroundColor: '#FEF3C7',
+    borderWidth: 1,
+    borderColor: '#FDE68A',
     borderRadius: RADIUS.md,
     padding: 10,
   },
-  policyText: { fontSize: 11, color: COLORS.warning, lineHeight: 17 },
-  legalText: { fontSize: 10, color: COLORS.textMuted, textAlign: 'center' },
+  policyText: { fontSize: 11, color: '#92400E', lineHeight: 17 },
+  legalText: { fontSize: 10, color: '#64748B', textAlign: 'center' },
   watermark: { fontSize: 11, fontWeight: '700', color: '#94A3B8', textAlign: 'center' },
   exportRow: { gap: 10 },
   exportBtn: {
@@ -384,9 +514,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: RADIUS.md,
   },
-  pngBtn: { backgroundColor: COLORS.primary },
-  pdfBtn: { backgroundColor: COLORS.secondary },
-  exportBtnText: { color: COLORS.textInverse, fontSize: 14, fontWeight: '800' },
+  exportBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
   deleteBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -394,5 +522,5 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 12,
   },
-  deleteText: { fontSize: 13, fontWeight: '700', color: COLORS.danger },
+  deleteText: { fontSize: 13, fontWeight: '700' },
 });

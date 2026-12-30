@@ -1,7 +1,8 @@
 import React from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Calendar, ChevronLeft, ChevronRight, Lock } from 'lucide-react-native';
-import { COLORS, RADIUS, SPACING } from '@/config/theme';
+import { RADIUS, SPACING } from '@/config/theme';
+import { useApp } from '@/context/AppContext';
 import { ARABIC_MONTHS } from '@/utils/format';
 
 interface MonthYearPickerProps {
@@ -19,6 +20,7 @@ export function MonthYearPicker({
   allowFullYear = true,
   restrictToCurrentMonth = false,
 }: MonthYearPickerProps) {
+  const { colors } = useApp();
   const now = new Date();
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth() + 1;
@@ -38,39 +40,53 @@ export function MonthYearPicker({
   };
 
   return (
-    <View style={styles.wrapper}>
+    <View
+      style={[
+        styles.wrapper,
+        { backgroundColor: colors.surface, borderBottomColor: colors.border },
+      ]}
+    >
       <View style={styles.yearRow}>
         <View style={styles.yearControls}>
           <Pressable
             onPress={() => handleSelect(year - 1, month)}
-            style={styles.navBtn}
+            style={[styles.navBtn, { backgroundColor: colors.surfaceAlt }]}
             accessibilityLabel="السنة السابقة"
           >
-            <ChevronRight size={18} color={COLORS.secondary} />
+            <ChevronRight size={18} color={colors.textSecondary} />
           </Pressable>
           <View style={styles.yearLabel}>
-            <Calendar size={15} color={COLORS.primary} />
-            <Text style={styles.yearText}>{year}</Text>
+            <Calendar size={15} color={colors.primary} />
+            <Text style={[styles.yearText, { color: colors.text }]}>{year}</Text>
           </View>
           <Pressable
             onPress={() => handleSelect(year + 1, month)}
-            style={styles.navBtn}
+            style={[styles.navBtn, { backgroundColor: colors.surfaceAlt }]}
             accessibilityLabel="السنة التالية"
           >
-            <ChevronLeft size={18} color={COLORS.secondary} />
+            <ChevronLeft size={18} color={colors.textSecondary} />
           </Pressable>
         </View>
 
         {allowFullYear ? (
           <Pressable
             onPress={() => handleSelect(year, month === null ? currentMonth : null)}
-            style={[styles.fullYearBtn, month === null && styles.fullYearBtnActive]}
+            style={[
+              styles.fullYearBtn,
+              {
+                borderColor: month === null ? colors.primary : colors.border,
+                backgroundColor: month === null ? colors.primary : colors.surfaceAlt,
+              },
+            ]}
           >
             {restrictToCurrentMonth ? (
-              <Lock size={12} color={COLORS.textMuted} />
+              <Lock size={12} color={colors.textMuted} />
             ) : null}
             <Text
-              style={[styles.fullYearText, month === null && styles.fullYearTextActive]}
+              style={[
+                styles.fullYearText,
+                { color: month === null ? colors.textInverse : colors.textSecondary },
+              ]}
             >
               السنة بالكامل
             </Text>
@@ -94,15 +110,22 @@ export function MonthYearPicker({
               onPress={() => handleSelect(year, m)}
               style={[
                 styles.monthChip,
-                active && styles.monthChipActive,
-                locked && styles.monthChipLocked,
+                {
+                  backgroundColor: active ? colors.primary : colors.surfaceAlt,
+                  opacity: locked ? 0.55 : 1,
+                },
               ]}
             >
               <Text
                 style={[
                   styles.monthChipText,
-                  active && styles.monthChipTextActive,
-                  locked && styles.monthChipTextLocked,
+                  {
+                    color: active
+                      ? colors.textInverse
+                      : locked
+                        ? colors.textMuted
+                        : colors.textSecondary,
+                  },
                 ]}
               >
                 {name}
@@ -117,9 +140,7 @@ export function MonthYearPicker({
 
 const styles = StyleSheet.create({
   wrapper: {
-    backgroundColor: COLORS.surface,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
     paddingBottom: SPACING.sm,
   },
   yearRow: {
@@ -139,7 +160,6 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.surfaceAlt,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -152,7 +172,6 @@ const styles = StyleSheet.create({
   yearText: {
     fontSize: 15,
     fontWeight: '800',
-    color: COLORS.text,
   },
   fullYearBtn: {
     flexDirection: 'row',
@@ -162,20 +181,10 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: RADIUS.full,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surface,
-  },
-  fullYearBtnActive: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
   },
   fullYearText: {
     fontSize: 12,
     fontWeight: '700',
-    color: COLORS.textSecondary,
-  },
-  fullYearTextActive: {
-    color: COLORS.textInverse,
   },
   monthsStrip: {
     paddingHorizontal: SPACING.lg,
@@ -186,23 +195,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: RADIUS.full,
-    backgroundColor: COLORS.surfaceAlt,
-  },
-  monthChipActive: {
-    backgroundColor: COLORS.primary,
-  },
-  monthChipLocked: {
-    opacity: 0.55,
   },
   monthChipText: {
     fontSize: 12,
     fontWeight: '700',
-    color: COLORS.textSecondary,
-  },
-  monthChipTextActive: {
-    color: COLORS.textInverse,
-  },
-  monthChipTextLocked: {
-    color: COLORS.textMuted,
   },
 });
