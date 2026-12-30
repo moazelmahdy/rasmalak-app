@@ -1334,7 +1334,7 @@
     function openQuickAddProductModal(autoAddToCart = true) {
       openModal('إضافة منتج أو خدمة سريعة', `
         <div class="space-y-3">
-          <select id="qaType" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none">
+          <select id="qaType" onchange="document.getElementById('qaStockWrap').style.display=this.value==='product'?'block':'none'" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none">
             <option value="product">منتج بمخزون</option>
             <option value="service">خدمة بدون مخزون</option>
           </select>
@@ -1343,7 +1343,10 @@
             <input id="qaCost" type="text" inputmode="decimal" placeholder="التكلفة" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none" />
             <input id="qaSale" type="text" inputmode="decimal" placeholder="سعر البيع *" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none" />
           </div>
-          <input id="qaStock" type="number" value="5" placeholder="الكمية المتاحة" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none" />
+          <div id="qaStockWrap">
+            <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">الكمية المتاحة في المخزون (عدد القطع)</label>
+            <input id="qaStock" type="number" value="5" placeholder="عدد القطع" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none" />
+          </div>
           <button onclick="saveQuickProduct(${autoAddToCart})" class="w-full py-3 rounded-xl text-white text-sm font-extrabold" style="background:var(--rm-primary)">${autoAddToCart ? 'حفظ وإضافة للطلب مباشرة' : 'حفظ الصنف'}</button>
         </div>`);
     }
