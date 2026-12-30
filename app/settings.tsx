@@ -46,7 +46,7 @@ export default function SettingsScreen() {
   const [phone, setPhone] = useState(settings?.phone ?? '');
   const [storeLink, setStoreLink] = useState(settings?.storeLink ?? '');
   const [qrMode, setQrMode] = useState<'auto' | 'upload'>(
-    settings?.qrImageUri ? 'upload' : 'auto'
+    settings?.storeLink?.trim() && !settings?.qrImageUri ? 'auto' : 'upload'
   );
   const [qrImageUri, setQrImageUri] = useState<string | null>(settings?.qrImageUri ?? null);
   const [qrLabel, setQrLabel] = useState(
@@ -564,12 +564,18 @@ export default function SettingsScreen() {
             <Text style={[styles.label, { color: colors.textSecondary }]}>
               معاينة الباركود كما سيظهر على الإيصال:
             </Text>
-            <StoreQrCode
-              value={previewQrValue}
-              imageUri={qrMode === 'upload' ? qrImageUri : null}
-              size={84}
-              label={qrLabel || 'امسح للتواصل مع المتجر'}
-            />
+            {(qrMode === 'upload' && qrImageUri) || (qrMode === 'auto' && previewQrValue) ? (
+              <StoreQrCode
+                value={qrMode === 'auto' ? previewQrValue : null}
+                imageUri={qrMode === 'upload' ? qrImageUri : null}
+                size={84}
+                label={qrLabel || 'امسح للتواصل مع المتجر'}
+              />
+            ) : (
+              <Text style={[styles.helperText, { color: colors.textMuted, textAlign: 'center' }]}>
+                مكان الـ QR فارغ حالياً في الفواتير — ارفع صورة QR الخاصة بك ليظهر في كل الإيصالات تلقائياً.
+              </Text>
+            )}
           </View>
         </View>
 

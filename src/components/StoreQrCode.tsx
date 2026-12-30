@@ -6,17 +6,15 @@ import { COLORS } from '@/config/theme';
 import { normalizeWhatsAppPhone } from '@/services/whatsapp';
 import type { StoreSettings } from '@/types/models';
 
-export function resolveStoreQrValue(settings: Pick<StoreSettings, 'storeLink' | 'phone' | 'currency'>): string {
+export function resolveStoreQrValue(
+  settings: Pick<StoreSettings, 'storeLink' | 'phone' | 'currency'>
+): string | null {
   const link = settings.storeLink?.trim();
   if (link) {
     if (/^https?:\/\//i.test(link)) return link;
     return `https://${link}`;
   }
-  const phone = normalizeWhatsAppPhone(settings.phone ?? '', settings.currency);
-  if (phone) {
-    return `https://wa.me/${phone}`;
-  }
-  return 'https://rasmalak.app';
+  return null;
 }
 
 interface QrMatrix {
@@ -25,8 +23,9 @@ interface QrMatrix {
 }
 
 function createQrMatrix(value: string): QrMatrix | null {
+  if (!value.trim()) return null;
   try {
-    const qr = QRCode.create(value || 'https://rasmalak.app', {
+    const qr = QRCode.create(value, {
       errorCorrectionLevel: 'M',
     });
     return {
@@ -61,7 +60,7 @@ export function buildQrSvgString(value: string, pixelSize = 84): string {
 }
 
 interface StoreQrCodeProps {
-  value: string;
+  value?: string | null;
   imageUri?: string | null;
   size?: number;
   label?: string;
@@ -69,7 +68,7 @@ interface StoreQrCodeProps {
 
 export function StoreQrCode({ value, imageUri, size = 76, label }: StoreQrCodeProps) {
   const matrix = useMemo(
-    () => (imageUri ? null : createQrMatrix(value)),
+    () => (imageUri || !value ? null : createQrMatrix(value)),
     [value, imageUri]
   );
 

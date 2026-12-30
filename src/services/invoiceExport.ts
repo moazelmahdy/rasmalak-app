@@ -37,7 +37,9 @@ export function buildReceiptHtml(params: {
   const qrValue = resolveStoreQrValue(settings);
   const qrContent = settings.qrImageUri
     ? `<img src="${escapeHtml(settings.qrImageUri)}" alt="QR" style="width:78px;height:78px;object-fit:contain;border-radius:6px;display:block;" />`
-    : buildQrSvgString(qrValue, 78);
+    : qrValue
+      ? buildQrSvgString(qrValue, 78)
+      : '';
   const qrCaption = settings.qrLabel?.trim() || 'امسح للتواصل مع المتجر';
 
   const itemsRows = (order.items ?? [])
@@ -156,10 +158,10 @@ export function buildReceiptHtml(params: {
       </table>
 
       <div class="summary-grid">
-        <div class="qr-box">
+        ${qrContent ? `<div class="qr-box">
           ${qrContent}
           <p class="qr-cap">${escapeHtml(qrCaption)}</p>
-        </div>
+        </div>` : ''}
 
         <div class="totals">
           <div class="row"><span>المجموع الفرعي</span><span>${escapeHtml(formatMoney(order.subtotal, currency))}</span></div>

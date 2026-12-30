@@ -100,7 +100,7 @@
     }
   </style>
 </head>
-<body class="m-0 p-0 antialiased" style="background:#DCE4EE">
+<body class="bg-[var(--background)] m-0 p-0 antialiased">
   <div id="appShell" data-theme="light" class="w-full max-w-md mx-auto min-h-screen flex flex-col relative transition-colors duration-200" style="background:var(--rm-bg);color:var(--rm-text)">
 
     <!-- Sticky Executive Header -->
@@ -207,7 +207,7 @@
           storeName: 'متجر ليان للهدايا والعطور',
           phone: '01012345678',
           storeLink: '',
-          qrMode: 'auto',
+          qrMode: 'upload',
           qrImageUri: null,
           qrLabel: 'امسح للتواصل أو للدفع',
           logoUri: null,
@@ -367,7 +367,6 @@
     function toggleTheme() {
       state.settings.themeMode = state.settings.themeMode === 'dark' ? 'light' : 'dark';
       document.getElementById('appShell').setAttribute('data-theme', state.settings.themeMode);
-      document.body.style.background = state.settings.themeMode === 'dark' ? '#050911' : '#DCE4EE';
       render();
       showToast(state.settings.themeMode === 'dark' ? 'تم تفعيل الوضع الليلي' : 'تم تفعيل الوضع النهاري');
     }
@@ -849,12 +848,14 @@
                 </div>
               </div>
               <div class="flex items-end gap-2.5">
-                <div class="text-center shrink-0 max-w-[96px]">
-                  ${state.settings.qrMode === 'upload' && state.settings.qrImageUri
-                    ? `<img src="${state.settings.qrImageUri}" alt="QR" class="w-[68px] h-[68px] object-contain bg-white rounded-md border border-slate-200 p-1 mx-auto"/>`
-                    : buildPreviewQrSvg(qrSeed)}
-                  <div class="text-xs text-slate-500 mt-1 font-bold leading-tight">${esc(state.settings.qrLabel || 'امسح للتواصل')}</div>
-                </div>
+                ${(state.settings.qrMode === 'upload' && state.settings.qrImageUri) || (state.settings.qrMode === 'auto' && state.settings.storeLink.trim())
+                  ? `<div class="text-center shrink-0 max-w-[96px]">
+                      ${state.settings.qrMode === 'upload' && state.settings.qrImageUri
+                        ? `<img src="${state.settings.qrImageUri}" alt="QR" class="w-[68px] h-[68px] object-contain bg-white rounded-md border border-slate-200 p-1 mx-auto"/>`
+                        : buildPreviewQrSvg(qrSeed)}
+                      <div class="text-xs text-slate-500 mt-1 font-bold leading-tight">${esc(state.settings.qrLabel || 'امسح للتواصل')}</div>
+                    </div>`
+                  : ''}
                 <div class="flex-1 rounded-xl p-3 space-y-1 text-xs border" style="background:${isBoutique ? '#FFFBEB' : '#F8FAFC'};border-color:${isBoutique ? '#FCD34D' : '#CBD5E1'}">
                   <div class="flex justify-between"><span>الفرعي</span><span class="font-bold tabular-nums">${fmtMoney(o.subtotal)}</span></div>
                   ${o.shippingFee > 0 ? `<div class="flex justify-between"><span>الشحن</span><span class="font-bold tabular-nums">${fmtMoney(o.shippingFee)}</span></div>` : ''}
@@ -1167,10 +1168,11 @@
             <div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">النص تحت الباركود</label><input id="setQrLabel" type="text" value="${esc(s.qrLabel)}" oninput="state.settings.qrLabel=this.value" placeholder="مثال: امسح للدفع عبر إنستاباي أو للتواصل" class="rm-input w-full rounded-xl px-3 py-2 outline-none" /></div>
             <div class="rm-well rounded-xl p-3 flex flex-col items-center gap-1.5">
               <div class="text-xs font-bold" style="color:var(--rm-muted)">معاينة الباركود كما سيظهر على الإيصال:</div>
-              ${s.qrMode === 'upload' && s.qrImageUri
-                ? `<img src="${s.qrImageUri}" alt="QR" class="w-20 h-20 object-contain bg-white rounded-lg border border-slate-200 p-1"/>`
-                : buildPreviewQrSvg(s.storeLink || s.phone || s.storeName)}
-              <div class="text-xs font-bold text-center" style="color:var(--rm-muted)">${esc(s.qrLabel || 'امسح للتواصل مع المتجر')}</div>
+              ${(s.qrMode === 'upload' && s.qrImageUri)
+                ? `<img src="${s.qrImageUri}" alt="QR" class="w-20 h-20 object-contain bg-white rounded-lg border border-slate-200 p-1"/><div class="text-xs font-bold text-center" style="color:var(--rm-muted)">${esc(s.qrLabel || 'امسح للتواصل مع المتجر')}</div>`
+                : (s.qrMode === 'auto' && s.storeLink.trim())
+                  ? `${buildPreviewQrSvg(s.storeLink.trim())}<div class="text-xs font-bold text-center" style="color:var(--rm-muted)">${esc(s.qrLabel || 'امسح للتواصل مع المتجر')}</div>`
+                  : `<div class="text-xs text-center py-2" style="color:var(--rm-muted)">مكان الـ QR فارغ حالياً في الفواتير — ارفع صورة QR الخاصة بك ليظهر في كل الإيصالات تلقائياً.</div>`}
             </div>
           </div>
 
@@ -1435,7 +1437,6 @@
 
     function render() {
       document.getElementById('appShell').setAttribute('data-theme', state.settings.themeMode);
-      document.body.style.background = state.settings.themeMode === 'dark' ? '#050911' : '#DCE4EE';
       renderHeader();
       renderBottomNav();
       const main = document.getElementById('appMain');
