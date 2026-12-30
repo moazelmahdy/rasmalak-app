@@ -1022,7 +1022,7 @@
     // TAB 4: INVENTORY
     function renderInventory() {
       const sum = getInventorySummary();
-      const filters = [{ k: 'all', l: 'الكل' }, { k: 'product', l: 'منتجات' }, { k: 'service', l: 'خدمات' }, { k: 'low_stock', l: 'قارب ينفد' }];
+      const filters = [{ k: 'all', l: 'الكل' }, { k: 'product', l: 'منتجات' }, { k: 'service', l: 'خدمات' }, { k: 'low_stock', l: 'أوشك على النفاد' }];
       const q = ui.invSearch.trim().toLowerCase();
       const items = state.products.filter(p => {
         if (ui.invFilter === 'product' && p.type !== 'product') return false;
@@ -1051,7 +1051,7 @@
               const isLow = isProd && p.stockQty <= p.lowStockThreshold;
               return `<div class="rm-card rounded-2xl p-3.5 space-y-2.5">
                 <div class="flex items-start justify-between gap-2">
-                  <div class="flex items-center flex-wrap gap-1.5"><span class="text-sm font-extrabold">${esc(p.name)}</span>${badgeHtml(isProd ? 'منتج' : 'خدمة', isProd ? 'info' : 'purple')}${isLow ? badgeHtml('قارب ينفد', 'warning') : ''}</div>
+                  <div class="flex items-center flex-wrap gap-1.5"><span class="text-sm font-extrabold">${esc(p.name)}</span>${badgeHtml(isProd ? 'منتج' : 'خدمة', isProd ? 'info' : 'purple')}${isLow ? badgeHtml('أوشك على النفاد', 'warning') : ''}</div>
                   <button onclick="state.products=state.products.filter(x=>x.id!==${p.id});render()" style="color:var(--rm-muted)">${ICONS.trash}</button>
                 </div>
                 <div class="rm-well grid grid-cols-4 gap-1 rounded-xl p-2 text-center text-xs">

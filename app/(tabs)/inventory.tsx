@@ -46,7 +46,7 @@ const FILTERS: { key: InventoryFilter; label: string }[] = [
   { key: 'all', label: 'الكل' },
   { key: 'product', label: 'منتجات بمخزون' },
   { key: 'service', label: 'خدمات' },
-  { key: 'low_stock', label: 'قارب على النفاد' },
+  { key: 'low_stock', label: 'أوشك على النفاد' },
 ];
 
 const MOVEMENT_LABELS: Record<StockMovement['movementType'], string> = {
@@ -306,7 +306,7 @@ export default function InventoryScreen() {
             >
               <AlertTriangle size={18} color={colors.warning} />
               <Text style={[styles.lowStockText, { color: colors.warning }]}>
-                عندك {summary?.lowStockCount} منتج قارب على النفاد — اضغط للعرض والتوريد
+                عندك {summary?.lowStockCount} منتج أوشك على النفاد — اضغط للعرض والإضافة
               </Text>
             </Pressable>
           ) : null}
@@ -405,7 +405,7 @@ export default function InventoryScreen() {
                             label={isProduct ? 'منتج' : 'خدمة'}
                             tone={isProduct ? 'info' : 'purple'}
                           />
-                          {isLow ? <StatusBadge label="قارب ينفد" tone="warning" /> : null}
+                          {isLow ? <StatusBadge label="أوشك على النفاد" tone="warning" /> : null}
                         </View>
                         {item.sku ? (
                           <Text style={[styles.skuText, { color: colors.textMuted }]}>
