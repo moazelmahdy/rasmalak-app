@@ -1347,8 +1347,25 @@
       const msg = `أهلاً ${o.customerName}،\nتذكير بسيط بخصوص طلبك #${o.orderNumber} من ${state.settings.storeName}.\nالمبلغ المتبقي: ${fmtMoney(o.remainingAmount)}.`;
       openModal('تذكير واتساب بالمبلغ المتبقي', `<div class="space-y-3"><div class="rounded-xl p-3 text-sm whitespace-pre-line border" style="background:var(--rm-success-bg);border-color:var(--rm-success)">${esc(msg)}</div><button onclick="closeModal();showToast('في التطبيق الحقيقي بيفتح واتساب مباشرة')" class="w-full py-3 rounded-xl text-white text-sm font-extrabold" style="background:#15803D">فتح في واتساب</button></div>`);
     }
+    function buildCustomerPickerRows(query = '') {
+      const q = query.trim().toLowerCase();
+      const list = q ? state.customers.filter(c => c.name.toLowerCase().includes(q) || (c.phone || '').includes(q)) : state.customers;
+      if (!list.length) return `<div class="py-4 text-center text-xs" style="color:var(--rm-muted)">لا يوجد عميل مطابق للبحث.</div>`;
+      return list.map(c => `<button type="button" onclick="ui.draft.customerId=${c.id};ui.draft.customerName='${esc(c.name)}';ui.draft.customerPhone='${esc(c.phone)}';closeModal();render()" class="w-full py-3 text-right flex items-center justify-between gap-2" style="border-color:var(--rm-border)"><div><div class="font-bold text-sm">${esc(c.name)}</div><div class="text-xs" style="color:var(--rm-muted)">${esc(c.phone || 'بدون رقم')}</div></div><span class="text-xs font-bold shrink-0" style="color:var(--rm-primary)">اختيار</span></button>`).join('');
+    }
+    function filterCustomerPicker(q) {
+      const el = document.getElementById('customerPickerList');
+      if (el) el.innerHTML = buildCustomerPickerRows(q);
+    }
     function openCustomerPickerModal() {
-      openModal('اختر عميل', `<div class="divide-y" style="border-color:var(--rm-border)">${state.customers.map(c => `<button onclick="ui.draft.customerId=${c.id};ui.draft.customerName='${esc(c.name)}';ui.draft.customerPhone='${esc(c.phone)}';closeModal();render()" class="w-full py-3 text-right flex justify-between" style="border-color:var(--rm-border)"><span class="font-bold text-sm">${esc(c.name)}</span><span class="text-xs font-bold" style="color:var(--rm-primary)">اختيار</span></button>`).join('')}</div>`);
+      openModal('اختر عميل', `
+        <div class="space-y-2.5">
+          <div class="rm-input rounded-xl px-3 py-2 flex items-center gap-2">
+            <span style="color:var(--rm-muted)">${ICONS.search}</span>
+            <input type="text" oninput="filterCustomerPicker(this.value)" placeholder="ابحث باسم العميل أو رقم الجوال..." class="flex-1 bg-transparent outline-none" style="color:var(--rm-text)" />
+          </div>
+          <div id="customerPickerList" class="divide-y" style="border-color:var(--rm-border)">${buildCustomerPickerRows('')}</div>
+        </div>`);
     }
 
     // Inline Quick Add Product (works from both Create Order & Inventory)

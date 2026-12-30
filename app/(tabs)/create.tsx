@@ -18,6 +18,7 @@ import {
   Minus,
   PackagePlus,
   Plus,
+  Search,
   ShoppingBag,
   Sparkles,
   UserPlus,
@@ -93,6 +94,15 @@ export default function CreateOrderScreen() {
   const [qaSale, setQaSale] = useState('');
   const [qaStock, setQaStock] = useState('5');
   const [qaSaving, setQaSaving] = useState(false);
+  const [customerSearch, setCustomerSearch] = useState('');
+
+  const filteredCustomers = useMemo(() => {
+    const q = customerSearch.trim().toLowerCase();
+    if (!q) return customers;
+    return customers.filter(
+      (c) => c.name.toLowerCase().includes(q) || c.phone.includes(q)
+    );
+  }, [customers, customerSearch]);
 
   const loadRefs = useCallback(async () => {
     const [cList, pList] = await Promise.all([listCustomers(), listProducts()]);
@@ -633,29 +643,62 @@ export default function CreateOrderScreen() {
       <AppModal
         visible={customerPickerOpen}
         title="اختر عميل"
-        onClose={() => setCustomerPickerOpen(false)}
+        onClose={() => {
+          setCustomerPickerOpen(false);
+          setCustomerSearch('');
+        }}
       >
-        {customers.map((c) => (
-          <Pressable
-            key={c.id}
-            onPress={() => {
-              setSelectedCustomer(c);
-              setCustomerName(c.name);
-              setCustomerPhone(c.phone);
-              setCustomerPickerOpen(false);
-            }}
-            style={[styles.customerPickRow, { borderBottomColor: colors.border }]}
-          >
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.cartName, { color: colors.text }]}>{c.name}</Text>
-              <Text style={{ fontSize: 12, color: colors.textMuted }}>
-                {c.phone || 'بدون رقم'}
-                {c.returnCount >= 2 ? ` • ⚠️ ${c.returnCount} مرتجعات` : ''}
-              </Text>
-            </View>
-            {selectedCustomer?.id === c.id ? <Check size={18} color={colors.primary} /> : null}
-          </Pressable>
-        ))}
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            borderWidth: 1,
+            borderRadius: RADIUS.md,
+            paddingHorizontal: SPACING.md,
+            paddingVertical: 8,
+            backgroundColor: colors.surfaceAlt,
+            borderColor: colors.borderStrong,
+            marginBottom: 8,
+          }}
+        >
+          <Search size={16} color={colors.textMuted} />
+          <TextInput
+            value={customerSearch}
+            onChangeText={setCustomerSearch}
+            placeholder="ابحث باسم العميل أو رقم الجوال..."
+            placeholderTextColor={colors.textMuted}
+            style={{ flex: 1, fontSize: 14, color: colors.text, textAlign: 'right' }}
+          />
+        </View>
+        {filteredCustomers.length === 0 ? (
+          <Text style={{ textAlign: 'center', color: colors.textMuted, paddingVertical: 16, fontSize: 13 }}>
+            لا يوجد عميل مطابق للبحث.
+          </Text>
+        ) : (
+          filteredCustomers.map((c) => (
+            <Pressable
+              key={c.id}
+              onPress={() => {
+                setSelectedCustomer(c);
+                setCustomerName(c.name);
+                setCustomerPhone(c.phone);
+                setCustomerPickerOpen(false);
+                setCustomerSearch('');
+              }}
+              style={[styles.customerPickRow, { borderBottomColor: colors.border }]}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.cartName, { color: colors.text }]}>{c.name}</Text>
+                <Text style={{ fontSize: 12, color: colors.textMuted }}>
+                  {c.phone || 'بدون رقم'}
+                  {c.returnCount >= 2 ? ` • ⚠️ ${c.returnCount} مرتجعات` : ''}
+                </Text>
+              </View>
+              {selectedCustomer?.id === c.id ? <Check size={18} color={colors.primary} /> : null}
+            </Pressable>
+          ))
+        )}
       </AppModal>
 
       {/* مودال إضافة منتج/خدمة سريعة من نفس الشاشة */}
