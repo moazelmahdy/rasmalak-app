@@ -51,7 +51,7 @@ const FILTERS: { key: InventoryFilter; label: string }[] = [
 
 const MOVEMENT_LABELS: Record<StockMovement['movementType'], string> = {
   initial: 'رصيد افتتاحي',
-  restock: 'توريد كمية',
+  restock: 'إضافة كمية',
   sale: 'خصم بيع',
   return: 'مرتجع للمخزون',
   adjustment: 'تعديل مخزون',
@@ -474,7 +474,7 @@ export default function InventoryScreen() {
                         >
                           <ArrowDownToLine size={14} color={colors.primary} />
                           <Text style={[styles.restockBtnText, { color: colors.primary }]}>
-                            + توريد كمية
+                            + إضافة كمية
                           </Text>
                         </Pressable>
                       </View>
@@ -621,10 +621,10 @@ export default function InventoryScreen() {
         </Pressable>
       </AppModal>
 
-      {/* مودال توريد كمية */}
+      {/* مودال إضافة كمية */}
       <AppModal
         visible={Boolean(restockTarget)}
-        title={`توريد كمية — ${restockTarget?.name ?? ''}`}
+        title={`إضافة كمية — ${restockTarget?.name ?? ''}`}
         onClose={() => setRestockTarget(null)}
       >
         <Text
@@ -663,7 +663,7 @@ export default function InventoryScreen() {
         </View>
 
         <View style={styles.field}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>ملاحظة التوريد (اختياري)</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>ملاحظة الإضافة (اختياري)</Text>
           <TextInput
             value={restockNote}
             onChangeText={setRestockNote}
@@ -679,7 +679,7 @@ export default function InventoryScreen() {
           style={[styles.primaryBtn, { backgroundColor: colors.primary }, savingRestock && { opacity: 0.6 }]}
         >
           <Text style={[styles.primaryBtnText, { color: colors.textInverse }]}>
-            {savingRestock ? 'جاري التوريد...' : 'تأكيد التوريد وإضافة للمخزون'}
+            {savingRestock ? 'جاري الإضافة...' : 'تأكيد الإضافة للمخزون'}
           </Text>
         </Pressable>
       </AppModal>
