@@ -19,6 +19,7 @@ import {
   MessageCircle,
   RotateCcw,
   Search,
+  Trash2,
 } from 'lucide-react-native';
 import { AppModal } from '@/components/AppModal';
 import { EmptyState } from '@/components/EmptyState';
@@ -32,6 +33,7 @@ import {
   deliverAndCollectOrder,
   listOrders,
   markOrderReturned,
+  softDeleteOrder,
   type OrderListFilter,
 } from '@/db/repositories/ordersRepo';
 import { buildBalanceReminderMessage, openWhatsAppMessage } from '@/services/whatsapp';
@@ -337,15 +339,40 @@ export default function OrdersScreen() {
 
                   <View style={[styles.actionsWrap, { borderTopColor: colors.border }]}>
                     {order.status === 'quote' ? (
-                      <Pressable
-                        onPress={() => handleConvertQuote(order)}
-                        style={[styles.actionBtn, { backgroundColor: colors.primary }]}
-                      >
-                        <ArrowRightLeft size={14} color={colors.textInverse} />
-                        <Text style={[styles.actionText, { color: colors.textInverse }]}>
-                          تحويل لطلب وخصم المخزون
-                        </Text>
-                      </Pressable>
+                      <>
+                        <Pressable
+                          onPress={() => handleConvertQuote(order)}
+                          style={[styles.actionBtn, { backgroundColor: colors.primary }]}
+                        >
+                          <ArrowRightLeft size={14} color={colors.textInverse} />
+                          <Text style={[styles.actionText, { color: colors.textInverse }]}>
+                            تحويل لطلب وخصم المخزون
+                          </Text>
+                        </Pressable>
+                        <Pressable
+                          onPress={() => {
+                            Alert.alert(
+                              'حذف عرض السعر',
+                              `هل تريد إلغاء وحذف عرض السعر #${order.orderNumber}؟`,
+                              [
+                                { text: 'إلغاء', style: 'cancel' },
+                                {
+                                  text: 'حذف',
+                                  style: 'destructive',
+                                  onPress: async () => {
+                                    await softDeleteOrder(order.id);
+                                    triggerRefresh();
+                                  },
+                                },
+                              ]
+                            );
+                          }}
+                          accessibilityLabel="حذف عرض السعر"
+                          style={[styles.actionBtn, { backgroundColor: colors.dangerBg }]}
+                        >
+                          <Trash2 size={14} color={colors.danger} />
+                        </Pressable>
+                      </>
                     ) : null}
 
                     {(order.status === 'shipping' || hasRemaining) && order.status !== 'returned' ? (
