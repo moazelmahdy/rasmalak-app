@@ -347,6 +347,38 @@ export default function OrderDetailScreen() {
             </View>
           </View>
 
+          {(() => {
+            const stamp =
+              order.status === 'returned'
+                ? { label: 'مرتجع', color: '#B91C1C', bg: '#FEF2F2' }
+                : order.status === 'quote'
+                  ? { label: 'عرض سعر', color: '#7C3AED', bg: '#F5F3FF' }
+                  : order.remainingAmount <= 0
+                    ? { label: 'تم الدفع بالكامل ✓', color: '#15803D', bg: '#F0FDF4' }
+                    : order.paidAmount > 0
+                      ? { label: 'تم الدفع جزئياً', color: '#B45309', bg: '#FFFBEB' }
+                      : { label: 'آجل / غير مدفوع', color: '#B45309', bg: '#FFFBEB' };
+            return (
+              <View style={{ alignItems: 'flex-start', marginTop: 4 }}>
+                <View
+                  style={{
+                    borderWidth: 2,
+                    borderColor: stamp.color,
+                    backgroundColor: stamp.bg,
+                    borderRadius: 8,
+                    paddingHorizontal: 14,
+                    paddingVertical: 6,
+                    transform: [{ rotate: '-2deg' }],
+                  }}
+                >
+                  <Text style={{ color: stamp.color, fontSize: 13, fontWeight: '900' }}>
+                    {stamp.label}
+                  </Text>
+                </View>
+              </View>
+            );
+          })()}
+
           {settings.returnPolicy ? (
             <View style={styles.policyBox}>
               <Text style={styles.policyText}>{settings.returnPolicy}</Text>

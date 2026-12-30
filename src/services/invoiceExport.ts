@@ -173,6 +173,20 @@ export function buildReceiptHtml(params: {
         </div>
       </div>
 
+      ${(() => {
+        const stamp =
+          order.status === 'returned'
+            ? { label: 'مرتجع', color: '#B91C1C', bg: '#FEF2F2' }
+            : order.status === 'quote'
+              ? { label: 'عرض سعر', color: '#7C3AED', bg: '#F5F3FF' }
+              : order.remainingAmount <= 0
+                ? { label: 'تم الدفع بالكامل ✓', color: '#15803D', bg: '#F0FDF4' }
+                : order.paidAmount > 0
+                  ? { label: 'تم الدفع جزئياً', color: '#B45309', bg: '#FFFBEB' }
+                  : { label: 'آجل / غير مدفوع', color: '#B45309', bg: '#FFFBEB' };
+        return `<div style="margin-top:12px;"><span style="display:inline-block;border:2.5px solid ${stamp.color};background:${stamp.bg};color:${stamp.color};border-radius:8px;padding:5px 14px;font-size:13px;font-weight:900;transform:rotate(-2deg);">${stamp.label}</span></div>`;
+      })()}
+
       ${settings.returnPolicy ? `<div class="policy"><strong>سياسة الاستبدال والاسترجاع:</strong> ${escapeHtml(settings.returnPolicy)}</div>` : ''}
       <div class="legal">${escapeHtml(LEGAL_RECEIPT_NOTICE)}</div>
       ${showWatermark ? '<div class="watermark">تم الإنشاء بواسطة تطبيق راس مالك (RasMalak)</div>' : ''}
