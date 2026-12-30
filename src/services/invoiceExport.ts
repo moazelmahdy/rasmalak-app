@@ -223,3 +223,89 @@ export async function shareReceiptViewAsPng(
   }
   return uri;
 }
+
+export async function exportExpensesReportAsPdf(params: {
+  expenses: Array<{
+    id: number;
+    category: string;
+    customCategory?: string | null;
+    amount: number;
+    note?: string | null;
+    expenseDate: string;
+  }>;
+  periodLabel: string;
+  settings: StoreSettings;
+  categoryLabels: Record<string, string>;
+}): Promise<string> {
+  const { expenses, periodLabel, settings, categoryLabels } = params;
+  const currency = settings.currency;
+  const total = expenses.reduce((sum, e) => sum + e.amount, 0);
+  const rows = expenses
+    .map((exp, idx) => {
+      const cat = exp.customCategory || categoryLabels[exp.category] || exp.category;
+      const dateStr = formatShortDate(exp.expenseDate);
+      return `
+        <tr>
+          <td>${idx + 1}</td>
+          <td><strong>${escapeHtml(cat)}</strong>${exp.note ? `<div style="color:#64748B;font-size:11px;">${escapeHtml(exp.note)}</div>` : ''}</td>
+          <td>${escapeHtml(dateStr)}</td>
+          <td style="text-align:left;color:#B91C1C;font-weight:700;">- ${escapeHtml(formatMoney(exp.amount, currency))}</td>
+        </tr>`;
+    })
+    .join('');
+
+  const html = `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <style>
+    body { font-family: 'Arial', sans-serif; color: #0F172A; margin: 0; padding: 24px; background: #fff; }
+    .box { max-width: 720px; margin: 0 auto; border: 1.5px solid #CBD5E1; border-radius: 14px; overflow: hidden; }
+    .head { background: #0F172A; color: #fff; padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; }
+    .head h1 { margin: 0; font-size: 18px; }
+    .head p { margin: 4px 0 0; font-size: 12px; color: #CBD5E1; }
+    table { width: 100%; border-collapse: collapse; }
+    th { background: #F1F5F9; padding: 10px 14px; font-size: 12px; color: #475569; text-align: right; border-bottom: 1px solid #CBD5E1; }
+    td { padding: 10px 14px; font-size: 13px; border-bottom: 1px solid #E2E8F0; }
+    .foot { padding: 14px 22px; background: #FEF2F2; display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 15px; color: #B91C1C; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="head">
+      <div>
+        <h1>كشف مصاريف الفترة — ${escapeHtml(periodLabel)}</h1>
+        <p>${escapeHtml(settings.storeName)} • ${expenses.length} مصروف</p>
+      </div>
+      <div style="font-size:12px;color:#CBD5E1;">راس مالك</div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:40px;">#</th>
+          <th>البند والوصف</th>
+          <th>التاريخ</th>
+          <th style="text-align:left;">المبلغ</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="foot">
+      <span>إجمالي مصاريف الفترة</span>
+      <span>${escapeHtml(formatMoney(total, currency))}</span>
+    </div>
+  </div>
+</body>
+</html>`.trim();
+
+  const { uri } = await Print.printToFileAsync({ html });
+  const canShare = await Sharing.isAvailableAsync();
+  if (canShare) {
+    await Sharing.shareAsync(uri, {
+      mimeType: 'application/pdf',
+      dialogTitle: `مصاريف ${periodLabel}`,
+      UTI: 'com.adobe.pdf',
+    });
+  }
+  return uri;
+}

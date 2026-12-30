@@ -12,6 +12,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Award,
+  ChevronDown,
+  ChevronUp,
+  FileText,
   Plus,
   Receipt,
   Trash2,
@@ -24,6 +27,7 @@ import { MonthYearPicker } from '@/components/MonthYearPicker';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { CARD_ELEVATION, RADIUS, SPACING } from '@/config/theme';
 import { useApp } from '@/context/AppContext';
+import { exportExpensesReportAsPdf } from '@/services/invoiceExport';
 import {
   createExpense,
   deleteExpense,
@@ -73,6 +77,8 @@ export default function ProfitsScreen() {
   const [expAmount, setExpAmount] = useState('');
   const [expNote, setExpNote] = useState('');
   const [savingExp, setSavingExp] = useState(false);
+  const [showExpensesList, setShowExpensesList] = useState(false);
+  const [exportingExpensesPdf, setExportingExpensesPdf] = useState(false);
 
   const loadData = useCallback(async () => {
     const [pSummary, capSummary, expList, savedCustomCats] = await Promise.all([
@@ -419,59 +425,112 @@ export default function ProfitsScreen() {
             </View>
           ) : null}
 
-          {/* سجل المصاريف للفترة — بدون تكرار زر إضافة مصروف */}
+          {/* سجل المصاريف للفترة — مطوي افتراضياً مع زر عرض وتصدير PDF */}
           <View style={cardStyle}>
-            <View style={styles.cardTitleRow}>
-              <Receipt size={17} color={colors.textSecondary} />
-              <Text style={[styles.cardTitle, { color: colors.text }]}>
-                مصاريف الفترة ({expenses.length})
-              </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <Pressable
+                onPress={() => setShowExpensesList((prev) => !prev)}
+                style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 }}
+              >
+                <Receipt size={17} color={colors.textSecondary} />
+                <Text style={[styles.cardTitle, { color: colors.text, flexShrink: 1 }]}>
+                  عرض مصاريف الفترة المحددة ({expenses.length})
+                </Text>
+                {showExpensesList ? (
+                  <ChevronUp size={17} color={colors.textSecondary} />
+                ) : (
+                  <ChevronDown size={17} color={colors.textSecondary} />
+                )}
+              </Pressable>
+
+              <Pressable
+                onPress={async () => {
+                  if (!settings) return;
+                  if (expenses.length === 0) {
+                    Alert.alert('تنبيه', `لا توجد مصاريف مسجلة في ${periodLabel} لتصديرها.`);
+                    return;
+                  }
+                  setExportingExpensesPdf(true);
+                  try {
+                    await exportExpensesReportAsPdf({
+                      expenses,
+                      periodLabel,
+                      settings,
+                      categoryLabels: EXPENSE_CATEGORY_LABELS,
+                    });
+                  } catch {
+                    Alert.alert('خطأ', 'تعذر تصدير ملف PDF للمصاريف.');
+                  } finally {
+                    setExportingExpensesPdf(false);
+                  }
+                }}
+                disabled={exportingExpensesPdf}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
+                  paddingHorizontal: 11,
+                  paddingVertical: 6,
+                  borderRadius: RADIUS.full,
+                  backgroundColor: colors.primarySoft,
+                  borderWidth: 1,
+                  borderColor: colors.primaryLight,
+                  opacity: exportingExpensesPdf ? 0.6 : 1,
+                }}
+              >
+                <FileText size={14} color={colors.primary} />
+                <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary }}>
+                  {exportingExpensesPdf ? 'جاري...' : 'تصدير PDF'}
+                </Text>
+              </Pressable>
             </View>
 
-            {expenses.length === 0 ? (
-              <Text style={[styles.mutedSmall, { color: colors.textMuted, marginTop: 8 }]}>
-                لم تسجل مصاريف في {periodLabel}. استخدم زر «تسجيل مصروف سريع» بالأعلى.
-              </Text>
-            ) : (
-              <View style={{ marginTop: 8 }}>
-                {expenses.map((exp, idx) => {
-                  const displayCategory =
-                    exp.customCategory || EXPENSE_CATEGORY_LABELS[exp.category];
-                  return (
-                    <View
-                      key={exp.id}
-                      style={[
-                        styles.expenseRow,
-                        idx < expenses.length - 1 && {
-                          borderBottomWidth: 1,
-                          borderBottomColor: colors.border,
-                        },
-                      ]}
-                    >
-                      <View style={{ flex: 1 }}>
-                        <Text style={[styles.expenseCat, { color: colors.text }]}>
-                          {displayCategory}
-                          {exp.note ? ` — ${exp.note}` : ''}
-                        </Text>
-                        <Text style={[styles.mutedSmall, { color: colors.textMuted }]}>
-                          {formatShortDate(exp.expenseDate)}
-                        </Text>
-                      </View>
-                      <Text style={[styles.expenseAmt, { color: colors.danger }]}>
-                        - {formatMoney(exp.amount, currency)}
-                      </Text>
-                      <Pressable
-                        onPress={() => handleDeleteExpense(exp)}
-                        style={styles.deleteBtn}
-                        accessibilityLabel="حذف المصروف"
+            {showExpensesList ? (
+              expenses.length === 0 ? (
+                <Text style={[styles.mutedSmall, { color: colors.textMuted, marginTop: 10 }]}>
+                  لم تسجل مصاريف في {periodLabel}. استخدم زر «تسجيل مصروف سريع» بالأعلى.
+                </Text>
+              ) : (
+                <View style={{ marginTop: 10, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 4 }}>
+                  {expenses.map((exp, idx) => {
+                    const displayCategory =
+                      exp.customCategory || EXPENSE_CATEGORY_LABELS[exp.category];
+                    return (
+                      <View
+                        key={exp.id}
+                        style={[
+                          styles.expenseRow,
+                          idx < expenses.length - 1 && {
+                            borderBottomWidth: 1,
+                            borderBottomColor: colors.border,
+                          },
+                        ]}
                       >
-                        <Trash2 size={15} color={colors.textMuted} />
-                      </Pressable>
-                    </View>
-                  );
-                })}
-              </View>
-            )}
+                        <View style={{ flex: 1 }}>
+                          <Text style={[styles.expenseCat, { color: colors.text }]}>
+                            {displayCategory}
+                            {exp.note ? ` — ${exp.note}` : ''}
+                          </Text>
+                          <Text style={[styles.mutedSmall, { color: colors.textMuted }]}>
+                            {formatShortDate(exp.expenseDate)}
+                          </Text>
+                        </View>
+                        <Text style={[styles.expenseAmt, { color: colors.danger }]}>
+                          - {formatMoney(exp.amount, currency)}
+                        </Text>
+                        <Pressable
+                          onPress={() => handleDeleteExpense(exp)}
+                          style={styles.deleteBtn}
+                          accessibilityLabel="حذف المصروف"
+                        >
+                          <Trash2 size={15} color={colors.textMuted} />
+                        </Pressable>
+                      </View>
+                    );
+                  })}
+                </View>
+              )
+            ) : null}
           </View>
         </ScrollView>
       </View>

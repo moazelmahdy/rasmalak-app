@@ -293,6 +293,7 @@
       receiptTemplate: 'whatsapp_card',
       profitYear: nowDate.getFullYear(),
       profitMonth: nowDate.getMonth() + 1,
+      showPeriodExpenses: false,
       orderYear: nowDate.getFullYear(),
       orderMonth: nowDate.getMonth() + 1,
       orderFilter: 'all',
@@ -693,11 +694,20 @@
 
           ${yearlySection}
 
-          <!-- Period Expenses List (NO duplicate + button here) -->
+          <!-- Period Expenses List (Collapsed by default + PDF export) -->
           <div class="rm-card rounded-2xl p-4 space-y-2.5">
-            <h2 class="text-sm font-extrabold">مصاريف الفترة (${periodExpenses.length})</h2>
-            ${periodExpenses.length === 0 ? `<p class="text-xs" style="color:var(--rm-muted)">لم تسجل مصاريف في ${esc(periodLabel)}. استخدم زر «تسجيل مصروف سريع» بالأعلى.</p>` : `
-              <div class="divide-y" style="border-color:var(--rm-border)">
+            <div class="flex items-center justify-between gap-2">
+              <button type="button" onclick="ui.showPeriodExpenses=!ui.showPeriodExpenses;render()" class="flex-1 flex items-center gap-1.5 text-right py-0.5">
+                <span class="text-sm font-extrabold">عرض مصاريف الفترة المحددة (${periodExpenses.length})</span>
+                <span class="text-xs font-black" style="color:var(--rm-muted)">${ui.showPeriodExpenses ? '▴' : '▾'}</span>
+              </button>
+              <button type="button" onclick="openExpensesPdfModal()" class="px-3 py-1.5 rounded-full text-xs font-extrabold border shrink-0 flex items-center gap-1" style="background:var(--rm-primary-soft);color:var(--rm-primary);border-color:var(--rm-primary-light)">
+                <span>📄</span>
+                <span>تصدير PDF</span>
+              </button>
+            </div>
+            ${ui.showPeriodExpenses ? (periodExpenses.length === 0 ? `<p class="text-xs pt-2 border-t" style="color:var(--rm-muted);border-color:var(--rm-border)">لم تسجل مصاريف في ${esc(periodLabel)}. استخدم زر «تسجيل مصروف سريع» بالأعلى.</p>` : `
+              <div class="divide-y pt-1 border-t" style="border-color:var(--rm-border)">
                 ${periodExpenses.map(e => {
                   const catLabel = e.customCategory || EXPENSE_CATEGORY_LABELS[e.category];
                   return `
@@ -712,7 +722,7 @@
                       </div>
                     </div>`;
                 }).join('')}
-              </div>`}
+              </div>`) : ''}
           </div>
         </div>`;
     }
@@ -1379,6 +1389,34 @@
       closeModal();
       showToast(`تم توريد ${q} إلى ${p.name}`);
       render();
+    }
+    function openExpensesPdfModal() {
+      const periodExpenses = state.expenses.filter(e => matchesPeriod(e.expenseDate, ui.profitYear, ui.profitMonth)).sort((a, b) => new Date(b.expenseDate) - new Date(a.expenseDate));
+      const periodLabel = ui.profitMonth ? `${ARABIC_MONTHS[ui.profitMonth - 1]} ${ui.profitYear}` : `السنة كاملة ${ui.profitYear}`;
+      if (!periodExpenses.length) return showToast(`لا توجد مصاريف في ${periodLabel} لتصديرها`);
+      const total = periodExpenses.reduce((s, e) => s + e.amount, 0);
+      const rows = periodExpenses.map((e, i) => {
+        const cat = e.customCategory || EXPENSE_CATEGORY_LABELS[e.category];
+        return `<tr class="border-b border-slate-200"><td class="py-2 px-2 text-xs">${i + 1}</td><td class="py-2 px-2 text-xs font-bold">${esc(cat)}${e.note ? `<div class="text-[11px] font-normal text-slate-500">${esc(e.note)}</div>` : ''}</td><td class="py-2 px-2 text-xs text-slate-500">${fmtDate(e.expenseDate)}</td><td class="py-2 px-2 text-xs font-extrabold text-red-700 text-left tabular-nums">- ${fmtMoney(e.amount)}</td></tr>`;
+      }).join('');
+      openModal(`كشف مصاريف — ${esc(periodLabel)}`, `
+        <div class="space-y-3">
+          <div class="bg-white text-slate-900 rounded-xl border border-slate-200 overflow-hidden">
+            <div class="bg-slate-900 text-white px-3.5 py-2.5 flex justify-between items-center">
+              <div><div class="text-xs font-extrabold">${esc(state.settings.storeName)}</div><div class="text-[11px] text-slate-300">مصاريف ${esc(periodLabel)} (${periodExpenses.length})</div></div>
+              <span class="text-[11px] text-slate-300">راس مالك</span>
+            </div>
+            <table class="w-full text-right">
+              <thead class="bg-slate-100 text-[11px] text-slate-600"><tr><th class="py-1.5 px-2">#</th><th class="py-1.5 px-2">البند</th><th class="py-1.5 px-2">التاريخ</th><th class="py-1.5 px-2 text-left">المبلغ</th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+            <div class="bg-red-50 px-3.5 py-2.5 flex justify-between items-center text-xs font-black text-red-700">
+              <span>إجمالي مصاريف الفترة</span>
+              <span class="tabular-nums">${fmtMoney(total)}</span>
+            </div>
+          </div>
+          <button type="button" onclick="window.print()" class="w-full py-3 rounded-xl text-white text-sm font-extrabold" style="background:var(--rm-primary)">طباعة / حفظ كـ PDF</button>
+        </div>`);
     }
     function openMovementsModal() {
       openModal('سجل آخر حركات المخزون', `<div class="divide-y" style="border-color:var(--rm-border)">${[...state.stockMovements].reverse().map(m => `<div class="py-2.5 flex justify-between text-xs" style="border-color:var(--rm-border)"><div><div class="font-bold">${esc(m.productName)} — ${MOVEMENT_LABELS[m.movementType]}</div><div style="color:var(--rm-muted)">${fmtDate(m.createdAt)}</div></div><span class="font-black text-sm" style="color:${m.quantityDelta >= 0 ? 'var(--rm-success)' : 'var(--rm-danger)'}">${m.quantityDelta > 0 ? '+' : ''}${m.quantityDelta}</span></div>`).join('')}</div>`);
