@@ -309,3 +309,89 @@ export async function exportExpensesReportAsPdf(params: {
   }
   return uri;
 }
+
+export async function exportYearlyComparisonAsPdf(params: {
+  year: number;
+  rows: Array<{
+    month: number;
+    ordersCount: number;
+    collectedSales: number;
+    expenses: number;
+    netProfit: number;
+  }>;
+  settings: StoreSettings;
+  monthNames: readonly string[];
+}): Promise<string> {
+  const { year, rows, settings, monthNames } = params;
+  const currency = settings.currency;
+  const totalSales = rows.reduce((s, r) => s + r.collectedSales, 0);
+  const totalExpenses = rows.reduce((s, r) => s + r.expenses, 0);
+  const totalProfit = rows.reduce((s, r) => s + r.netProfit, 0);
+
+  const tableRows = rows
+    .map((r) => `
+      <tr>
+        <td><strong>${escapeHtml(monthNames[r.month - 1] ?? String(r.month))}</strong></td>
+        <td style="text-align:center;">${r.ordersCount}</td>
+        <td>${escapeHtml(formatMoney(r.collectedSales, currency))}</td>
+        <td style="color:#B91C1C;">${escapeHtml(formatMoney(r.expenses, currency))}</td>
+        <td style="text-align:left;font-weight:800;color:${r.netProfit >= 0 ? '#15803D' : '#B91C1C'};">${escapeHtml(formatMoney(r.netProfit, currency))}</td>
+      </tr>`)
+    .join('');
+
+  const html = `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <style>
+    body { font-family: 'Arial', sans-serif; color: #0F172A; margin: 0; padding: 24px; background: #fff; }
+    .box { max-width: 720px; margin: 0 auto; border: 1.5px solid #CBD5E1; border-radius: 14px; overflow: hidden; }
+    .head { background: #0F172A; color: #fff; padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; }
+    .head h1 { margin: 0; font-size: 18px; }
+    .head p { margin: 4px 0 0; font-size: 12px; color: #CBD5E1; }
+    table { width: 100%; border-collapse: collapse; }
+    th { background: #F1F5F9; padding: 10px 12px; font-size: 12px; color: #475569; text-align: right; border-bottom: 1px solid #CBD5E1; }
+    td { padding: 9px 12px; font-size: 13px; border-bottom: 1px solid #E2E8F0; }
+    .foot { padding: 14px 22px; background: #F0FDF4; display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 14px; color: #0F172A; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="head">
+      <div>
+        <h1>تقرير السنة كاملة — ${year}</h1>
+        <p>${escapeHtml(settings.storeName)}</p>
+      </div>
+      <div style="font-size:12px;color:#CBD5E1;">راس مالك</div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>الشهر</th>
+          <th style="text-align:center;">الطلبات</th>
+          <th>المبيعات المحصلة</th>
+          <th>المصاريف</th>
+          <th style="text-align:left;">صافي الربح</th>
+        </tr>
+      </thead>
+      <tbody>${tableRows}</tbody>
+    </table>
+    <div class="foot">
+      <span>الإجمالي: مبيعات ${escapeHtml(formatMoney(totalSales, currency))} • مصاريف ${escapeHtml(formatMoney(totalExpenses, currency))}</span>
+      <span style="color:${totalProfit >= 0 ? '#15803D' : '#B91C1C'};">صافي الربح: ${escapeHtml(formatMoney(totalProfit, currency))}</span>
+    </div>
+  </div>
+</body>
+</html>`.trim();
+
+  const { uri } = await Print.printToFileAsync({ html });
+  const canShare = await Sharing.isAvailableAsync();
+  if (canShare) {
+    await Sharing.shareAsync(uri, {
+      mimeType: 'application/pdf',
+      dialogTitle: `تقرير السنة ${year}`,
+      UTI: 'com.adobe.pdf',
+    });
+  }
+  return uri;
+}
