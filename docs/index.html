@@ -220,7 +220,7 @@
           themeMode: 'light',
           accountEmail: null,
           lastBackupAt: null,
-          loyaltyEnabled: false,
+          loyaltyEnabled: true,
           loyaltyEarnAmount: 10,
           loyaltyRedeemPoints: 100,
           loyaltyRedeemValue: 20,
@@ -292,11 +292,15 @@
       };
     }
 
-    const STORAGE_KEY = 'rasmalak_preview_state_v1';
+    const STORAGE_KEY = 'rasmalak_preview_state_v2';
     function loadSavedState() {
       const base = buildInitialState();
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        let raw = null;
+        try { raw = localStorage.getItem(STORAGE_KEY); } catch {}
+        if (!raw && window.name && window.name.startsWith('RM_STATE:')) {
+          raw = window.name.slice('RM_STATE:'.length);
+        }
         if (!raw) return base;
         const parsed = JSON.parse(raw);
         if (!parsed || typeof parsed !== 'object') return base;
@@ -312,7 +316,9 @@
     }
     function savePreviewState() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const json = JSON.stringify(state);
+        try { localStorage.setItem(STORAGE_KEY, json); } catch {}
+        try { window.name = 'RM_STATE:' + json; } catch {}
       } catch {}
     }
 
