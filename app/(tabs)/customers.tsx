@@ -65,6 +65,10 @@ export default function CustomersScreen() {
   const [selectedCustomer, setSelectedCustomer] = useState<CustomerWithMetrics | null>(null);
   const [customerOrders, setCustomerOrders] = useState<Order[]>([]);
   const [customerVouchers, setCustomerVouchers] = useState<CustomerVoucher[]>([]);
+  const [previewVoucher, setPreviewVoucher] = useState<{
+    customer: CustomerWithMetrics;
+    voucher: CustomerVoucher;
+  } | null>(null);
   const [loadingCustomerOrders, setLoadingCustomerOrders] = useState(false);
 
   const loadData = useCallback(async () => {
@@ -488,26 +492,45 @@ export default function CustomersScreen() {
                               : `ساري حتى ${v.expiresAt.slice(0, 10)}`}
                         </Text>
                       </View>
-                      {!v.usedAt && !expired && selectedCustomer.phone ? (
-                        <Pressable
-                          onPress={() =>
-                            openWhatsAppMessage({
-                              phone: selectedCustomer.phone,
-                              message: `أهلاً ${selectedCustomer.name}، مبروك! تم إصدار فاوتشر خصم لك من ${settings.storeName}\nالكود: ${v.code}\nالقيمة: ${formatMoney(v.discountAmount, currency)}\nساري حتى: ${v.expiresAt.slice(0, 10)}`,
-                              currency,
-                            })
-                          }
-                          style={{
-                            backgroundColor: colors.successBg,
-                            paddingHorizontal: 8,
-                            paddingVertical: 4,
-                            borderRadius: RADIUS.sm,
-                          }}
-                        >
-                          <Text style={{ fontSize: 10, fontWeight: '800', color: colors.success }}>
-                            إرسال واتساب
-                          </Text>
-                        </Pressable>
+                      {!v.usedAt && !expired ? (
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                          <Pressable
+                            onPress={() =>
+                              setPreviewVoucher({ customer: selectedCustomer, voucher: v })
+                            }
+                            style={{
+                              backgroundColor: colors.primarySoft,
+                              paddingHorizontal: 8,
+                              paddingVertical: 4,
+                              borderRadius: RADIUS.sm,
+                            }}
+                          >
+                            <Text style={{ fontSize: 10, fontWeight: '800', color: colors.primary }}>
+                              معاينة
+                            </Text>
+                          </Pressable>
+                          {selectedCustomer.phone ? (
+                            <Pressable
+                              onPress={() =>
+                                openWhatsAppMessage({
+                                  phone: selectedCustomer.phone,
+                                  message: `أهلاً ${selectedCustomer.name}، مبروك! تم إصدار فاوتشر خصم لك من ${settings.storeName}\nالكود: ${v.code}\nالقيمة: ${formatMoney(v.discountAmount, currency)}\nساري حتى: ${v.expiresAt.slice(0, 10)}`,
+                                  currency,
+                                })
+                              }
+                              style={{
+                                backgroundColor: colors.successBg,
+                                paddingHorizontal: 8,
+                                paddingVertical: 4,
+                                borderRadius: RADIUS.sm,
+                              }}
+                            >
+                              <Text style={{ fontSize: 10, fontWeight: '800', color: colors.success }}>
+                                واتساب
+                              </Text>
+                            </Pressable>
+                          ) : null}
+                        </View>
                       ) : null}
                     </View>
                   );
@@ -583,6 +606,87 @@ export default function CustomersScreen() {
                   إنشاء طلب جديد للعميل
                 </Text>
               </Pressable>
+            ) : null}
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={previewVoucher !== null}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setPreviewVoucher(null)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
+            <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
+              <Text style={[styles.modalTitle, { color: colors.text, flex: 1 }]}>
+                معاينة الفاوتشر قبل الإرسال
+              </Text>
+              <Pressable onPress={() => setPreviewVoucher(null)} style={styles.closeBtn}>
+                <X size={20} color={colors.textSecondary} />
+              </Pressable>
+            </View>
+            {previewVoucher ? (
+              <View style={{ gap: 12 }}>
+                <View
+                  style={{
+                    borderRadius: RADIUS.lg,
+                    padding: 16,
+                    backgroundColor: colors.heroProfitBg,
+                    alignItems: 'center',
+                    gap: 6,
+                  }}
+                >
+                  <Text style={{ color: '#99F6E4', fontSize: 12, fontWeight: '700' }}>
+                    {settings?.storeName ?? 'متجرك'}
+                  </Text>
+                  <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '900' }}>
+                    🎁 قسيمة خصم خاصة
+                  </Text>
+                  <Text style={{ color: '#CCFBF1', fontSize: 12 }}>
+                    مقدمة لـ: {previewVoucher.customer.name}
+                  </Text>
+                  <Text style={{ color: '#FFFFFF', fontSize: 26, fontWeight: '900', marginVertical: 4 }}>
+                    {formatMoney(previewVoucher.voucher.discountAmount, currency)}
+                  </Text>
+                  <View
+                    style={{
+                      backgroundColor: 'rgba(255,255,255,0.16)',
+                      paddingHorizontal: 14,
+                      paddingVertical: 6,
+                      borderRadius: RADIUS.full,
+                    }}
+                  >
+                    <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '900' }}>
+                      الكود: {previewVoucher.voucher.code}
+                    </Text>
+                  </View>
+                  <Text style={{ color: '#CCFBF1', fontSize: 11, marginTop: 4 }}>
+                    ساري حتى: {previewVoucher.voucher.expiresAt.slice(0, 10)}
+                  </Text>
+                </View>
+
+                {previewVoucher.customer.phone ? (
+                  <Pressable
+                    onPress={() => {
+                      const pv = previewVoucher;
+                      setPreviewVoucher(null);
+                      openWhatsAppMessage({
+                        phone: pv.customer.phone,
+                        message: `أهلاً ${pv.customer.name}، مبروك! تم إصدار فاوتشر خصم لك من ${settings?.storeName ?? 'متجرنا'}\nالكود: ${pv.voucher.code}\nالقيمة: ${formatMoney(pv.voucher.discountAmount, currency)}\nساري حتى: ${pv.voucher.expiresAt.slice(0, 10)}`,
+                        currency,
+                      });
+                    }}
+                    style={[styles.newOrderForCustBtn, { backgroundColor: '#15803D' }]}
+                  >
+                    <MessageCircle size={16} color="#FFFFFF" />
+                    <Text style={[styles.newOrderForCustText, { color: '#FFFFFF' }]}>
+                      إرسال الآن عبر واتساب
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
             ) : null}
           </View>
         </View>
