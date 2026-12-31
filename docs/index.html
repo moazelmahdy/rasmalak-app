@@ -1275,6 +1275,37 @@
     }
 
     // TAB 5: CUSTOMERS + FULL WORKING WHATSAPP CAMPAIGN
+    function getCustomersCardsHtml() {
+      const all = getCustomersWithMetrics();
+      const q = (ui.custSearch || '').trim().toLowerCase();
+      const list = all.filter(c => {
+        if (ui.custFilter === 'vip' && c.orderCount < 2) return false;
+        if (ui.custFilter === 'dormant' && !(c.daysSinceLastOrder !== null && c.daysSinceLastOrder >= 45)) return false;
+        if (ui.custFilter === 'returns' && c.returnCount < 1) return false;
+        if (ui.custFilter === 'credit' && c.totalDue <= 0) return false;
+        return q ? (c.name.toLowerCase().includes(q) || (c.phone || '').includes(q)) : true;
+      });
+      if (!list.length) return `<div class="rm-card rounded-2xl p-6 text-center text-xs" style="color:var(--rm-muted)">لا يوجد عملاء مطابقين للبحث.</div>`;
+      return list.map(c => `
+        <div onclick="openCustomerOrdersModal(${c.id})" class="rm-card rounded-2xl p-3.5 space-y-2 cursor-pointer">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center flex-wrap gap-1.5"><span class="text-sm font-extrabold">${esc(c.name)}</span>${c.orderCount >= 2 ? badgeHtml('VIP','success') : ''}${c.returnCount >= 2 ? badgeHtml(`تحذير: ${c.returnCount} مرتجع`,'danger') : c.returnCount === 1 ? badgeHtml('1 مرتجع','warning') : ''}</div>
+              <div class="text-xs mt-0.5" style="color:var(--rm-muted)">${esc(c.phone)} • ${c.orderCount} طلب</div>
+            </div>
+            <button onclick="event.stopPropagation();showToast('واتساب لـ ${esc(c.name)}')" class="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style="background:var(--rm-success-bg);color:var(--rm-success)">${ICONS.wa}</button>
+          </div>
+          <div class="flex justify-between pt-2 border-t text-xs" style="border-color:var(--rm-border)">
+            <span>المشتريات: <strong class="tabular-nums">${fmtMoney(c.totalSpent)}</strong></span>
+            <span>المتبقي: <strong class="tabular-nums" style="color:${c.totalDue > 0 ? 'var(--rm-danger)' : 'var(--rm-muted)'}">${fmtMoney(c.totalDue)}</strong></span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t" style="border-color:var(--rm-border)">
+            <button type="button" onclick="event.stopPropagation();openCustomerOrdersModal(${c.id})" class="py-1.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1" style="background:var(--rm-well);color:var(--rm-primary)">سجل الطلبات (${c.orderCount})</button>
+            <button type="button" onclick="event.stopPropagation();startOrderForCustomer(${c.id})" class="py-1.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1" style="background:var(--rm-primary-soft);color:var(--rm-primary)">+ طلب جديد</button>
+          </div>
+        </div>`).join('');
+    }
+    function renderCustomersListOnly() { const b = document.getElementById('customersListContainer'); if (b) b.innerHTML = getCustomersCardsHtml(); }
     function renderCustomers() {
       const all = getCustomersWithMetrics();
       const buyers = all.filter(c => c.orderCount > 0);
@@ -1282,14 +1313,6 @@
       const totOrders = buyers.reduce((s, c) => s + c.orderCount, 0);
       const avgOrder = totOrders ? buyers.reduce((s, c) => s + c.totalSpent, 0) / totOrders : 0;
       const dormant = buyers.filter(c => c.daysSinceLastOrder !== null && c.daysSinceLastOrder >= 45).length;
-
-      const list = all.filter(c => {
-        if (ui.custFilter === 'vip' && c.orderCount < 2) return false;
-        if (ui.custFilter === 'dormant' && !(c.daysSinceLastOrder !== null && c.daysSinceLastOrder >= 45)) return false;
-        if (ui.custFilter === 'returns' && c.returnCount < 1) return false;
-        if (ui.custFilter === 'credit' && c.totalDue <= 0) return false;
-        return true;
-      });
 
       return `
         <div class="p-4 space-y-3.5">
@@ -1307,30 +1330,16 @@
             </div>
           </button>
 
+          <div class="rm-input rounded-xl px-3 py-2 flex items-center gap-2">
+            <span style="color:var(--rm-muted)">${ICONS.search}</span>
+            <input type="text" value="${esc(ui.custSearch)}" oninput="ui.custSearch=this.value;renderCustomersListOnly()" placeholder="بحث باسم العميل أو رقم الجوال..." class="flex-1 bg-transparent outline-none text-xs" style="color:var(--rm-text)" />
+          </div>
+
           <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             ${[['all','الكل'],['vip','VIP'],['dormant','غايبين +45ي'],['returns','مرتجعات'],['credit','باقي حساب']].map(([k,l]) => `<button onclick="ui.custFilter='${k}';render()" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 border" style="${ui.custFilter === k ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-card);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${l}</button>`).join('')}
           </div>
 
-          <div class="space-y-2.5">
-            ${list.map(c => `
-              <div onclick="openCustomerOrdersModal(${c.id})" class="rm-card rounded-2xl p-3.5 space-y-2 cursor-pointer">
-                <div class="flex items-start justify-between gap-2">
-                  <div>
-                    <div class="flex items-center flex-wrap gap-1.5"><span class="text-sm font-extrabold">${esc(c.name)}</span>${c.orderCount >= 2 ? badgeHtml('VIP','success') : ''}${c.returnCount >= 2 ? badgeHtml(`تحذير: ${c.returnCount} مرتجع`,'danger') : c.returnCount === 1 ? badgeHtml('1 مرتجع','warning') : ''}</div>
-                    <div class="text-xs mt-0.5" style="color:var(--rm-muted)">${esc(c.phone)} • ${c.orderCount} طلب</div>
-                  </div>
-                  <button onclick="event.stopPropagation();showToast('واتساب لـ ${esc(c.name)}')" class="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style="background:var(--rm-success-bg);color:var(--rm-success)">${ICONS.wa}</button>
-                </div>
-                <div class="flex justify-between pt-2 border-t text-xs" style="border-color:var(--rm-border)">
-                  <span>المشتريات: <strong class="tabular-nums">${fmtMoney(c.totalSpent)}</strong></span>
-                  <span>المتبقي: <strong class="tabular-nums" style="color:${c.totalDue > 0 ? 'var(--rm-danger)' : 'var(--rm-muted)'}">${fmtMoney(c.totalDue)}</strong></span>
-                </div>
-                <div class="grid grid-cols-2 gap-2 pt-2 border-t" style="border-color:var(--rm-border)">
-                  <button type="button" onclick="event.stopPropagation();openCustomerOrdersModal(${c.id})" class="py-1.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1" style="background:var(--rm-well);color:var(--rm-primary)">سجل الطلبات (${c.orderCount})</button>
-                  <button type="button" onclick="event.stopPropagation();startOrderForCustomer(${c.id})" class="py-1.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1" style="background:var(--rm-primary-soft);color:var(--rm-primary)">+ طلب جديد</button>
-                </div>
-              </div>`).join('')}
-          </div>
+          <div id="customersListContainer" class="space-y-2.5">${getCustomersCardsHtml()}</div>
         </div>`;
     }
 
