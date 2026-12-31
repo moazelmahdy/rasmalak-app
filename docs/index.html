@@ -215,6 +215,7 @@
           currency: 'EGP',
           brandColor: '#0F766E',
           returnPolicy: 'الاستبدال خلال 3 أيام من الاستلام بشرط بقاء المنتج بحالته الأصلية.',
+          returnPolicyEnabled: true,
           openingCash: 5000,
           planTier: 'trial',
           trialDaysRemaining: 3,
@@ -351,6 +352,7 @@
       draftProductSearch: '',
       draftShowAllProducts: false,
       loyaltyEditing: false,
+      policyEditing: false,
       expForm: { cat: 'ads', customName: '' },
       draft: { isQuote: false, customerId: null, customerName: '', customerPhone: '', cart: [], paymentType: 'full', paymentMethod: 'cash', deposit: '', shipping: '0', discount: '0', quoteValidity: false, quoteValidDays: '7', paymentDueDate: '', voucherId: null, refundPolicyType: 'store', refundUntilDate: '', refundCustomText: '' },
       calc: { unitCost: '50', extra: '15', salePrice: '120', fixed: '1000' },
@@ -1095,7 +1097,7 @@
                         : { label: 'آجل / غير مدفوع', color: '#B45309', bg: '#FFFBEB' };
                 return `<div class="pt-1"><span class="inline-block border-2 rounded-lg px-3.5 py-1 text-xs font-black -rotate-2" style="border-color:${st.color};background:${st.bg};color:${st.color}">${st.label}</span></div>`;
               })()}
-              ${o.refundPolicyText || state.settings.returnPolicy ? `<div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-xs text-amber-800">${esc(o.refundPolicyText || state.settings.returnPolicy)}</div>` : ''}
+              ${o.refundPolicyText || (state.settings.returnPolicyEnabled !== false && state.settings.returnPolicy) ? `<div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-xs text-amber-800">${esc(o.refundPolicyText || state.settings.returnPolicy)}</div>` : ''}
               <p class="text-xs text-slate-500 text-center">${LEGAL_RECEIPT_NOTICE}</p>
               ${limits.showWatermark ? `<p class="text-xs font-bold text-slate-400 text-center">تم الإنشاء بواسطة تطبيق راس مالك (RasMalak)</p>` : ''}
             </div>
@@ -1192,38 +1194,6 @@
             <div class="grid grid-cols-2 gap-2">
               <div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">الشحن</label><input type="text" inputmode="decimal" value="${esc(d.shipping)}" oninput="ui.draft.shipping=this.value;updateDraftSummary()" class="rm-input w-full rounded-xl px-3 py-2 outline-none" /></div>
               <div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">خصم</label><input type="text" inputmode="decimal" value="${esc(d.discount)}" oninput="ui.draft.discount=this.value;updateDraftSummary()" class="rm-input w-full rounded-xl px-3 py-2 outline-none" /></div>
-            </div>
-            <div class="space-y-1.5 pt-1 border-t" style="border-color:var(--rm-border)">
-              <div class="text-xs font-extrabold">سياسة الاسترداد للطلب (تظهر على الفاتورة)</div>
-              <div class="flex flex-wrap gap-1.5">
-                ${[
-                  ['store', 'حسب سياسة المتجر'],
-                  ['refundable', 'مسترد بالكامل'],
-                  ['until_date', 'مسترد حتى تاريخ'],
-                  ['exchange_only', 'استبدال فقط'],
-                  ['non_refundable', 'غير مسترد'],
-                  ['deposit_non_refundable', 'العربون غير مسترد'],
-                  ['custom', 'أخرى (تخصيص)'],
-                ].map(([k, lbl]) => `<button type="button" onclick="ui.draft.refundPolicyType='${k}';render()" class="px-2.5 py-1 rounded-full text-[11px] font-bold border" style="${(d.refundPolicyType || 'store') === k ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-card);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${lbl}</button>`).join('')}
-              </div>
-              ${d.refundPolicyType === 'until_date' ? `
-                <div class="space-y-1.5 pt-1">
-                  <div class="flex flex-wrap gap-1.5">
-                    ${[['3 أيام',3],['7 أيام',7],['14 يوم',14],['30 يوم',30]].map(([lbl, days]) => {
-                      const dt = new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
-                      const act = d.refundUntilDate === dt;
-                      return `<button type="button" onclick="ui.draft.refundUntilDate=ui.draft.refundUntilDate==='${dt}'?'':'${dt}';render()" class="px-2.5 py-1 rounded-full text-[11px] font-bold border" style="${act ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-card);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${lbl}</button>`;
-                    }).join('')}
-                  </div>
-                  <div class="relative mx-auto max-w-[260px] w-full">
-                    <div class="rm-input rounded-xl px-3 py-2 text-xs font-bold flex items-center justify-center gap-1.5 text-center" style="color:${d.refundUntilDate ? 'var(--rm-text)' : 'var(--rm-muted)'}">
-                      <span>📅</span>
-                      <span>${d.refundUntilDate ? `مسترد حتى: ${esc(d.refundUntilDate)}` : 'اضغط هنا لتحديد تاريخ الاسترداد'}</span>
-                    </div>
-                    <input type="date" value="${esc(d.refundUntilDate || '')}" onchange="ui.draft.refundUntilDate=this.value;render()" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
-                  </div>
-                </div>` : ''}
-              ${d.refundPolicyType === 'custom' ? `<input type="text" value="${esc(d.refundCustomText || '')}" oninput="ui.draft.refundCustomText=this.value" placeholder="اكتب سياسة الاسترداد الخاصة بالطلب..." class="rm-input w-full rounded-xl px-3 py-2 outline-none text-xs" />` : ''}
             </div>
             ${state.settings.loyaltyEnabled && selCust ? (() => {
               const today = new Date().toISOString().slice(0, 10);
@@ -1588,6 +1558,41 @@
             `) : ''}
           </div>
 
+          <!-- Return & Refund Policy Card -->
+          <div class="rm-card rounded-2xl p-4 space-y-3">
+            <div>
+              <h2 class="text-sm font-extrabold">📜 سياسة الإلغاء والاستبدال والاسترداد</h2>
+              <p class="text-xs mt-0.5" style="color:var(--rm-muted)">اختياري: عند تشغيلها تظهر السياسة تلقائياً في كل فاتورة.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="state.settings.returnPolicyEnabled=true;ui.policyEditing=true;render();showToast('تم تشغيل سياسة الإلغاء والاسترداد')" class="py-2 rounded-xl text-xs font-extrabold border" style="${s.returnPolicyEnabled !== false ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">تشغيل</button>
+              <button type="button" onclick="state.settings.returnPolicyEnabled=false;ui.policyEditing=false;render();showToast('تم إيقاف ظهور السياسة في الفواتير')" class="py-2 rounded-xl text-xs font-extrabold border" style="${s.returnPolicyEnabled === false ? 'background:var(--rm-danger-bg);color:var(--rm-danger);border-color:var(--rm-danger)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">إيقاف</button>
+            </div>
+            ${s.returnPolicyEnabled !== false ? (ui.policyEditing ? `
+              <div class="space-y-2 pt-2 border-t" style="border-color:var(--rm-border)">
+                <div class="flex flex-wrap gap-1.5">
+                  ${[
+                    ['مسترد بالكامل', 'مسترد بالكامل خلال 3 أيام بشرط بقاء المنتج بحالته الأصلية.'],
+                    ['مسترد خلال 7 أيام', 'الاسترجاع والاسترداد متاح خلال 7 أيام من الاستلام.'],
+                    ['مسترد خلال 14 يوم', 'الاسترجاع والاسترداد متاح خلال 14 يوم من الاستلام.'],
+                    ['استبدال فقط', 'الاستبدال فقط خلال 3 أيام من الاستلام بدون استرداد نقدي.'],
+                    ['غير مسترد', 'الطلبات المؤكدة غير قابلة للاسترداد أو الاستبدال.'],
+                    ['العربون غير مسترد', 'العربون غير مسترد في حالة إلغاء الطلب من العميل.'],
+                  ].map(([lbl, txt]) => `<button type="button" onclick="state.settings.returnPolicy='${txt}';render()" class="px-2.5 py-1 rounded-full text-[11px] font-bold border" style="${(s.returnPolicy || '').trim() === txt ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${lbl}</button>`).join('')}
+                </div>
+                <textarea id="setReturnPolicy" rows="2" oninput="state.settings.returnPolicy=this.value" placeholder="اكتب سياسة الإلغاء والاسترداد الخاصة بمتجرك..." class="rm-input w-full rounded-xl px-3 py-2 outline-none text-xs">${esc(s.returnPolicy || '')}</textarea>
+              </div>
+            ` : `
+              <div class="rounded-xl p-3 border space-y-1.5" style="background:var(--rm-primary-soft);border-color:var(--rm-primary-light)">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-extrabold" style="color:var(--rm-primary)">✓ السياسة مثبتة وتظهر في كل الفواتير</span>
+                  <button type="button" onclick="ui.policyEditing=true;render()" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold border" style="background:var(--rm-card);color:var(--rm-primary);border-color:var(--rm-primary-light)">✏️ تعديل</button>
+                </div>
+                <div class="text-xs font-semibold leading-relaxed">${esc(s.returnPolicy || 'لم يتم كتابة نص السياسة بعد.')}</div>
+              </div>
+            `) : ''}
+          </div>
+
           <button onclick="saveSettingsForm()" class="w-full py-3 rounded-xl text-white text-sm font-extrabold" style="background:var(--rm-primary)">حفظ الإعدادات</button>
         </div>`;
     }
@@ -1612,10 +1617,13 @@
       const nameEl = document.getElementById('setStoreName');
       const linkEl = document.getElementById('setStoreLink');
       const labelEl = document.getElementById('setQrLabel');
+      const polEl = document.getElementById('setReturnPolicy');
       if (nameEl && nameEl.value.trim()) state.settings.storeName = nameEl.value.trim();
       if (linkEl) state.settings.storeLink = linkEl.value.trim();
       if (labelEl) state.settings.qrLabel = labelEl.value.trim() || 'امسح للتواصل مع المتجر';
+      if (polEl) state.settings.returnPolicy = polEl.value.trim();
       ui.loyaltyEditing = false;
+      ui.policyEditing = false;
       showToast('تم حفظ الإعدادات');
       render();
     }

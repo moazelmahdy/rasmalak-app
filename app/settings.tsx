@@ -58,6 +58,10 @@ export default function SettingsScreen() {
   const [logoUri, setLogoUri] = useState<string | null>(settings?.logoUri ?? null);
   const [openingCash, setOpeningCash] = useState(String(settings?.openingCash ?? 0));
   const [returnPolicy, setReturnPolicy] = useState(settings?.returnPolicy ?? '');
+  const [returnPolicyEnabled, setReturnPolicyEnabled] = useState(
+    settings?.returnPolicyEnabled ?? true
+  );
+  const [policyEditing, setPolicyEditing] = useState(false);
   const [loyaltyEnabled, setLoyaltyEnabled] = useState(Boolean(settings?.loyaltyEnabled));
   const [loyaltyEarnAmount, setLoyaltyEarnAmount] = useState(
     String(settings?.loyaltyEarnAmount ?? 10)
@@ -145,6 +149,7 @@ export default function SettingsScreen() {
         logoUri,
         openingCash: parseAmount(openingCash),
         returnPolicy,
+        returnPolicyEnabled,
         loyaltyEnabled,
         loyaltyEarnAmount: Math.max(1, parseAmount(loyaltyEarnAmount) || 10),
         loyaltyRedeemPoints: Math.max(1, Math.floor(parseAmount(loyaltyRedeemPoints) || 100)),
@@ -152,6 +157,7 @@ export default function SettingsScreen() {
         loyaltyVoucherDays: Math.max(1, Math.floor(parseAmount(loyaltyVoucherDays) || 30)),
       });
       setLoyaltyEditing(false);
+      setPolicyEditing(false);
       Alert.alert('تم الحفظ', 'تم تحديث إعدادات متجرك بنجاح.');
     } catch {
       Alert.alert('خطأ', 'تعذر حفظ الإعدادات.');
@@ -408,15 +414,145 @@ export default function SettingsScreen() {
             </View>
           </View>
 
-          <View style={styles.field}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>سياسة الاستبدال والاسترجاع</Text>
-            <TextInput
-              value={returnPolicy}
-              onChangeText={setReturnPolicy}
-              multiline
-              numberOfLines={3}
-              style={[inputStyle, { minHeight: 74, textAlignVertical: 'top' }]}
-            />
+          <View style={[styles.field, { gap: 8 }]}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              📜 سياسة الإلغاء والاستبدال والاسترداد (تظهر في كل الفواتير)
+            </Text>
+            <View style={styles.themeRow}>
+              <Pressable
+                onPress={async () => {
+                  setReturnPolicyEnabled(true);
+                  setPolicyEditing(true);
+                  await saveSettings({ returnPolicyEnabled: true });
+                }}
+                style={[
+                  styles.themeBtn,
+                  {
+                    backgroundColor: returnPolicyEnabled ? colors.primary : colors.surfaceAlt,
+                    borderColor: returnPolicyEnabled ? colors.primary : colors.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.themeBtnText,
+                    { color: returnPolicyEnabled ? '#FFFFFF' : colors.textSecondary },
+                  ]}
+                >
+                  تشغيل
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={async () => {
+                  setReturnPolicyEnabled(false);
+                  setPolicyEditing(false);
+                  await saveSettings({ returnPolicyEnabled: false });
+                }}
+                style={[
+                  styles.themeBtn,
+                  {
+                    backgroundColor: !returnPolicyEnabled ? colors.dangerBg : colors.surfaceAlt,
+                    borderColor: !returnPolicyEnabled ? colors.danger : colors.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.themeBtnText,
+                    { color: !returnPolicyEnabled ? colors.danger : colors.textSecondary },
+                  ]}
+                >
+                  إيقاف
+                </Text>
+              </Pressable>
+            </View>
+
+            {returnPolicyEnabled ? (
+              policyEditing ? (
+                <View style={{ gap: 8 }}>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 2 }}>
+                    {[
+                      { label: 'مسترد بالكامل', text: 'مسترد بالكامل خلال 3 أيام بشرط بقاء المنتج بحالته الأصلية.' },
+                      { label: 'مسترد خلال 7 أيام', text: 'الاسترجاع والاسترداد متاح خلال 7 أيام من الاستلام.' },
+                      { label: 'مسترد خلال 14 يوم', text: 'الاسترجاع والاسترداد متاح خلال 14 يوم من الاستلام.' },
+                      { label: 'استبدال فقط', text: 'الاستبدال فقط خلال 3 أيام من الاستلام بدون استرداد نقدي.' },
+                      { label: 'غير مسترد', text: 'الطلبات المؤكدة غير قابلة للاسترداد أو الاستبدال.' },
+                      { label: 'العربون غير مسترد', text: 'العربون غير مسترد في حالة إلغاء الطلب من العميل.' },
+                    ].map((preset) => {
+                      const active = returnPolicy.trim() === preset.text;
+                      return (
+                        <Pressable
+                          key={preset.label}
+                          onPress={() => setReturnPolicy(preset.text)}
+                          style={{
+                            paddingHorizontal: 10,
+                            paddingVertical: 5,
+                            borderRadius: RADIUS.full,
+                            backgroundColor: active ? colors.primary : colors.surfaceAlt,
+                            borderWidth: 1,
+                            borderColor: active ? colors.primary : colors.border,
+                          }}
+                        >
+                          <Text
+                            style={{
+                              fontSize: 11,
+                              fontWeight: '700',
+                              color: active ? colors.textInverse : colors.textSecondary,
+                            }}
+                          >
+                            {preset.label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </ScrollView>
+                  <TextInput
+                    value={returnPolicy}
+                    onChangeText={setReturnPolicy}
+                    multiline
+                    numberOfLines={3}
+                    placeholder="اكتب سياسة الإلغاء والاسترداد الخاصة بمتجرك..."
+                    placeholderTextColor={colors.textMuted}
+                    style={[inputStyle, { minHeight: 74, textAlignVertical: 'top' }]}
+                  />
+                </View>
+              ) : (
+                <View
+                  style={{
+                    borderRadius: RADIUS.md,
+                    borderWidth: 1,
+                    borderColor: colors.primaryLight,
+                    backgroundColor: colors.primarySoft,
+                    padding: 12,
+                    gap: 6,
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary }}>
+                      ✓ السياسة مثبتة وتظهر في كل الفواتير
+                    </Text>
+                    <Pressable
+                      onPress={() => setPolicyEditing(true)}
+                      style={{
+                        backgroundColor: colors.surface,
+                        borderWidth: 1,
+                        borderColor: colors.primaryLight,
+                        paddingHorizontal: 10,
+                        paddingVertical: 4,
+                        borderRadius: RADIUS.full,
+                      }}
+                    >
+                      <Text style={{ fontSize: 11, fontWeight: '800', color: colors.primary }}>
+                        ✏️ تعديل
+                      </Text>
+                    </Pressable>
+                  </View>
+                  <Text style={{ fontSize: 12, color: colors.text, fontWeight: '600', lineHeight: 18 }}>
+                    {returnPolicy || 'لم يتم كتابة نص السياسة بعد.'}
+                  </Text>
+                </View>
+              )
+            ) : null}
           </View>
         </View>
 

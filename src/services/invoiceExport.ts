@@ -190,7 +190,7 @@ export function buildReceiptHtml(params: {
         return `<div style="margin-top:12px;"><span style="display:inline-block;border:2.5px solid ${stamp.color};background:${stamp.bg};color:${stamp.color};border-radius:8px;padding:5px 14px;font-size:13px;font-weight:900;transform:rotate(-2deg);">${stamp.label}</span></div>`;
       })()}
 
-      ${order.refundPolicyText || settings.returnPolicy ? `<div class="policy"><strong>سياسة الاستبدال والاسترجاع:</strong> ${escapeHtml(order.refundPolicyText || settings.returnPolicy)}</div>` : ''}
+      ${order.refundPolicyText || (settings.returnPolicyEnabled && settings.returnPolicy) ? `<div class="policy"><strong>سياسة الاستبدال والاسترجاع:</strong> ${escapeHtml(order.refundPolicyText || settings.returnPolicy)}</div>` : ''}
       <div class="legal">${escapeHtml(LEGAL_RECEIPT_NOTICE)}</div>
       ${showWatermark ? '<div class="watermark">تم الإنشاء بواسطة تطبيق راس مالك (RasMalak)</div>' : ''}
     </div>

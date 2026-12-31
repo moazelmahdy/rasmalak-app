@@ -17,6 +17,7 @@ interface StoreSettingsRow {
   qr_image_uri: string | null;
   qr_label: string | null;
   return_policy: string;
+  return_policy_enabled: number | null;
   default_template: string;
   opening_cash: number;
   trial_started_at: string;
@@ -46,6 +47,7 @@ function mapSettings(row: StoreSettingsRow): StoreSettings {
     qrImageUri: row.qr_image_uri ?? null,
     qrLabel: row.qr_label?.trim() || DEFAULT_QR_LABEL,
     returnPolicy: row.return_policy,
+    returnPolicyEnabled: row.return_policy_enabled === null ? true : Boolean(row.return_policy_enabled),
     defaultTemplate: row.default_template as InvoiceTemplateId,
     openingCash: row.opening_cash,
     trialStartedAt: row.trial_started_at,
@@ -85,6 +87,7 @@ export interface UpdateStoreSettingsInput {
   qrImageUri?: string | null;
   qrLabel?: string;
   returnPolicy?: string;
+  returnPolicyEnabled?: boolean;
   defaultTemplate?: InvoiceTemplateId;
   openingCash?: number;
   isProSubscribed?: boolean;
@@ -115,6 +118,7 @@ export async function updateStoreSettings(input: UpdateStoreSettingsInput): Prom
       qr_image_uri = ?,
       qr_label = ?,
       return_policy = ?,
+      return_policy_enabled = ?,
       default_template = ?,
       opening_cash = ?,
       is_pro_subscribed = ?,
@@ -139,6 +143,13 @@ export async function updateStoreSettings(input: UpdateStoreSettingsInput): Prom
       input.qrImageUri !== undefined ? input.qrImageUri : current.qrImageUri,
       input.qrLabel !== undefined ? input.qrLabel.trim() || DEFAULT_QR_LABEL : current.qrLabel,
       input.returnPolicy !== undefined ? input.returnPolicy.trim() : current.returnPolicy,
+      input.returnPolicyEnabled !== undefined
+        ? input.returnPolicyEnabled
+          ? 1
+          : 0
+        : current.returnPolicyEnabled
+          ? 1
+          : 0,
       input.defaultTemplate ?? current.defaultTemplate,
       input.openingCash !== undefined ? input.openingCash : current.openingCash,
       input.isProSubscribed !== undefined

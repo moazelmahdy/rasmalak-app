@@ -18,6 +18,7 @@ async function ensureStoreSettingsColumns(db: SQLite.SQLiteDatabase): Promise<vo
     { name: 'account_user_id', ddl: 'TEXT' },
     { name: 'last_backup_at', ddl: 'TEXT' },
     { name: 'theme_mode', ddl: "TEXT NOT NULL DEFAULT 'light'" },
+    { name: 'return_policy_enabled', ddl: 'INTEGER NOT NULL DEFAULT 1' },
     { name: 'loyalty_enabled', ddl: 'INTEGER NOT NULL DEFAULT 0' },
     { name: 'loyalty_earn_amount', ddl: 'REAL NOT NULL DEFAULT 10' },
     { name: 'loyalty_redeem_points', ddl: 'INTEGER NOT NULL DEFAULT 100' },

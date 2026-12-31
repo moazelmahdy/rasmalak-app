@@ -390,7 +390,7 @@ export default function OrderDetailScreen() {
             );
           })()}
 
-          {order.refundPolicyText || settings.returnPolicy ? (
+          {order.refundPolicyText || (settings.returnPolicyEnabled && settings.returnPolicy) ? (
             <View style={styles.policyBox}>
               <Text style={styles.policyText}>{order.refundPolicyText || settings.returnPolicy}</Text>
             </View>

@@ -22,6 +22,7 @@ export interface StoreSettings {
   qrImageUri: string | null;
   qrLabel: string;
   returnPolicy: string;
+  returnPolicyEnabled: boolean;
   defaultTemplate: InvoiceTemplateId;
   openingCash: number;
   trialStartedAt: string; // ISO string
