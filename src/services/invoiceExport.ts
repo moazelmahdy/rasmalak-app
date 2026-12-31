@@ -5,7 +5,7 @@ import type { ComponentRef, RefObject } from 'react';
 import type { View } from 'react-native';
 import { buildQrSvgString, resolveStoreQrValue } from '@/components/StoreQrCode';
 import { LEGAL_RECEIPT_NOTICE, type InvoiceTemplateId } from '@/config/plans';
-import type { Order, StoreSettings } from '@/types/models';
+import type { Order, Product, StoreSettings } from '@/types/models';
 import {
   formatMoney,
   formatShortDate,
@@ -548,6 +548,117 @@ export async function exportProductPerformanceAsPdf(params: {
     await Sharing.shareAsync(uri, {
       mimeType: 'application/pdf',
       dialogTitle: `أداء المنتجات — ${periodLabel}`,
+      UTI: 'com.adobe.pdf',
+    });
+  }
+  return uri;
+}
+
+export async function exportInventoryReportAsPdf(params: {
+  items: Product[];
+  filterLabel: string;
+  settings: StoreSettings;
+}): Promise<string> {
+  const { items, filterLabel, settings } = params;
+  const currency = settings.currency;
+  const totalQty = items.reduce((s, p) => s + (p.type === 'product' ? p.stockQty : 0), 0);
+  const totalCostVal = items.reduce(
+    (s, p) => s + p.costPrice * (p.type === 'product' ? p.stockQty : 1),
+    0
+  );
+  const totalSaleVal = items.reduce(
+    (s, p) => s + p.salePrice * (p.type === 'product' ? p.stockQty : 1),
+    0
+  );
+  const totalExpectedProfit = totalSaleVal - totalCostVal;
+
+  const tableRows = items
+    .map((p, idx) => {
+      const isProd = p.type === 'product';
+      const qtyMult = isProd ? p.stockQty : 1;
+      const unitProfit = p.salePrice - p.costPrice;
+      const rowProfit = unitProfit * qtyMult;
+      return `
+      <tr>
+        <td>${idx + 1}</td>
+        <td><strong>${escapeHtml(p.name)}</strong>${p.sku ? `<div style="font-size:10px;color:#64748B;">${escapeHtml(p.sku)}</div>` : ''}</td>
+        <td style="text-align:center;">${isProd ? p.stockQty : 'خدمة'}</td>
+        <td>${escapeHtml(formatMoney(p.costPrice, currency))}</td>
+        <td>${escapeHtml(formatMoney(p.salePrice, currency))}</td>
+        <td style="color:${unitProfit >= 0 ? '#15803D' : '#B91C1C'};font-weight:700;">${escapeHtml(formatMoney(unitProfit, currency))}</td>
+        <td style="color:${rowProfit >= 0 ? '#0F766E' : '#B91C1C'};font-weight:800;">${escapeHtml(formatMoney(rowProfit, currency))}</td>
+      </tr>`;
+    })
+    .join('');
+
+  const html = `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <style>
+    body { font-family: 'Arial', sans-serif; color: #0F172A; margin: 0; padding: 24px; background: #fff; }
+    .box { max-width: 760px; margin: 0 auto; border: 1.5px solid #CBD5E1; border-radius: 14px; overflow: hidden; }
+    .head { background: #0F172A; color: #fff; padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; }
+    .head h1 { margin: 0; font-size: 18px; }
+    .head p { margin: 4px 0 0; font-size: 12px; color: #CBD5E1; }
+    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 14px 18px; background: #F8FAFC; border-bottom: 1px solid #E2E8F0; }
+    .kpi { background: #fff; border: 1px solid #E2E8F0; border-radius: 10px; padding: 8px 12px; text-align: center; }
+    .kpi span { display: block; font-size: 11px; color: #64748B; }
+    .kpi strong { font-size: 14px; }
+    table { width: 100%; border-collapse: collapse; }
+    th { background: #F1F5F9; padding: 9px 10px; font-size: 11px; color: #475569; text-align: right; border-bottom: 1px solid #CBD5E1; }
+    td { padding: 8px 10px; font-size: 12px; border-bottom: 1px solid #E2E8F0; }
+    .total-row td { background: #F0FDF4; font-weight: 900; border-top: 2px solid #86EFAC; border-bottom: none; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="head">
+      <div>
+        <h1>تقرير المخزون والأسعار — ${escapeHtml(filterLabel)}</h1>
+        <p>${escapeHtml(settings.storeName)} • عدد الأصناف: ${items.length}</p>
+      </div>
+      <div style="font-size:12px;color:#CBD5E1;">راس مالك</div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><span>إجمالي التكلفة</span><strong>${escapeHtml(formatMoney(totalCostVal, currency))}</strong></div>
+      <div class="kpi"><span>إجمالي قيمة البيع</span><strong>${escapeHtml(formatMoney(totalSaleVal, currency))}</strong></div>
+      <div class="kpi"><span>صافي الربح المتوقع</span><strong style="color:#0F766E;">${escapeHtml(formatMoney(totalExpectedProfit, currency))}</strong></div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:30px;">#</th>
+          <th>اسم الصنف</th>
+          <th style="text-align:center;">الكمية</th>
+          <th>التكلفة</th>
+          <th>سعر البيع</th>
+          <th>ربح القطعة</th>
+          <th>صافي الربح المتوقع</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${tableRows}
+        <tr class="total-row">
+          <td colspan="2">المجموع (التوتال)</td>
+          <td style="text-align:center;">${totalQty}</td>
+          <td>${escapeHtml(formatMoney(totalCostVal, currency))}</td>
+          <td>${escapeHtml(formatMoney(totalSaleVal, currency))}</td>
+          <td>—</td>
+          <td style="color:${totalExpectedProfit >= 0 ? '#0F766E' : '#B91C1C'};">${escapeHtml(formatMoney(totalExpectedProfit, currency))}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>`.trim();
+
+  const { uri } = await Print.printToFileAsync({ html });
+  const canShare = await Sharing.isAvailableAsync();
+  if (canShare) {
+    await Sharing.shareAsync(uri, {
+      mimeType: 'application/pdf',
+      dialogTitle: `تقرير المخزون — ${filterLabel}`,
       UTI: 'com.adobe.pdf',
     });
   }

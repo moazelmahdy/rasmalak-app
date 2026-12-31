@@ -1211,17 +1211,41 @@
     }
 
     // TAB 4: INVENTORY
-    function renderInventory() {
-      const sum = getInventorySummary();
-      const filters = [{ k: 'all', l: 'الكل' }, { k: 'product', l: 'منتجات' }, { k: 'service', l: 'خدمات' }, { k: 'low_stock', l: 'أوشك على النفاد' }, { k: 'other', l: 'أخرى' }];
+    function getInventoryFilteredItems() {
       const q = ui.invSearch.trim().toLowerCase();
-      const items = state.products.filter(p => {
+      return state.products.filter(p => {
         if (ui.invFilter === 'product' && p.type !== 'product') return false;
         if (ui.invFilter === 'service' && (p.type !== 'service' || p.customTypeLabel)) return false;
         if (ui.invFilter === 'low_stock' && !(p.type === 'product' && p.stockQty <= p.lowStockThreshold)) return false;
         if (ui.invFilter === 'other' && !p.customTypeLabel) return false;
         return q ? (p.name.toLowerCase().includes(q) || (p.customTypeLabel || '').toLowerCase().includes(q)) : true;
       });
+    }
+    function getInventoryCardsHtml() {
+      const items = getInventoryFilteredItems();
+      if (!items.length) return `<div class="rm-card rounded-2xl p-6 text-center text-xs" style="color:var(--rm-muted)">لا توجد أصناف مطابقة للبحث.</div>`;
+      return items.map(p => {
+        const isProd = p.type === 'product';
+        const isLow = isProd && p.stockQty <= p.lowStockThreshold;
+        return `<div class="rm-card rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center flex-wrap gap-1.5"><span class="text-sm font-extrabold">${esc(p.name)}</span>${badgeHtml(p.customTypeLabel || (isProd ? 'منتج' : 'خدمة'), isProd ? 'info' : 'purple')}${isLow ? badgeHtml('أوشك على النفاد', 'warning') : ''}</div>
+            <button onclick="state.products=state.products.filter(x=>x.id!==${p.id});render()" style="color:var(--rm-muted)">${ICONS.trash}</button>
+          </div>
+          <div class="rm-well grid grid-cols-4 gap-1 rounded-xl p-2 text-center text-xs">
+            <div><div style="color:var(--rm-muted)">تكلفة</div><div class="font-extrabold tabular-nums">${fmtMoney(p.costPrice)}</div></div>
+            <div><div style="color:var(--rm-muted)">بيع</div><div class="font-extrabold tabular-nums">${fmtMoney(p.salePrice)}</div></div>
+            <div><div style="color:var(--rm-muted)">ربح</div><div class="font-extrabold tabular-nums" style="color:var(--rm-success)">${fmtMoney(p.salePrice - p.costPrice)}</div></div>
+            <div><div style="color:var(--rm-muted)">كمية</div><div class="font-extrabold tabular-nums" style="color:${isLow ? 'var(--rm-danger)' : 'var(--rm-text)'}">${isProd ? p.stockQty : 'مفتوح'}</div></div>
+          </div>
+          ${isProd ? `<div class="flex items-center justify-between pt-2 border-t" style="border-color:var(--rm-border)"><span class="text-xs font-bold" style="color:var(--rm-muted)">القيمة: ${fmtMoney(p.stockQty * p.costPrice)}</span><button type="button" onclick="openRestockModal(${p.id})" class="px-3 py-1 rounded-full text-xs font-extrabold border" style="background:var(--rm-primary-soft);color:var(--rm-primary);border-color:var(--rm-primary-light)">+ إضافة كمية</button></div>` : ''}
+        </div>`;
+      }).join('');
+    }
+    function renderInventoryListOnly() { const b = document.getElementById('inventoryListContainer'); if (b) b.innerHTML = getInventoryCardsHtml(); }
+    function renderInventory() {
+      const sum = getInventorySummary();
+      const filters = [{ k: 'all', l: 'الكل' }, { k: 'product', l: 'منتجات' }, { k: 'service', l: 'خدمات' }, { k: 'low_stock', l: 'أوشك على النفاد' }, { k: 'other', l: 'أخرى' }];
       return `
         <div class="p-4 space-y-3.5">
           <div class="rounded-2xl p-4 text-white space-y-2.5 shadow-md" style="background:var(--rm-hero-cap)">
@@ -1234,28 +1258,19 @@
             ${sum.lastMovement ? `<button onclick="openMovementsModal()" class="w-full pt-2 border-t border-white/10 flex items-center gap-1.5 text-xs text-slate-200">${ICONS.history}<span class="truncate">آخر حركة: ${MOVEMENT_LABELS[sum.lastMovement.movementType]} (${sum.lastMovement.quantityDelta > 0 ? '+' : ''}${sum.lastMovement.quantityDelta}) • ${esc(sum.lastMovement.productName)}</span></button>` : ''}
           </div>
           <button onclick="openQuickAddProductModal(false)" class="w-full py-3 rounded-xl text-white text-sm font-extrabold flex items-center justify-center gap-1.5" style="background:var(--rm-primary)">${ICONS.plus}<span>إضافة منتج أو خدمة جديدة</span></button>
+          <div class="flex items-center gap-2">
+            <div class="rm-input rounded-xl px-3 py-2 flex items-center gap-2 flex-1">
+              <span style="color:var(--rm-muted)">${ICONS.search}</span>
+              <input type="text" value="${esc(ui.invSearch)}" oninput="ui.invSearch=this.value;renderInventoryListOnly()" placeholder="ابحث باسم الصنف أو التصنيف..." class="flex-1 bg-transparent outline-none text-xs" style="color:var(--rm-text)" />
+            </div>
+            <button type="button" onclick="openInventoryPdfModal()" aria-label="تصدير PDF" class="px-3 py-2 rounded-xl text-xs font-black border shrink-0 flex items-center gap-1" style="background:var(--rm-danger-bg);color:var(--rm-danger);border-color:var(--rm-danger)">
+              ${ICONS.pdf}<span>PDF</span>
+            </button>
+          </div>
           <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             ${filters.map(f => `<button onclick="ui.invFilter='${f.k}';render()" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 border" style="${ui.invFilter === f.k ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-card);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${f.l}</button>`).join('')}
           </div>
-          <div class="space-y-3">
-            ${items.map(p => {
-              const isProd = p.type === 'product';
-              const isLow = isProd && p.stockQty <= p.lowStockThreshold;
-              return `<div class="rm-card rounded-2xl p-3.5 space-y-2.5">
-                <div class="flex items-start justify-between gap-2">
-                  <div class="flex items-center flex-wrap gap-1.5"><span class="text-sm font-extrabold">${esc(p.name)}</span>${badgeHtml(p.customTypeLabel || (isProd ? 'منتج' : 'خدمة'), isProd ? 'info' : 'purple')}${isLow ? badgeHtml('أوشك على النفاد', 'warning') : ''}</div>
-                  <button onclick="state.products=state.products.filter(x=>x.id!==${p.id});render()" style="color:var(--rm-muted)">${ICONS.trash}</button>
-                </div>
-                <div class="rm-well grid grid-cols-4 gap-1 rounded-xl p-2 text-center text-xs">
-                  <div><div style="color:var(--rm-muted)">تكلفة</div><div class="font-extrabold tabular-nums">${fmtMoney(p.costPrice)}</div></div>
-                  <div><div style="color:var(--rm-muted)">بيع</div><div class="font-extrabold tabular-nums">${fmtMoney(p.salePrice)}</div></div>
-                  <div><div style="color:var(--rm-muted)">ربح</div><div class="font-extrabold tabular-nums" style="color:var(--rm-success)">${fmtMoney(p.salePrice - p.costPrice)}</div></div>
-                  <div><div style="color:var(--rm-muted)">كمية</div><div class="font-extrabold tabular-nums" style="color:${isLow ? 'var(--rm-danger)' : 'var(--rm-text)'}">${isProd ? p.stockQty : 'مفتوح'}</div></div>
-                </div>
-                ${isProd ? `<div class="flex items-center justify-between pt-2 border-t" style="border-color:var(--rm-border)"><span class="text-xs font-bold" style="color:var(--rm-muted)">القيمة: ${fmtMoney(p.stockQty * p.costPrice)}</span><button type="button" onclick="openRestockModal(${p.id})" class="px-3 py-1 rounded-full text-xs font-extrabold border" style="background:var(--rm-primary-soft);color:var(--rm-primary);border-color:var(--rm-primary-light)">+ إضافة كمية</button></div>` : ''}
-              </div>`;
-            }).join('')}
-          </div>
+          <div id="inventoryListContainer" class="space-y-3">${getInventoryCardsHtml()}</div>
         </div>`;
     }
 
@@ -1771,6 +1786,58 @@
                 <button type="button" onclick="deliverOrder(${r.id});closeModal()" class="px-3 py-1.5 rounded-lg text-xs font-bold text-white" style="background:var(--rm-primary)">تحصيل المتبقي</button>
               </div>
             </div>`).join('')}
+        </div>`);
+    }
+    function openInventoryPdfModal() {
+      const items = getInventoryFilteredItems();
+      const totalQty = items.reduce((s, p) => s + (p.type === 'product' ? p.stockQty : 0), 0);
+      const totalCost = items.reduce((s, p) => s + p.costPrice * (p.type === 'product' ? p.stockQty : 1), 0);
+      const totalSale = items.reduce((s, p) => s + p.salePrice * (p.type === 'product' ? p.stockQty : 1), 0);
+      const totalProfit = totalSale - totalCost;
+      openModal('تصدير تقرير المخزون (PDF)', `
+        <div class="space-y-3 text-xs">
+          <div class="rounded-xl p-3 text-white flex items-center justify-between" style="background:var(--rm-hero-cap)">
+            <div><div class="font-extrabold text-sm">تقرير المخزون والأسعار</div><div class="text-slate-300 mt-0.5">${esc(state.settings.storeName)} • ${items.length} صنف</div></div>
+            <button onclick="window.print()" class="px-3 py-1.5 rounded-lg font-extrabold text-slate-900 bg-white">طباعة / حفظ PDF</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="rm-well rounded-xl p-2 text-center"><div style="color:var(--rm-muted)">إجمالي التكلفة</div><div class="font-black mt-0.5 tabular-nums">${fmtMoney(totalCost)}</div></div>
+            <div class="rm-well rounded-xl p-2 text-center"><div style="color:var(--rm-muted)">قيمة البيع</div><div class="font-black mt-0.5 tabular-nums">${fmtMoney(totalSale)}</div></div>
+            <div class="rm-well rounded-xl p-2 text-center"><div style="color:var(--rm-muted)">صافي الربح</div><div class="font-black mt-0.5 tabular-nums" style="color:var(--rm-primary)">${fmtMoney(totalProfit)}</div></div>
+          </div>
+          <div class="overflow-x-auto border rounded-xl" style="border-color:var(--rm-border)">
+            <table class="w-full text-right border-collapse">
+              <thead>
+                <tr class="rm-well text-[11px]" style="color:var(--rm-muted)">
+                  <th class="p-2">الصنف</th>
+                  <th class="p-2 text-center">الكمية</th>
+                  <th class="p-2">التكلفة</th>
+                  <th class="p-2">البيع</th>
+                  <th class="p-2">صافي الربح</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${items.map(p => {
+                  const isProd = p.type === 'product';
+                  const rowProfit = (p.salePrice - p.costPrice) * (isProd ? p.stockQty : 1);
+                  return `<tr class="border-t" style="border-color:var(--rm-border)">
+                    <td class="p-2 font-bold">${esc(p.name)}</td>
+                    <td class="p-2 text-center tabular-nums">${isProd ? p.stockQty : 'خدمة'}</td>
+                    <td class="p-2 tabular-nums">${fmtMoney(p.costPrice)}</td>
+                    <td class="p-2 tabular-nums">${fmtMoney(p.salePrice)}</td>
+                    <td class="p-2 font-extrabold tabular-nums" style="color:${rowProfit >= 0 ? 'var(--rm-success)' : 'var(--rm-danger)'}">${fmtMoney(rowProfit)}</td>
+                  </tr>`;
+                }).join('')}
+                <tr class="border-t-2 font-black" style="border-color:var(--rm-primary);background:var(--rm-primary-soft)">
+                  <td class="p-2">المجموع (التوتال)</td>
+                  <td class="p-2 text-center tabular-nums">${totalQty}</td>
+                  <td class="p-2 tabular-nums">${fmtMoney(totalCost)}</td>
+                  <td class="p-2 tabular-nums">${fmtMoney(totalSale)}</td>
+                  <td class="p-2 tabular-nums" style="color:var(--rm-primary)">${fmtMoney(totalProfit)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>`);
     }
     function openProductPerfPdfModal() {

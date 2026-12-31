@@ -15,6 +15,7 @@ import {
   ArrowDownToLine,
   Box,
   Calculator,
+  FileText,
   History,
   PackagePlus,
   Plus,
@@ -39,6 +40,7 @@ import {
   restockProduct,
   type InventoryFilter,
 } from '@/db/repositories/productsRepo';
+import { exportInventoryReportAsPdf } from '@/services/invoiceExport';
 import type { CatalogItemType, InventorySummary, Product, StockMovement } from '@/types/models';
 import { formatDateTime, formatMoney, formatNumber, parseAmount } from '@/utils/format';
 
@@ -330,20 +332,43 @@ export default function InventoryScreen() {
             </Text>
           </Pressable>
 
-          <View
-            style={[
-              styles.searchBox,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
-          >
-            <Search size={17} color={colors.textMuted} />
-            <TextInput
-              value={search}
-              onChangeText={setSearch}
-              placeholder="ابحث باسم المنتج أو الكود..."
-              placeholderTextColor={colors.textMuted}
-              style={[styles.searchInput, { color: colors.text }]}
-            />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View
+              style={[
+                styles.searchBox,
+                { flex: 1, backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <Search size={17} color={colors.textMuted} />
+              <TextInput
+                value={search}
+                onChangeText={setSearch}
+                placeholder="ابحث باسم الصنف أو الكود..."
+                placeholderTextColor={colors.textMuted}
+                style={[styles.searchInput, { color: colors.text }]}
+              />
+            </View>
+            <Pressable
+              onPress={async () => {
+                if (!settings || items.length === 0) {
+                  Alert.alert('تنبيه', 'لا توجد أصناف لتصديرها.');
+                  return;
+                }
+                const filterLabel = FILTERS.find((f) => f.key === filter)?.label ?? 'الكل';
+                await exportInventoryReportAsPdf({ items, filterLabel, settings });
+              }}
+              style={[
+                styles.searchBox,
+                {
+                  backgroundColor: colors.dangerBg,
+                  borderColor: colors.danger,
+                  paddingHorizontal: 12,
+                },
+              ]}
+            >
+              <FileText size={16} color={colors.danger} />
+              <Text style={{ fontSize: 12, fontWeight: '900', color: colors.danger }}>PDF</Text>
+            </Pressable>
           </View>
 
           <ScrollView
