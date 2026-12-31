@@ -47,6 +47,7 @@ const FILTERS: { key: InventoryFilter; label: string }[] = [
   { key: 'product', label: 'منتجات بمخزون' },
   { key: 'service', label: 'خدمات' },
   { key: 'low_stock', label: 'أوشك على النفاد' },
+  { key: 'other', label: 'أخرى' },
 ];
 
 const MOVEMENT_LABELS: Record<StockMovement['movementType'], string> = {
@@ -76,7 +77,8 @@ export default function InventoryScreen() {
   const [restockTarget, setRestockTarget] = useState<Product | null>(null);
 
   // Add form state
-  const [itemType, setItemType] = useState<CatalogItemType>('product');
+  const [itemMode, setItemMode] = useState<'product' | 'service' | 'other'>('product');
+  const [customTypeLabel, setCustomTypeLabel] = useState('');
   const [name, setName] = useState('');
   const [sku, setSku] = useState('');
   const [costPrice, setCostPrice] = useState('');
@@ -127,7 +129,8 @@ export default function InventoryScreen() {
         return;
       }
     }
-    setItemType('product');
+    setItemMode('product');
+    setCustomTypeLabel('');
     setName('');
     setSku('');
     setCostPrice('');
@@ -142,6 +145,10 @@ export default function InventoryScreen() {
       Alert.alert('تنبيه', 'اكتب اسم المنتج أو الخدمة.');
       return;
     }
+    if (itemMode === 'other' && !customTypeLabel.trim()) {
+      Alert.alert('تنبيه', 'اكتب اسم التصنيف المخصص (مثال: باقة، تغليف، صيانة).');
+      return;
+    }
     const cost = parseAmount(costPrice);
     const sale = parseAmount(salePrice);
     if (sale <= 0) {
@@ -149,17 +156,19 @@ export default function InventoryScreen() {
       return;
     }
 
+    const resolvedType = itemMode === 'product' ? 'product' : 'service';
     setSavingAdd(true);
     try {
       await createProduct({
         name,
-        type: itemType,
+        type: resolvedType,
+        customTypeLabel: itemMode === 'other' ? customTypeLabel.trim() : null,
         sku,
         costPrice: cost,
         salePrice: sale,
-        stockQty: itemType === 'product' ? Math.max(0, Math.floor(parseAmount(stockQty))) : 0,
+        stockQty: resolvedType === 'product' ? Math.max(0, Math.floor(parseAmount(stockQty))) : 0,
         lowStockThreshold:
-          itemType === 'product' ? Math.max(0, Math.floor(parseAmount(lowThreshold))) : 0,
+          resolvedType === 'product' ? Math.max(0, Math.floor(parseAmount(lowThreshold))) : 0,
       });
       setAddModalOpen(false);
       triggerRefresh();
@@ -402,7 +411,7 @@ export default function InventoryScreen() {
                         <View style={styles.titleLine}>
                           <Text style={[styles.itemName, { color: colors.text }]}>{item.name}</Text>
                           <StatusBadge
-                            label={isProduct ? 'منتج' : 'خدمة'}
+                            label={item.customTypeLabel || (isProduct ? 'منتج' : 'خدمة')}
                             tone={isProduct ? 'info' : 'purple'}
                           />
                           {isLow ? <StatusBadge label="أوشك على النفاد" tone="warning" /> : null}
@@ -495,53 +504,88 @@ export default function InventoryScreen() {
       >
         <View style={styles.segmentRow}>
           <Pressable
-            onPress={() => setItemType('product')}
+            onPress={() => setItemMode('product')}
             style={[
               styles.segmentBtn,
-              { backgroundColor: itemType === 'product' ? colors.primary : colors.surfaceAlt },
+              { backgroundColor: itemMode === 'product' ? colors.primary : colors.surfaceAlt },
             ]}
           >
             <PackagePlus
-              size={16}
-              color={itemType === 'product' ? colors.textInverse : colors.textSecondary}
+              size={15}
+              color={itemMode === 'product' ? colors.textInverse : colors.textSecondary}
             />
             <Text
               style={[
                 styles.segmentText,
-                { color: itemType === 'product' ? colors.textInverse : colors.textSecondary },
+                { color: itemMode === 'product' ? colors.textInverse : colors.textSecondary },
               ]}
             >
-              منتج بمخزون
+              منتج
             </Text>
           </Pressable>
           <Pressable
-            onPress={() => setItemType('service')}
+            onPress={() => setItemMode('service')}
             style={[
               styles.segmentBtn,
-              { backgroundColor: itemType === 'service' ? colors.primary : colors.surfaceAlt },
+              { backgroundColor: itemMode === 'service' ? colors.primary : colors.surfaceAlt },
             ]}
           >
             <Sparkles
-              size={16}
-              color={itemType === 'service' ? colors.textInverse : colors.textSecondary}
+              size={15}
+              color={itemMode === 'service' ? colors.textInverse : colors.textSecondary}
             />
             <Text
               style={[
                 styles.segmentText,
-                { color: itemType === 'service' ? colors.textInverse : colors.textSecondary },
+                { color: itemMode === 'service' ? colors.textInverse : colors.textSecondary },
               ]}
             >
-              خدمة بدون مخزون
+              خدمة
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setItemMode('other')}
+            style={[
+              styles.segmentBtn,
+              { backgroundColor: itemMode === 'other' ? colors.primary : colors.surfaceAlt },
+            ]}
+          >
+            <Text
+              style={[
+                styles.segmentText,
+                { color: itemMode === 'other' ? colors.textInverse : colors.textSecondary },
+              ]}
+            >
+              أخرى (تخصيص)
             </Text>
           </Pressable>
         </View>
+
+        {itemMode === 'other' ? (
+          <View style={styles.field}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>التصنيف المخصص *</Text>
+            <TextInput
+              value={customTypeLabel}
+              onChangeText={setCustomTypeLabel}
+              placeholder="مثال: باقة هدايا، صيانة، تغليف..."
+              placeholderTextColor={colors.textMuted}
+              style={inputStyle}
+            />
+          </View>
+        ) : null}
 
         <View style={styles.field}>
           <Text style={[styles.label, { color: colors.textSecondary }]}>الاسم *</Text>
           <TextInput
             value={name}
             onChangeText={setName}
-            placeholder={itemType === 'product' ? 'مثال: عطر عود 100مل' : 'مثال: تصميم شعار أو تغليف'}
+            placeholder={
+              itemMode === 'product'
+                ? 'مثال: عطر عود 100مل'
+                : itemMode === 'other'
+                  ? 'مثال: باقة تغليف فاخرة'
+                  : 'مثال: تصميم شعار أو تغليف'
+            }
             placeholderTextColor={colors.textMuted}
             style={inputStyle}
           />
@@ -572,7 +616,7 @@ export default function InventoryScreen() {
           </View>
         </View>
 
-        {itemType === 'product' ? (
+        {itemMode === 'product' ? (
           <View style={styles.twoCol}>
             <View style={[styles.field, { flex: 1 }]}>
               <Text style={[styles.label, { color: colors.textSecondary }]}>الكمية الحالية</Text>

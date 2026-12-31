@@ -1033,13 +1033,14 @@
     // TAB 4: INVENTORY
     function renderInventory() {
       const sum = getInventorySummary();
-      const filters = [{ k: 'all', l: 'الكل' }, { k: 'product', l: 'منتجات' }, { k: 'service', l: 'خدمات' }, { k: 'low_stock', l: 'أوشك على النفاد' }];
+      const filters = [{ k: 'all', l: 'الكل' }, { k: 'product', l: 'منتجات' }, { k: 'service', l: 'خدمات' }, { k: 'low_stock', l: 'أوشك على النفاد' }, { k: 'other', l: 'أخرى' }];
       const q = ui.invSearch.trim().toLowerCase();
       const items = state.products.filter(p => {
         if (ui.invFilter === 'product' && p.type !== 'product') return false;
-        if (ui.invFilter === 'service' && p.type !== 'service') return false;
+        if (ui.invFilter === 'service' && (p.type !== 'service' || p.customTypeLabel)) return false;
         if (ui.invFilter === 'low_stock' && !(p.type === 'product' && p.stockQty <= p.lowStockThreshold)) return false;
-        return q ? p.name.toLowerCase().includes(q) : true;
+        if (ui.invFilter === 'other' && !p.customTypeLabel) return false;
+        return q ? (p.name.toLowerCase().includes(q) || (p.customTypeLabel || '').toLowerCase().includes(q)) : true;
       });
       return `
         <div class="p-4 space-y-3.5">
@@ -1062,7 +1063,7 @@
               const isLow = isProd && p.stockQty <= p.lowStockThreshold;
               return `<div class="rm-card rounded-2xl p-3.5 space-y-2.5">
                 <div class="flex items-start justify-between gap-2">
-                  <div class="flex items-center flex-wrap gap-1.5"><span class="text-sm font-extrabold">${esc(p.name)}</span>${badgeHtml(isProd ? 'منتج' : 'خدمة', isProd ? 'info' : 'purple')}${isLow ? badgeHtml('أوشك على النفاد', 'warning') : ''}</div>
+                  <div class="flex items-center flex-wrap gap-1.5"><span class="text-sm font-extrabold">${esc(p.name)}</span>${badgeHtml(p.customTypeLabel || (isProd ? 'منتج' : 'خدمة'), isProd ? 'info' : 'purple')}${isLow ? badgeHtml('أوشك على النفاد', 'warning') : ''}</div>
                   <button onclick="state.products=state.products.filter(x=>x.id!==${p.id});render()" style="color:var(--rm-muted)">${ICONS.trash}</button>
                 </div>
                 <div class="rm-well grid grid-cols-4 gap-1 rounded-xl p-2 text-center text-xs">
@@ -1395,10 +1396,15 @@
     function openQuickAddProductModal(autoAddToCart = true) {
       openModal('إضافة منتج أو خدمة سريعة', `
         <div class="space-y-3">
-          <select id="qaType" onchange="document.getElementById('qaStockWrap').style.display=this.value==='product'?'block':'none'" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none">
+          <select id="qaType" onchange="document.getElementById('qaStockWrap').style.display=this.value==='product'?'block':'none';document.getElementById('qaCustomWrap').style.display=this.value==='other'?'block':'none'" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none">
             <option value="product">منتج بمخزون</option>
             <option value="service">خدمة بدون مخزون</option>
+            <option value="other">أخرى (تخصيص)</option>
           </select>
+          <div id="qaCustomWrap" style="display:none">
+            <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">التصنيف المخصص *</label>
+            <input id="qaCustomLabel" type="text" placeholder="مثال: باقة هدايا، صيانة، تغليف..." class="rm-input w-full rounded-xl px-3 py-2.5 outline-none" />
+          </div>
           <input id="qaName" type="text" placeholder="اسم المنتج أو الخدمة *" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none" />
           <div class="grid grid-cols-2 gap-2">
             <input id="qaCost" type="text" inputmode="decimal" placeholder="التكلفة" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none" />
@@ -1412,12 +1418,15 @@
         </div>`);
     }
     function saveQuickProduct(autoAdd) {
-      const type = document.getElementById('qaType').value;
+      const mode = document.getElementById('qaType').value;
+      const customTypeLabel = mode === 'other' ? (document.getElementById('qaCustomLabel')?.value.trim() || '') : null;
+      if (mode === 'other' && !customTypeLabel) return showToast('اكتب اسم التصنيف المخصص');
+      const type = mode === 'product' ? 'product' : 'service';
       const name = document.getElementById('qaName').value.trim();
       const costPrice = Math.max(0, parseNum(document.getElementById('qaCost').value));
       const salePrice = Math.max(0, parseNum(document.getElementById('qaSale').value));
       if (!name || salePrice <= 0) return showToast('اكتب الاسم وسعر البيع');
-      const prod = { id: state.nextIds.product++, name, type, sku: null, costPrice, salePrice, stockQty: type === 'product' ? Math.max(0, Math.floor(parseNum(document.getElementById('qaStock').value))) : 0, lowStockThreshold: 3 };
+      const prod = { id: state.nextIds.product++, name, type, customTypeLabel, sku: null, costPrice, salePrice, stockQty: type === 'product' ? Math.max(0, Math.floor(parseNum(document.getElementById('qaStock').value))) : 0, lowStockThreshold: 3 };
       state.products.unshift(prod);
       if (autoAdd) ui.draft.cart.push({ productId: prod.id, qty: 1 });
       closeModal(); showToast(autoAdd ? 'تم الحفظ والإضافة للطلب' : 'تمت إضافة الصنف'); render();

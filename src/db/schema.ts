@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS products (
   sale_price REAL NOT NULL DEFAULT 0,
   stock_qty INTEGER NOT NULL DEFAULT 0,
   low_stock_threshold INTEGER NOT NULL DEFAULT 3,
+  custom_type_label TEXT,
   is_active INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL

@@ -16,6 +16,7 @@ interface ProductRow {
   sale_price: number;
   stock_qty: number;
   low_stock_threshold: number;
+  custom_type_label?: string | null;
   is_active: number;
   created_at: string;
   updated_at: string;
@@ -43,6 +44,7 @@ function mapProduct(row: ProductRow): Product {
     salePrice: row.sale_price,
     stockQty: row.stock_qty,
     lowStockThreshold: row.low_stock_threshold,
+    customTypeLabel: row.custom_type_label ?? null,
     isActive: Boolean(row.is_active),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -63,7 +65,7 @@ function mapMovement(row: StockMovementRow): StockMovement {
   };
 }
 
-export type InventoryFilter = 'all' | 'product' | 'service' | 'low_stock';
+export type InventoryFilter = 'all' | 'product' | 'service' | 'low_stock' | 'other';
 
 export async function listProducts(params?: {
   filter?: InventoryFilter;
@@ -76,15 +78,17 @@ export async function listProducts(params?: {
   if (params?.filter === 'product') {
     clauses.push("type = 'product'");
   } else if (params?.filter === 'service') {
-    clauses.push("type = 'service'");
+    clauses.push("type = 'service' AND COALESCE(custom_type_label, '') = ''");
   } else if (params?.filter === 'low_stock') {
     clauses.push("type = 'product' AND stock_qty <= low_stock_threshold");
+  } else if (params?.filter === 'other') {
+    clauses.push("COALESCE(custom_type_label, '') <> ''");
   }
 
   if (params?.search?.trim()) {
     const q = `%${params.search.trim()}%`;
-    clauses.push('(name LIKE ? OR COALESCE(sku, \'\') LIKE ?)');
-    args.push(q, q);
+    clauses.push('(name LIKE ? OR COALESCE(sku, \'\') LIKE ? OR COALESCE(custom_type_label, \'\') LIKE ?)');
+    args.push(q, q, q);
   }
 
   const rows = await db.getAllAsync<ProductRow>(
@@ -105,6 +109,7 @@ export async function getActiveCatalogCount(): Promise<number> {
 export interface CreateProductInput {
   name: string;
   type: CatalogItemType;
+  customTypeLabel?: string | null;
   sku?: string;
   costPrice: number;
   salePrice: number;
@@ -120,18 +125,20 @@ export async function createProduct(input: CreateProductInput): Promise<Product>
   const threshold = isProduct ? Math.max(0, Math.floor(input.lowStockThreshold ?? 3)) : 0;
   const cost = Math.max(0, input.costPrice);
   const sale = Math.max(0, input.salePrice);
+  const customTypeLabel = input.customTypeLabel?.trim() || null;
 
   let createdId = 0;
 
   await db.withTransactionAsync(async () => {
     const res = await db.runAsync(
       `INSERT INTO products (
-        name, type, sku, cost_price, sale_price, stock_qty,
+        name, type, custom_type_label, sku, cost_price, sale_price, stock_qty,
         low_stock_threshold, is_active, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
       [
         input.name.trim(),
         input.type,
+        customTypeLabel,
         input.sku?.trim() || null,
         cost,
         sale,

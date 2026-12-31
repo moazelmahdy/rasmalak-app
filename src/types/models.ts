@@ -43,6 +43,7 @@ export interface Product {
   salePrice: number;
   stockQty: number; // Always 0/ignored for service
   lowStockThreshold: number;
+  customTypeLabel?: string | null;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;

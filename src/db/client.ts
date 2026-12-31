@@ -43,6 +43,14 @@ async function ensureOrdersColumns(db: SQLite.SQLiteDatabase): Promise<void> {
   }
 }
 
+async function ensureProductsColumns(db: SQLite.SQLiteDatabase): Promise<void> {
+  const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(products)');
+  const names = new Set(columns.map((c) => c.name));
+  if (!names.has('custom_type_label')) {
+    await db.execAsync('ALTER TABLE products ADD COLUMN custom_type_label TEXT;');
+  }
+}
+
 async function initializeDatabase(): Promise<SQLite.SQLiteDatabase> {
   const db = await SQLite.openDatabaseAsync(DB_NAME);
   await db.execAsync('PRAGMA journal_mode = WAL;');
@@ -50,6 +58,7 @@ async function initializeDatabase(): Promise<SQLite.SQLiteDatabase> {
   await ensureStoreSettingsColumns(db);
   await ensureExpensesColumns(db);
   await ensureOrdersColumns(db);
+  await ensureProductsColumns(db);
 
   // Ensure singleton store_settings row exists (starts 3-day free Pro trial on first launch).
   const existing = await db.getFirstAsync<{ id: number }>(
