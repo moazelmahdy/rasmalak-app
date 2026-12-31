@@ -163,8 +163,8 @@ export default function CustomersScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.headerBg }]} edges={['top']}>
       <View style={[styles.bodyWrap, { backgroundColor: colors.bg }]}>
         <ScreenHeader
-          title="العملاء والاحتفاظ"
-          subtitle={`${retention?.totalCustomers ?? 0} عميل مسجّل`}
+          title="العملاء"
+          subtitle={`عدد العملاء: ${retention?.totalCustomers ?? 0}`}
         />
 
         <ScrollView

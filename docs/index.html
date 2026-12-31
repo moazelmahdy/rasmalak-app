@@ -557,7 +557,7 @@
         orders: ['الطلبات وعروض الأسعار', `${state.orders.length} سجل إجمالاً`],
         create: ['طلب أو عرض سعر جديد', 'خصم تلقائي للمنتجات فقط'],
         inventory: ['المخزون والخدمات', `${state.products.filter(p => p.type === 'product').length} منتج • ${state.products.filter(p => p.type === 'service').length} خدمة`],
-        customers: ['العملاء والاحتفاظ', `${state.customers.length} عميل مسجّل`],
+        customers: ['العملاء', `عدد العملاء: ${state.customers.length}`],
       };
       const [title, sub] = titles[ui.tab] || titles.profits;
       const tier = state.settings.planTier;
