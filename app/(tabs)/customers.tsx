@@ -171,46 +171,6 @@ export default function CustomersScreen() {
           contentContainerStyle={styles.scroll}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         >
-          {/* مؤشرات الاحتفاظ */}
-          <View style={styles.kpiRow}>
-            <View
-              style={[
-                styles.kpiCard,
-                CARD_ELEVATION,
-                { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.shadowColor },
-              ]}
-            >
-              <Text style={[styles.kpiLabel, { color: colors.textMuted }]}>تكرار الشراء</Text>
-              <Text style={[styles.kpiVal, { color: colors.text }]}>
-                {formatPercent(retention?.repeatRatePercent ?? 0)}
-              </Text>
-            </View>
-            <View
-              style={[
-                styles.kpiCard,
-                CARD_ELEVATION,
-                { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.shadowColor },
-              ]}
-            >
-              <Text style={[styles.kpiLabel, { color: colors.textMuted }]}>متوسط الطلب</Text>
-              <Text style={[styles.kpiVal, { color: colors.text }]}>
-                {formatMoney(retention?.avgOrderValue ?? 0, currency)}
-              </Text>
-            </View>
-            <View
-              style={[
-                styles.kpiCard,
-                CARD_ELEVATION,
-                { backgroundColor: colors.surface, borderColor: colors.border, shadowColor: colors.shadowColor },
-              ]}
-            >
-              <Text style={[styles.kpiLabel, { color: colors.textMuted }]}>غايبين +45 يوم</Text>
-              <Text style={[styles.kpiVal, { color: colors.warning }]}>
-                {retention?.dormantCount ?? 0}
-              </Text>
-            </View>
-          </View>
-
           <View
             style={[
               styles.searchBox,

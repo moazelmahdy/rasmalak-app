@@ -1396,20 +1396,8 @@
     }
     function renderCustomersListOnly() { const b = document.getElementById('customersListContainer'); if (b) b.innerHTML = getCustomersCardsHtml(); }
     function renderCustomers() {
-      const all = getCustomersWithMetrics();
-      const buyers = all.filter(c => c.orderCount > 0);
-      const repeatPct = buyers.length ? (buyers.filter(c => c.orderCount >= 2).length / buyers.length) * 100 : 0;
-      const totOrders = buyers.reduce((s, c) => s + c.orderCount, 0);
-      const avgOrder = totOrders ? buyers.reduce((s, c) => s + c.totalSpent, 0) / totOrders : 0;
-      const dormant = buyers.filter(c => c.daysSinceLastOrder !== null && c.daysSinceLastOrder >= 45).length;
-
       return `
         <div class="p-4 space-y-3.5">
-          <div class="grid grid-cols-3 gap-2">
-            <div class="rm-card rounded-2xl p-3 text-center"><div class="text-xs" style="color:var(--rm-muted)">تكرار الشراء</div><div class="text-sm font-black mt-1">${fmtPct(repeatPct)}</div></div>
-            <div class="rm-card rounded-2xl p-3 text-center"><div class="text-xs" style="color:var(--rm-muted)">متوسط الطلب</div><div class="text-sm font-black mt-1 tabular-nums">${fmtMoney(avgOrder)}</div></div>
-            <div class="rm-card rounded-2xl p-3 text-center"><div class="text-xs" style="color:var(--rm-muted)">غايبين +45ي</div><div class="text-sm font-black mt-1" style="color:var(--rm-warning)">${dormant}</div></div>
-          </div>
 
           <button onclick="openCampaignModal()" class="w-full rounded-2xl p-3.5 text-white flex items-center gap-3 text-right shadow-md" style="background:var(--rm-hero-profit)">
             <span class="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style="background:rgba(255,255,255,0.18)">${ICONS.send}</span>
