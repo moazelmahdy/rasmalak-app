@@ -603,7 +603,7 @@ export default function ProfitsScreen() {
                 >
                   <TrendingUp size={17} color={colors.textSecondary} />
                   <Text style={[styles.cardTitle, { color: colors.text, flexShrink: 1 }]}>
-                    عرض للمدة المحددة ({year})
+                    تفاصيل أرباح الشهور ({year})
                   </Text>
                   {showYearlyList ? (
                     <ChevronUp size={17} color={colors.textSecondary} />
