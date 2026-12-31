@@ -49,6 +49,9 @@ async function ensureOrdersColumns(db: SQLite.SQLiteDatabase): Promise<void> {
   if (!names.has('payment_due_date')) {
     await db.execAsync('ALTER TABLE orders ADD COLUMN payment_due_date TEXT;');
   }
+  if (!names.has('refund_policy_text')) {
+    await db.execAsync('ALTER TABLE orders ADD COLUMN refund_policy_text TEXT;');
+  }
   if (!names.has('points_earned')) {
     await db.execAsync('ALTER TABLE orders ADD COLUMN points_earned INTEGER NOT NULL DEFAULT 0;');
   }

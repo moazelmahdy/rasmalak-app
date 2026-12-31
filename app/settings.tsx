@@ -376,34 +376,6 @@ export default function SettingsScreen() {
           </View>
 
           <View style={styles.field}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>العملة (الأساسي: الجنيه المصري)</Text>
-            <View style={styles.currencyWrap}>
-              {CURRENCY_LIST.map((c) => {
-                const active = currency === c.code;
-                return (
-                  <Pressable
-                    key={c.code}
-                    onPress={() => setCurrency(c.code)}
-                    style={[
-                      styles.currencyChip,
-                      { backgroundColor: active ? colors.primary : colors.surfaceAlt },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.currencyText,
-                        { color: active ? colors.textInverse : colors.textSecondary },
-                      ]}
-                    >
-                      {c.symbol} — {c.nameAr}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-
-          <View style={styles.field}>
             <Text style={[styles.label, { color: colors.textSecondary }]}>
               الكاش الافتتاحي (لحساب توتال رأس المال)
             </Text>

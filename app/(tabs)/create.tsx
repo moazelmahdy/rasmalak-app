@@ -90,6 +90,11 @@ export default function CreateOrderScreen() {
   const [quoteValidityEnabled, setQuoteValidityEnabled] = useState(false);
   const [quoteValidDaysInput, setQuoteValidDaysInput] = useState('7');
   const [paymentDueDate, setPaymentDueDate] = useState('');
+  const [refundPolicyType, setRefundPolicyType] = useState<
+    'store' | 'refundable' | 'until_date' | 'exchange_only' | 'non_refundable' | 'deposit_non_refundable' | 'custom'
+  >('store');
+  const [refundUntilDate, setRefundUntilDate] = useState('');
+  const [refundCustomText, setRefundCustomText] = useState('');
   const [activeVouchers, setActiveVouchers] = useState<CustomerVoucher[]>([]);
   const [selectedVoucher, setSelectedVoucher] = useState<CustomerVoucher | null>(null);
 
@@ -278,6 +283,23 @@ export default function CreateOrderScreen() {
       }
     }
 
+    const resolvedRefundPolicy =
+      refundPolicyType === 'refundable'
+        ? 'مسترد بالكامل حسب حالة المنتج.'
+        : refundPolicyType === 'until_date'
+          ? refundUntilDate.trim()
+            ? `مسترد حتى تاريخ ${refundUntilDate.trim()}.`
+            : 'مسترد خلال مدة محددة.'
+          : refundPolicyType === 'exchange_only'
+            ? 'استبدال فقط بدون استرداد نقدي.'
+            : refundPolicyType === 'non_refundable'
+              ? 'هذا الطلب غير قابل للاسترداد أو الاستبدال.'
+              : refundPolicyType === 'deposit_non_refundable'
+                ? 'العربون غير مسترد في حالة الإلغاء.'
+                : refundPolicyType === 'custom'
+                  ? refundCustomText.trim() || null
+                  : null;
+
     setSaving(true);
     try {
       const created = await createOrder({
@@ -299,6 +321,7 @@ export default function CreateOrderScreen() {
           !isQuote && paymentType !== 'full' && paymentDueDate.trim()
             ? paymentDueDate.trim()
             : null,
+        refundPolicyText: resolvedRefundPolicy,
         voucherId: selectedVoucher?.id ?? null,
         voucherDiscount: totals.voucherDiscount,
         loyaltySettings: settings
@@ -320,6 +343,9 @@ export default function CreateOrderScreen() {
       setCustomerName('');
       setCustomerPhone('');
       setPaymentDueDate('');
+      setRefundPolicyType('store');
+      setRefundUntilDate('');
+      setRefundCustomText('');
       setDepositInput('');
       setDiscountInput('0');
       setShippingInput('0');
@@ -806,6 +832,110 @@ export default function CreateOrderScreen() {
                 </ScrollView>
               </View>
             ) : null}
+
+            <View style={{ gap: 6, paddingTop: 4 }}>
+              <Text style={[styles.label, { color: colors.textSecondary }]}>
+                سياسة الاسترداد للطلب (تظهر على الفاتورة)
+              </Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                {[
+                  { key: 'store', label: 'حسب سياسة المتجر' },
+                  { key: 'refundable', label: 'مسترد بالكامل' },
+                  { key: 'until_date', label: 'مسترد حتى تاريخ' },
+                  { key: 'exchange_only', label: 'استبدال فقط' },
+                  { key: 'non_refundable', label: 'غير مسترد' },
+                  { key: 'deposit_non_refundable', label: 'العربون غير مسترد' },
+                  { key: 'custom', label: 'أخرى (تخصيص)' },
+                ].map((opt) => {
+                  const active = refundPolicyType === opt.key;
+                  return (
+                    <Pressable
+                      key={opt.key}
+                      onPress={() =>
+                        setRefundPolicyType(opt.key as typeof refundPolicyType)
+                      }
+                      style={{
+                        paddingHorizontal: 10,
+                        paddingVertical: 6,
+                        borderRadius: RADIUS.full,
+                        backgroundColor: active ? colors.primary : colors.surfaceAlt,
+                        borderWidth: 1,
+                        borderColor: active ? colors.primary : colors.border,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 11,
+                          fontWeight: '700',
+                          color: active ? colors.textInverse : colors.textSecondary,
+                        }}
+                      >
+                        {opt.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+
+              {refundPolicyType === 'until_date' ? (
+                <View style={{ gap: 6, marginTop: 4 }}>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                    {[
+                      { label: '3 أيام', days: 3 },
+                      { label: '7 أيام', days: 7 },
+                      { label: '14 يوم', days: 14 },
+                      { label: '30 يوم', days: 30 },
+                    ].map((dOpt) => {
+                      const target = new Date(Date.now() + dOpt.days * 86400000)
+                        .toISOString()
+                        .slice(0, 10);
+                      const active = refundUntilDate === target;
+                      return (
+                        <Pressable
+                          key={dOpt.label}
+                          onPress={() => setRefundUntilDate(active ? '' : target)}
+                          style={{
+                            paddingHorizontal: 10,
+                            paddingVertical: 5,
+                            borderRadius: RADIUS.full,
+                            backgroundColor: active ? colors.primary : colors.surface,
+                            borderWidth: 1,
+                            borderColor: active ? colors.primary : colors.border,
+                          }}
+                        >
+                          <Text
+                            style={{
+                              fontSize: 11,
+                              fontWeight: '700',
+                              color: active ? colors.textInverse : colors.textSecondary,
+                            }}
+                          >
+                            {dOpt.label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </ScrollView>
+                  <TextInput
+                    value={refundUntilDate}
+                    onChangeText={setRefundUntilDate}
+                    placeholder="📅 أو حدد تاريخ (YYYY-MM-DD)"
+                    placeholderTextColor={colors.textMuted}
+                    style={[inputStyle, { paddingVertical: 8, textAlign: 'center' }]}
+                  />
+                </View>
+              ) : null}
+
+              {refundPolicyType === 'custom' ? (
+                <TextInput
+                  value={refundCustomText}
+                  onChangeText={setRefundCustomText}
+                  placeholder="اكتب سياسة الاسترداد الخاصة بالطلب..."
+                  placeholderTextColor={colors.textMuted}
+                  style={[inputStyle, { marginTop: 4 }]}
+                />
+              ) : null}
+            </View>
 
             {isQuote ? (
               <View

@@ -100,6 +100,7 @@ CREATE TABLE IF NOT EXISTS orders (
   notes TEXT,
   quote_valid_days INTEGER,
   payment_due_date TEXT,
+  refund_policy_text TEXT,
   points_earned INTEGER NOT NULL DEFAULT 0,
   voucher_id INTEGER,
   voucher_discount REAL NOT NULL DEFAULT 0,

@@ -129,6 +129,7 @@ export interface Order {
   notes: string | null;
   quoteValidDays?: number | null;
   paymentDueDate?: string | null;
+  refundPolicyText?: string | null;
   pointsEarned?: number;
   voucherId?: number | null;
   voucherDiscount?: number;

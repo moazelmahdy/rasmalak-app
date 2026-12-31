@@ -29,6 +29,7 @@ interface OrderRow {
   notes: string | null;
   quote_valid_days?: number | null;
   payment_due_date?: string | null;
+  refund_policy_text?: string | null;
   points_earned?: number | null;
   voucher_id?: number | null;
   voucher_discount?: number | null;
@@ -69,6 +70,7 @@ function mapOrder(row: OrderRow, items?: OrderItem[]): Order {
     notes: row.notes,
     quoteValidDays: row.quote_valid_days ?? null,
     paymentDueDate: row.payment_due_date ?? null,
+    refundPolicyText: row.refund_policy_text ?? null,
     pointsEarned: row.points_earned ?? 0,
     voucherId: row.voucher_id ?? null,
     voucherDiscount: row.voucher_discount ?? 0,
@@ -211,6 +213,7 @@ export interface CreateOrderInput {
   notes?: string;
   quoteValidDays?: number | null;
   paymentDueDate?: string | null;
+  refundPolicyText?: string | null;
   voucherId?: number | null;
   voucherDiscount?: number;
   loyaltySettings?: { enabled: boolean; earnAmount: number };
@@ -307,9 +310,9 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
         order_number, customer_id, customer_name, customer_phone,
         status, payment_type, payment_method,
         subtotal, discount, shipping_fee, total_amount, paid_amount, remaining_amount, total_cost,
-        notes, quote_valid_days, payment_due_date, points_earned, voucher_id, voucher_discount,
+        notes, quote_valid_days, payment_due_date, refund_policy_text, points_earned, voucher_id, voucher_discount,
         is_deleted, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
       [
         orderNumber,
         customerId,
@@ -328,6 +331,7 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
         input.notes?.trim() || null,
         quoteValidDays,
         paymentDueDate,
+        input.refundPolicyText?.trim() || null,
         pointsEarned,
         input.voucherId ?? null,
         voucherDiscount,

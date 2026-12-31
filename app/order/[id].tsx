@@ -390,9 +390,9 @@ export default function OrderDetailScreen() {
             );
           })()}
 
-          {settings.returnPolicy ? (
+          {order.refundPolicyText || settings.returnPolicy ? (
             <View style={styles.policyBox}>
-              <Text style={styles.policyText}>{settings.returnPolicy}</Text>
+              <Text style={styles.policyText}>{order.refundPolicyText || settings.returnPolicy}</Text>
             </View>
           ) : null}
 

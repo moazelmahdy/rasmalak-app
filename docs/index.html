@@ -352,7 +352,7 @@
       draftShowAllProducts: false,
       loyaltyEditing: false,
       expForm: { cat: 'ads', customName: '' },
-      draft: { isQuote: false, customerId: null, customerName: '', customerPhone: '', cart: [], paymentType: 'full', paymentMethod: 'cash', deposit: '', shipping: '0', discount: '0', quoteValidity: false, quoteValidDays: '7', paymentDueDate: '' },
+      draft: { isQuote: false, customerId: null, customerName: '', customerPhone: '', cart: [], paymentType: 'full', paymentMethod: 'cash', deposit: '', shipping: '0', discount: '0', quoteValidity: false, quoteValidDays: '7', paymentDueDate: '', voucherId: null, refundPolicyType: 'store', refundUntilDate: '', refundCustomText: '' },
       calc: { unitCost: '50', extra: '15', salePrice: '120', fixed: '1000' },
       campaign: { segment: 'all', message: CAMPAIGN_TEMPLATES[0].body, queueMode: false, index: 0, sent: 0 },
     };
@@ -1095,7 +1095,7 @@
                         : { label: 'آجل / غير مدفوع', color: '#B45309', bg: '#FFFBEB' };
                 return `<div class="pt-1"><span class="inline-block border-2 rounded-lg px-3.5 py-1 text-xs font-black -rotate-2" style="border-color:${st.color};background:${st.bg};color:${st.color}">${st.label}</span></div>`;
               })()}
-              ${state.settings.returnPolicy ? `<div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-xs text-amber-800">${esc(state.settings.returnPolicy)}</div>` : ''}
+              ${o.refundPolicyText || state.settings.returnPolicy ? `<div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-xs text-amber-800">${esc(o.refundPolicyText || state.settings.returnPolicy)}</div>` : ''}
               <p class="text-xs text-slate-500 text-center">${LEGAL_RECEIPT_NOTICE}</p>
               ${limits.showWatermark ? `<p class="text-xs font-bold text-slate-400 text-center">تم الإنشاء بواسطة تطبيق راس مالك (RasMalak)</p>` : ''}
             </div>
@@ -1184,10 +1184,46 @@
           <div class="rm-card rounded-2xl p-3.5 space-y-2.5">
             <h2 class="text-sm font-extrabold">حالة وطريقة الدفع</h2>
             <div class="flex flex-wrap gap-1.5">${['full', 'deposit', 'cod'].map(pt => `<button onclick="ui.draft.paymentType='${pt}';render()" class="px-3 py-1.5 rounded-full text-xs font-bold" style="${d.paymentType === pt ? 'background:var(--rm-primary);color:#FFFFFF' : 'background:var(--rm-well);color:var(--rm-text-sec)'}">${PAYMENT_TYPE_LABELS[pt]}</button>`).join('')}</div>
+            <div>
+              <label class="text-[11px] font-bold block mb-1" style="color:var(--rm-muted)">وسيلة الدفع</label>
+              <div class="flex flex-wrap gap-1.5">${['cash', 'instapay', 'bank_transfer', 'wallet', 'card'].map(pm => `<button type="button" onclick="ui.draft.paymentMethod='${pm}';render()" class="px-2.5 py-1 rounded-full text-[11px] font-bold border" style="${d.paymentMethod === pm ? 'background:var(--rm-primary-soft);color:var(--rm-primary);border-color:var(--rm-primary-light)' : 'background:var(--rm-card);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${PAYMENT_METHOD_LABELS[pm]}</button>`).join('')}</div>
+            </div>
             ${d.paymentType === 'deposit' ? `<input type="text" inputmode="decimal" value="${esc(d.deposit)}" oninput="ui.draft.deposit=this.value;updateDraftSummary()" placeholder="مبلغ العربون المدفوع" class="rm-input w-full rounded-xl px-3 py-2 outline-none" />` : ''}
             <div class="grid grid-cols-2 gap-2">
               <div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">الشحن</label><input type="text" inputmode="decimal" value="${esc(d.shipping)}" oninput="ui.draft.shipping=this.value;updateDraftSummary()" class="rm-input w-full rounded-xl px-3 py-2 outline-none" /></div>
               <div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">خصم</label><input type="text" inputmode="decimal" value="${esc(d.discount)}" oninput="ui.draft.discount=this.value;updateDraftSummary()" class="rm-input w-full rounded-xl px-3 py-2 outline-none" /></div>
+            </div>
+            <div class="space-y-1.5 pt-1 border-t" style="border-color:var(--rm-border)">
+              <div class="text-xs font-extrabold">سياسة الاسترداد للطلب (تظهر على الفاتورة)</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${[
+                  ['store', 'حسب سياسة المتجر'],
+                  ['refundable', 'مسترد بالكامل'],
+                  ['until_date', 'مسترد حتى تاريخ'],
+                  ['exchange_only', 'استبدال فقط'],
+                  ['non_refundable', 'غير مسترد'],
+                  ['deposit_non_refundable', 'العربون غير مسترد'],
+                  ['custom', 'أخرى (تخصيص)'],
+                ].map(([k, lbl]) => `<button type="button" onclick="ui.draft.refundPolicyType='${k}';render()" class="px-2.5 py-1 rounded-full text-[11px] font-bold border" style="${(d.refundPolicyType || 'store') === k ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-card);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${lbl}</button>`).join('')}
+              </div>
+              ${d.refundPolicyType === 'until_date' ? `
+                <div class="space-y-1.5 pt-1">
+                  <div class="flex flex-wrap gap-1.5">
+                    ${[['3 أيام',3],['7 أيام',7],['14 يوم',14],['30 يوم',30]].map(([lbl, days]) => {
+                      const dt = new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
+                      const act = d.refundUntilDate === dt;
+                      return `<button type="button" onclick="ui.draft.refundUntilDate=ui.draft.refundUntilDate==='${dt}'?'':'${dt}';render()" class="px-2.5 py-1 rounded-full text-[11px] font-bold border" style="${act ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-card);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${lbl}</button>`;
+                    }).join('')}
+                  </div>
+                  <div class="relative mx-auto max-w-[260px] w-full">
+                    <div class="rm-input rounded-xl px-3 py-2 text-xs font-bold flex items-center justify-center gap-1.5 text-center" style="color:${d.refundUntilDate ? 'var(--rm-text)' : 'var(--rm-muted)'}">
+                      <span>📅</span>
+                      <span>${d.refundUntilDate ? `مسترد حتى: ${esc(d.refundUntilDate)}` : 'اضغط هنا لتحديد تاريخ الاسترداد'}</span>
+                    </div>
+                    <input type="date" value="${esc(d.refundUntilDate || '')}" onchange="ui.draft.refundUntilDate=this.value;render()" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+                  </div>
+                </div>` : ''}
+              ${d.refundPolicyType === 'custom' ? `<input type="text" value="${esc(d.refundCustomText || '')}" oninput="ui.draft.refundCustomText=this.value" placeholder="اكتب سياسة الاسترداد الخاصة بالطلب..." class="rm-input w-full rounded-xl px-3 py-2 outline-none text-xs" />` : ''}
             </div>
             ${state.settings.loyaltyEnabled && selCust ? (() => {
               const today = new Date().toISOString().slice(0, 10);
@@ -1267,8 +1303,15 @@
       const items = d.cart.map(l => { const p = state.products.find(x => x.id === l.productId); return { productId: p.id, itemName: p.name, itemType: p.type, quantity: l.qty, unitPrice: p.salePrice, unitCost: p.costPrice }; });
       const quoteValidDays = d.isQuote && d.quoteValidity ? Math.max(1, Math.floor(parseNum(d.quoteValidDays) || 7)) : null;
       const paymentDueDate = !d.isQuote && t.remainingAmount > 0 && d.paymentDueDate ? d.paymentDueDate : null;
+      const refundPolicyText = d.refundPolicyType === 'refundable' ? 'مسترد بالكامل حسب حالة المنتج.'
+        : d.refundPolicyType === 'until_date' ? (d.refundUntilDate ? `مسترد حتى تاريخ ${d.refundUntilDate}.` : 'مسترد خلال مدة محددة.')
+        : d.refundPolicyType === 'exchange_only' ? 'استبدال فقط بدون استرداد نقدي.'
+        : d.refundPolicyType === 'non_refundable' ? 'هذا الطلب غير قابل للاسترداد أو الاستبدال.'
+        : d.refundPolicyType === 'deposit_non_refundable' ? 'العربون غير مسترد في حالة الإلغاء.'
+        : d.refundPolicyType === 'custom' ? (d.refundCustomText || '').trim() || null
+        : null;
       const pointsEarned = !d.isQuote && state.settings.loyaltyEnabled ? Math.floor(t.totalAmount / Math.max(1, state.settings.loyaltyEarnAmount)) : 0;
-      const o = { id: state.nextIds.order++, orderNumber: num, customerId: c.id, customerName: d.customerName.trim(), customerPhone: d.customerPhone.trim(), status: d.isQuote ? 'quote' : 'shipping', paymentType: d.paymentType, paymentMethod: d.paymentMethod, subtotal: t.subtotal, discount: t.discount, shippingFee: t.shipping, totalAmount: t.totalAmount, paidAmount: t.paidAmount, remainingAmount: t.remainingAmount, totalCost: t.totalCost, quoteValidDays, paymentDueDate, pointsEarned, createdAt: new Date().toISOString(), items };
+      const o = { id: state.nextIds.order++, orderNumber: num, customerId: c.id, customerName: d.customerName.trim(), customerPhone: d.customerPhone.trim(), status: d.isQuote ? 'quote' : 'shipping', paymentType: d.paymentType, paymentMethod: d.paymentMethod, subtotal: t.subtotal, discount: t.discount, shippingFee: t.shipping, totalAmount: t.totalAmount, paidAmount: t.paidAmount, remainingAmount: t.remainingAmount, totalCost: t.totalCost, quoteValidDays, paymentDueDate, refundPolicyText, pointsEarned, createdAt: new Date().toISOString(), items };
       state.orders.push(o);
       if (pointsEarned > 0) c.pointsBalance = (c.pointsBalance || 0) + pointsEarned;
       if (d.voucherId) {
@@ -1465,10 +1508,6 @@
               ${s.logoUri ? `<button onclick="state.settings.logoUri=null;render()" class="text-xs font-bold" style="color:var(--rm-danger)">حذف</button>` : ''}
             </div>
             <div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">اسم المتجر</label><input id="setStoreName" type="text" value="${esc(s.storeName)}" class="rm-input w-full rounded-xl px-3 py-2 outline-none" /></div>
-            <div>
-              <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">العملة (الأساسي: الجنيه المصري)</label>
-              <div class="flex flex-wrap gap-1.5">${Object.values(CURRENCIES).map(c => `<button onclick="state.settings.currency='${c.code}';render()" class="px-2.5 py-1 rounded-full text-xs font-bold" style="${s.currency === c.code ? 'background:var(--rm-primary);color:#FFFFFF' : 'background:var(--rm-well);color:var(--rm-text-sec)'}">${c.symbol}</button>`).join('')}</div>
-            </div>
             <div>
               <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">لون البراند</label>
               <div class="flex gap-2.5">${BRAND_COLOR_PRESETS.map(hex => `<button onclick="state.settings.brandColor='${hex}';render()" class="w-8 h-8 rounded-full ${s.brandColor === hex ? 'ring-2 ring-offset-2 ring-teal-500' : ''}" style="background:${hex}"></button>`).join('')}</div>
