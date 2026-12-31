@@ -1344,7 +1344,6 @@
               <div class="rounded-xl p-2.5" style="background:rgba(255,255,255,0.08)"><div class="text-xs text-slate-300">قيمة البيع</div><div class="text-sm font-extrabold tabular-nums mt-0.5">${fmtMoney(sum.totalRetailValue)}</div></div>
               <div class="rounded-xl p-2.5" style="background:rgba(255,255,255,0.08)"><div class="text-xs text-slate-300">المكسب المتوقع</div><div class="text-sm font-extrabold text-teal-200 tabular-nums mt-0.5">${fmtMoney(sum.expectedProfit)}</div></div>
             </div>
-            ${sum.lastMovement ? `<button onclick="openMovementsModal()" class="w-full pt-2 border-t border-white/10 flex items-center gap-1.5 text-xs text-slate-200">${ICONS.history}<span class="truncate">آخر حركة: ${MOVEMENT_LABELS[sum.lastMovement.movementType]} (${sum.lastMovement.quantityDelta > 0 ? '+' : ''}${sum.lastMovement.quantityDelta}) • ${esc(sum.lastMovement.productName)}</span></button>` : ''}
           </div>
           <button onclick="openQuickAddProductModal(false)" class="w-full py-3 rounded-xl text-white text-sm font-extrabold flex items-center justify-center gap-1.5" style="background:var(--rm-primary)">${ICONS.plus}<span>إضافة منتج أو خدمة جديدة</span></button>
           <div class="flex items-center gap-2">

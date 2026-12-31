@@ -290,21 +290,6 @@ export default function InventoryScreen() {
               </View>
             </View>
 
-            {summary?.lastMovement ? (
-              <Pressable
-                onPress={() => setHistoryModalOpen(true)}
-                style={styles.lastMovementBar}
-              >
-                <History size={14} color="#99F6E4" />
-                <Text style={styles.lastMovementText} numberOfLines={1}>
-                  آخر حركة: {MOVEMENT_LABELS[summary.lastMovement.movementType]} (
-                  {summary.lastMovement.quantityDelta > 0
-                    ? `+${summary.lastMovement.quantityDelta}`
-                    : summary.lastMovement.quantityDelta}
-                  ) • {summary.lastMovement.productName ?? 'منتج'}
-                </Text>
-              </Pressable>
-            ) : null}
           </View>
 
           {(summary?.lowStockCount ?? 0) > 0 ? (
