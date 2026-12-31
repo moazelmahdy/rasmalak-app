@@ -102,6 +102,7 @@ export default function CreateOrderScreen() {
   const [qaStock, setQaStock] = useState('5');
   const [qaSaving, setQaSaving] = useState(false);
   const [customerSearch, setCustomerSearch] = useState('');
+  const [productSearch, setProductSearch] = useState('');
 
   const filteredCustomers = useMemo(() => {
     const q = customerSearch.trim().toLowerCase();
@@ -110,6 +111,14 @@ export default function CreateOrderScreen() {
       (c) => c.name.toLowerCase().includes(q) || c.phone.includes(q)
     );
   }, [customers, customerSearch]);
+
+  const filteredProducts = useMemo(() => {
+    const q = productSearch.trim().toLowerCase();
+    if (!q) return products;
+    return products.filter(
+      (p) => p.name.toLowerCase().includes(q) || (p.sku ?? '').toLowerCase().includes(q)
+    );
+  }, [products, productSearch]);
 
   const loadRefs = useCallback(async () => {
     const [cList, pList] = await Promise.all([listCustomers(), listProducts()]);
@@ -463,32 +472,63 @@ export default function CreateOrderScreen() {
                 اضغط «+ منتج/خدمة سريعة» عشان تضيف صنف فوراً وتكمل الطلب.
               </Text>
             ) : (
-              <View style={styles.productsWrap}>
-                {products.map((p) => {
-                  const inCart = cart.find((l) => l.product.id === p.id);
-                  return (
-                    <Pressable
-                      key={p.id}
-                      onPress={() => addToCart(p)}
-                      style={[
-                        styles.prodChip,
-                        {
-                          backgroundColor: inCart ? colors.primarySoft : colors.surfaceAlt,
-                          borderColor: inCart ? colors.primary : colors.border,
-                        },
-                      ]}
-                    >
-                      <Text style={[styles.prodChipName, { color: colors.text }]} numberOfLines={1}>
-                        {p.name}
-                      </Text>
-                      <Text style={[styles.prodChipPrice, { color: colors.textMuted }]}>
-                        {formatMoney(p.salePrice, currency)}
-                        {p.type === 'product' ? ` • متاح ${p.stockQty}` : ' • خدمة'}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
+              <>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 8,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                    backgroundColor: colors.surfaceAlt,
+                    borderRadius: RADIUS.md,
+                    paddingHorizontal: 10,
+                    paddingVertical: 7,
+                  }}
+                >
+                  <Search size={15} color={colors.textMuted} />
+                  <TextInput
+                    value={productSearch}
+                    onChangeText={setProductSearch}
+                    placeholder="ابحث باسم المنتج أو الخدمة الموجودة..."
+                    placeholderTextColor={colors.textMuted}
+                    style={{ flex: 1, fontSize: 12, color: colors.text, textAlign: 'right' }}
+                  />
+                </View>
+
+                {filteredProducts.length === 0 ? (
+                  <Text style={{ color: colors.textMuted, fontSize: 12, textAlign: 'center', paddingVertical: 8 }}>
+                    لا يوجد صنف مطابق للبحث.
+                  </Text>
+                ) : (
+                  <View style={styles.productsWrap}>
+                    {filteredProducts.map((p) => {
+                      const inCart = cart.find((l) => l.product.id === p.id);
+                      return (
+                        <Pressable
+                          key={p.id}
+                          onPress={() => addToCart(p)}
+                          style={[
+                            styles.prodChip,
+                            {
+                              backgroundColor: inCart ? colors.primarySoft : colors.surfaceAlt,
+                              borderColor: inCart ? colors.primary : colors.border,
+                            },
+                          ]}
+                        >
+                          <Text style={[styles.prodChipName, { color: colors.text }]} numberOfLines={1}>
+                            {p.name}
+                          </Text>
+                          <Text style={[styles.prodChipPrice, { color: colors.textMuted }]}>
+                            {formatMoney(p.salePrice, currency)}
+                            {p.type === 'product' ? ` • متاح ${p.stockQty}` : ' • خدمة'}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                )}
+              </>
             )}
 
             {cart.length > 0 ? (

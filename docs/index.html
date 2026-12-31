@@ -347,6 +347,7 @@
       invSearch: '',
       custFilter: 'all',
       custSearch: '',
+      draftProductSearch: '',
       loyaltyEditing: false,
       expForm: { cat: 'ads', customName: '' },
       draft: { isQuote: false, customerId: null, customerName: '', customerPhone: '', cart: [], paymentType: 'full', paymentMethod: 'cash', deposit: '', shipping: '0', discount: '0', quoteValidity: false, quoteValidDays: '7', paymentDueDate: '' },
@@ -1123,6 +1124,18 @@
       return { subtotal, totalCost, discount, voucherDiscount, shipping, totalAmount, paidAmount, remainingAmount: Math.max(0, totalAmount - paidAmount), expectedProfit: subtotal - discount - totalCost };
     }
 
+    function getDraftProductsGridHtml() {
+      const d = ui.draft;
+      const q = (ui.draftProductSearch || '').trim().toLowerCase();
+      const list = q ? state.products.filter(p => p.name.toLowerCase().includes(q) || (p.sku || '').toLowerCase().includes(q)) : state.products;
+      if (!list.length) return `<div class="col-span-2 text-center py-4 text-xs" style="color:var(--rm-muted)">لا يوجد صنف مطابق للبحث.</div>`;
+      return list.map(p => {
+        const inCart = d.cart.find(l => l.productId === p.id);
+        return `<button onclick="addDraftItem(${p.id})" class="text-right p-2.5 rounded-xl border" style="${inCart ? 'background:var(--rm-primary-soft);border-color:var(--rm-primary)' : 'background:var(--rm-well);border-color:var(--rm-border)'}"><div class="text-xs font-extrabold truncate">${esc(p.name)}</div><div class="text-xs mt-0.5" style="color:var(--rm-muted)">${fmtMoney(p.salePrice)} ${p.type === 'product' ? `• متاح ${p.stockQty}` : '• خدمة'}</div></button>`;
+      }).join('');
+    }
+    function renderDraftProductsOnly() { const b = document.getElementById('draftProductsGrid'); if (b) b.innerHTML = getDraftProductsGridHtml(); }
+
     function renderCreate() {
       const d = ui.draft, t = computeDraftTotals();
       const selCust = state.customers.find(c => c.id === d.customerId);
@@ -1148,12 +1161,11 @@
               <h2 class="text-sm font-extrabold">اختر الأصناف (${state.products.length})</h2>
               <button onclick="openQuickAddProductModal()" class="text-xs font-bold px-2.5 py-1 rounded-full" style="background:var(--rm-primary-soft);color:var(--rm-primary)">+ منتج/خدمة سريعة</button>
             </div>
-            <div class="grid grid-cols-2 gap-2">
-              ${state.products.map(p => {
-                const inCart = d.cart.find(l => l.productId === p.id);
-                return `<button onclick="addDraftItem(${p.id})" class="text-right p-2.5 rounded-xl border" style="${inCart ? 'background:var(--rm-primary-soft);border-color:var(--rm-primary)' : 'background:var(--rm-well);border-color:var(--rm-border)'}"><div class="text-xs font-extrabold truncate">${esc(p.name)}</div><div class="text-xs mt-0.5" style="color:var(--rm-muted)">${fmtMoney(p.salePrice)} ${p.type === 'product' ? `• متاح ${p.stockQty}` : '• خدمة'}</div></button>`;
-              }).join('')}
+            <div class="rm-input rounded-xl px-3 py-2 flex items-center gap-2">
+              <span style="color:var(--rm-muted)">${ICONS.search}</span>
+              <input type="text" value="${esc(ui.draftProductSearch)}" oninput="ui.draftProductSearch=this.value;renderDraftProductsOnly()" placeholder="ابحث باسم المنتج أو الخدمة الموجودة..." class="flex-1 bg-transparent outline-none text-xs" style="color:var(--rm-text)" />
             </div>
+            <div id="draftProductsGrid" class="grid grid-cols-2 gap-2">${getDraftProductsGridHtml()}</div>
             ${d.cart.length ? `<div class="pt-2.5 border-t space-y-2" style="border-color:var(--rm-border)">
               ${d.cart.map(line => {
                 const p = state.products.find(x => x.id === line.productId);
