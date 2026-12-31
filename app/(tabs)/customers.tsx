@@ -21,13 +21,15 @@ import { CARD_ELEVATION, RADIUS, SPACING } from '@/config/theme';
 import { useApp } from '@/context/AppContext';
 import {
   getRetentionSummary,
+  issueCustomerVoucher,
   listCustomersWithMetrics,
+  listCustomerVouchers,
   type CustomerSegmentFilter,
   type RetentionSummary,
 } from '@/db/repositories/customersRepo';
 import { listOrdersByCustomer } from '@/db/repositories/ordersRepo';
 import { openWhatsAppMessage } from '@/services/whatsapp';
-import type { CustomerWithMetrics, Order, OrderStatus } from '@/types/models';
+import type { CustomerVoucher, CustomerWithMetrics, Order, OrderStatus } from '@/types/models';
 import { formatDateTime, formatMoney, formatPercent, ORDER_STATUS_LABELS } from '@/utils/format';
 
 const SEGMENTS: { key: CustomerSegmentFilter; label: string }[] = [
@@ -62,6 +64,7 @@ export default function CustomersScreen() {
 
   const [selectedCustomer, setSelectedCustomer] = useState<CustomerWithMetrics | null>(null);
   const [customerOrders, setCustomerOrders] = useState<Order[]>([]);
+  const [customerVouchers, setCustomerVouchers] = useState<CustomerVoucher[]>([]);
   const [loadingCustomerOrders, setLoadingCustomerOrders] = useState(false);
 
   const loadData = useCallback(async () => {
@@ -83,12 +86,45 @@ export default function CustomersScreen() {
     setSelectedCustomer(c);
     setLoadingCustomerOrders(true);
     try {
-      const ords = await listOrdersByCustomer(c.id);
+      const [ords, vouchers] = await Promise.all([
+        listOrdersByCustomer(c.id),
+        listCustomerVouchers(c.id),
+      ]);
       setCustomerOrders(ords);
+      setCustomerVouchers(vouchers);
     } finally {
       setLoadingCustomerOrders(false);
     }
   }, []);
+
+  const handleIssueVoucher = async (c: CustomerWithMetrics) => {
+    if (!settings) return;
+    const minPts = Math.max(1, settings.loyaltyRedeemPoints);
+    if (c.pointsBalance < minPts) {
+      Alert.alert(
+        'نقاط غير كافية',
+        `يحتاج العميل على الأقل ${minPts} نقطة لإصدار فاوتشر بقيمة ${formatMoney(settings.loyaltyRedeemValue, currency)}.`
+      );
+      return;
+    }
+    try {
+      const v = await issueCustomerVoucher({
+        customerId: c.id,
+        pointsToRedeem: c.pointsBalance,
+        settings,
+      });
+      await loadData();
+      const updated = { ...c, pointsBalance: 0 };
+      setSelectedCustomer(updated);
+      setCustomerVouchers((prev) => [v, ...prev]);
+      Alert.alert(
+        'تم إصدار الفاوتشر',
+        `الكود: ${v.code}\nالقيمة: ${formatMoney(v.discountAmount, currency)}\nصالح حتى: ${v.expiresAt}`
+      );
+    } catch (err) {
+      Alert.alert('تنبيه', err instanceof Error ? err.message : 'تعذر إصدار الفاوتشر.');
+    }
+  };
 
   useEffect(() => {
     const cid = Number(params.customerId);
@@ -258,6 +294,9 @@ export default function CustomersScreen() {
                     <View style={styles.nameLine}>
                       <Text style={[styles.name, { color: colors.text }]}>{c.name}</Text>
                       {c.orderCount >= 2 ? <StatusBadge label="VIP" tone="success" /> : null}
+                      {settings?.loyaltyEnabled ? (
+                        <StatusBadge label={`⭐ ${c.pointsBalance} نقطة`} tone="info" />
+                      ) : null}
                       {c.returnCount >= 2 ? (
                         <StatusBadge label={`تحذير: ${c.returnCount} مرتجع`} tone="danger" />
                       ) : c.returnCount === 1 ? (
@@ -379,6 +418,100 @@ export default function CustomersScreen() {
                     {formatMoney(selectedCustomer.totalDue, currency)}
                   </Text>
                 </View>
+              </View>
+            ) : null}
+
+            {selectedCustomer && settings?.loyaltyEnabled ? (
+              <View
+                style={{
+                  borderRadius: RADIUS.md,
+                  borderWidth: 1,
+                  borderColor: colors.primaryLight,
+                  backgroundColor: colors.primarySoft,
+                  padding: 10,
+                  gap: 8,
+                }}
+              >
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <View>
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: colors.text }}>
+                      ⭐ رصيد النقاط: {selectedCustomer.pointsBalance} نقطة
+                    </Text>
+                    <Text style={{ fontSize: 11, color: colors.textSecondary }}>
+                      يساوي{' '}
+                      {formatMoney(
+                        (selectedCustomer.pointsBalance / Math.max(1, settings.loyaltyRedeemPoints)) *
+                          settings.loyaltyRedeemValue,
+                        currency
+                      )}
+                    </Text>
+                  </View>
+                  <Pressable
+                    onPress={() => void handleIssueVoucher(selectedCustomer)}
+                    style={{
+                      backgroundColor: colors.primary,
+                      paddingHorizontal: 10,
+                      paddingVertical: 6,
+                      borderRadius: RADIUS.md,
+                    }}
+                  >
+                    <Text style={{ fontSize: 11, fontWeight: '800', color: colors.textInverse }}>
+                      تحويل لفاوتشر
+                    </Text>
+                  </Pressable>
+                </View>
+
+                {customerVouchers.slice(0, 3).map((v) => {
+                  const expired = !v.usedAt && v.expiresAt.slice(0, 10) < new Date().toISOString().slice(0, 10);
+                  return (
+                    <View
+                      key={v.id}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        backgroundColor: colors.surface,
+                        borderRadius: RADIUS.sm,
+                        padding: 8,
+                        gap: 8,
+                      }}
+                    >
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 12, fontWeight: '800', color: colors.text }}>
+                          🎁 {v.code} • {formatMoney(v.discountAmount, currency)}
+                        </Text>
+                        <Text style={{ fontSize: 10, color: colors.textMuted }}>
+                          {v.usedAt
+                            ? 'تم استخدامه'
+                            : expired
+                              ? `منتهي (${v.expiresAt.slice(0, 10)})`
+                              : `ساري حتى ${v.expiresAt.slice(0, 10)}`}
+                        </Text>
+                      </View>
+                      {!v.usedAt && !expired && selectedCustomer.phone ? (
+                        <Pressable
+                          onPress={() =>
+                            openWhatsAppMessage({
+                              phone: selectedCustomer.phone,
+                              message: `أهلاً ${selectedCustomer.name}، مبروك! تم إصدار فاوتشر خصم لك من ${settings.storeName}\nالكود: ${v.code}\nالقيمة: ${formatMoney(v.discountAmount, currency)}\nساري حتى: ${v.expiresAt.slice(0, 10)}`,
+                              currency,
+                            })
+                          }
+                          style={{
+                            backgroundColor: colors.successBg,
+                            paddingHorizontal: 8,
+                            paddingVertical: 4,
+                            borderRadius: RADIUS.sm,
+                          }}
+                        >
+                          <Text style={{ fontSize: 10, fontWeight: '800', color: colors.success }}>
+                            إرسال واتساب
+                          </Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  );
+                })}
               </View>
             ) : null}
 

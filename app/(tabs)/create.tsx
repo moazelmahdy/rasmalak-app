@@ -27,7 +27,7 @@ import { AppModal } from '@/components/AppModal';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { CARD_ELEVATION, RADIUS, SPACING } from '@/config/theme';
 import { useApp } from '@/context/AppContext';
-import { listCustomers } from '@/db/repositories/customersRepo';
+import { listCustomers, listCustomerVouchers } from '@/db/repositories/customersRepo';
 import { countMonthlyOrders, createOrder } from '@/db/repositories/ordersRepo';
 import {
   createProduct,
@@ -37,6 +37,7 @@ import {
 import type {
   CatalogItemType,
   Customer,
+  CustomerVoucher,
   PaymentMethod,
   PaymentType,
   Product,
@@ -89,6 +90,8 @@ export default function CreateOrderScreen() {
   const [quoteValidityEnabled, setQuoteValidityEnabled] = useState(false);
   const [quoteValidDaysInput, setQuoteValidDaysInput] = useState('7');
   const [paymentDueDate, setPaymentDueDate] = useState('');
+  const [activeVouchers, setActiveVouchers] = useState<CustomerVoucher[]>([]);
+  const [selectedVoucher, setSelectedVoucher] = useState<CustomerVoucher | null>(null);
 
   // Quick Add Product/Service modal inside Create screen
   const [quickAddOpen, setQuickAddOpen] = useState(false);
@@ -117,6 +120,15 @@ export default function CreateOrderScreen() {
   useEffect(() => {
     void loadRefs();
   }, [loadRefs, refreshTick]);
+
+  useEffect(() => {
+    setSelectedVoucher(null);
+    if (!selectedCustomer || !settings?.loyaltyEnabled) {
+      setActiveVouchers([]);
+      return;
+    }
+    void listCustomerVouchers(selectedCustomer.id, true).then(setActiveVouchers);
+  }, [selectedCustomer, settings?.loyaltyEnabled]);
 
   useEffect(() => {
     const cid = Number(params.customerId);
@@ -209,8 +221,9 @@ export default function CreateOrderScreen() {
     const subtotal = cart.reduce((s, l) => s + l.product.salePrice * l.quantity, 0);
     const totalCost = cart.reduce((s, l) => s + l.product.costPrice * l.quantity, 0);
     const discount = Math.max(0, parseAmount(discountInput));
+    const voucherDiscount = selectedVoucher ? Math.max(0, selectedVoucher.discountAmount) : 0;
     const shipping = Math.max(0, parseAmount(shippingInput));
-    const totalAmount = Math.max(0, subtotal - discount + shipping);
+    const totalAmount = Math.max(0, subtotal - discount - voucherDiscount + shipping);
     const paidAmount =
       paymentType === 'full'
         ? totalAmount
@@ -218,18 +231,19 @@ export default function CreateOrderScreen() {
           ? Math.min(totalAmount, Math.max(0, parseAmount(depositInput)))
           : 0;
     const remainingAmount = Math.max(0, totalAmount - paidAmount);
-    const expectedProfit = subtotal - discount - totalCost;
+    const expectedProfit = subtotal - discount - voucherDiscount - totalCost;
     return {
       subtotal,
       totalCost,
       discount,
+      voucherDiscount,
       shipping,
       totalAmount,
       paidAmount,
       remainingAmount,
       expectedProfit,
     };
-  }, [cart, discountInput, shippingInput, paymentType, depositInput]);
+  }, [cart, discountInput, selectedVoucher, shippingInput, paymentType, depositInput]);
 
   const handleSave = async () => {
     if (!customerName.trim()) {
@@ -275,6 +289,11 @@ export default function CreateOrderScreen() {
           !isQuote && paymentType !== 'full' && paymentDueDate.trim()
             ? paymentDueDate.trim()
             : null,
+        voucherId: selectedVoucher?.id ?? null,
+        voucherDiscount: totals.voucherDiscount,
+        loyaltySettings: settings
+          ? { enabled: settings.loyaltyEnabled, earnAmount: settings.loyaltyEarnAmount }
+          : undefined,
         items: cart.map((line) => ({
           productId: line.product.id,
           itemName: line.product.name,
@@ -287,6 +306,7 @@ export default function CreateOrderScreen() {
 
       setCart([]);
       setSelectedCustomer(null);
+      setSelectedVoucher(null);
       setCustomerName('');
       setCustomerPhone('');
       setPaymentDueDate('');
@@ -674,6 +694,52 @@ export default function CreateOrderScreen() {
                 />
               </View>
             </View>
+
+            {settings?.loyaltyEnabled && activeVouchers.length > 0 ? (
+              <View
+                style={{
+                  borderWidth: 1,
+                  borderColor: selectedVoucher ? colors.primary : colors.border,
+                  backgroundColor: selectedVoucher ? colors.primarySoft : colors.surfaceAlt,
+                  borderRadius: RADIUS.md,
+                  padding: 10,
+                  gap: 6,
+                }}
+              >
+                <Text style={{ fontSize: 12, fontWeight: '800', color: colors.text }}>
+                  🎁 فاوتشر ولاء متاح للعميل
+                </Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                  {activeVouchers.map((v) => {
+                    const active = selectedVoucher?.id === v.id;
+                    return (
+                      <Pressable
+                        key={v.id}
+                        onPress={() => setSelectedVoucher(active ? null : v)}
+                        style={{
+                          paddingHorizontal: 10,
+                          paddingVertical: 5,
+                          borderRadius: RADIUS.full,
+                          backgroundColor: active ? colors.primary : colors.surface,
+                          borderWidth: 1,
+                          borderColor: active ? colors.primary : colors.border,
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontSize: 11,
+                            fontWeight: '700',
+                            color: active ? colors.textInverse : colors.textSecondary,
+                          }}
+                        >
+                          {v.code} (-{formatMoney(v.discountAmount, currency)})
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            ) : null}
 
             {isQuote ? (
               <View

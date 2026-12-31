@@ -30,6 +30,11 @@ export interface StoreSettings {
   accountUserId: string | null;
   lastBackupAt: string | null;
   themeMode: ThemeMode;
+  loyaltyEnabled: boolean;
+  loyaltyEarnAmount: number;
+  loyaltyRedeemPoints: number;
+  loyaltyRedeemValue: number;
+  loyaltyVoucherDays: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -68,8 +73,21 @@ export interface Customer {
   address: string | null;
   notes: string | null;
   returnCount: number;
+  pointsBalance: number;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface CustomerVoucher {
+  id: number;
+  customerId: number;
+  code: string;
+  pointsUsed: number;
+  discountAmount: number;
+  expiresAt: string;
+  usedAt: string | null;
+  orderId: number | null;
+  createdAt: string;
 }
 
 export interface CustomerWithMetrics extends Customer {
@@ -111,6 +129,9 @@ export interface Order {
   notes: string | null;
   quoteValidDays?: number | null;
   paymentDueDate?: string | null;
+  pointsEarned?: number;
+  voucherId?: number | null;
+  voucherDiscount?: number;
   isDeleted: boolean;
   createdAt: string;
   updatedAt: string;

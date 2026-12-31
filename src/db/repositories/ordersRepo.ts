@@ -29,6 +29,9 @@ interface OrderRow {
   notes: string | null;
   quote_valid_days?: number | null;
   payment_due_date?: string | null;
+  points_earned?: number | null;
+  voucher_id?: number | null;
+  voucher_discount?: number | null;
   is_deleted: number;
   created_at: string;
   updated_at: string;
@@ -66,6 +69,9 @@ function mapOrder(row: OrderRow, items?: OrderItem[]): Order {
     notes: row.notes,
     quoteValidDays: row.quote_valid_days ?? null,
     paymentDueDate: row.payment_due_date ?? null,
+    pointsEarned: row.points_earned ?? 0,
+    voucherId: row.voucher_id ?? null,
+    voucherDiscount: row.voucher_discount ?? 0,
     isDeleted: Boolean(row.is_deleted),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -205,6 +211,9 @@ export interface CreateOrderInput {
   notes?: string;
   quoteValidDays?: number | null;
   paymentDueDate?: string | null;
+  voucherId?: number | null;
+  voucherDiscount?: number;
+  loyaltySettings?: { enabled: boolean; earnAmount: number };
   items: CreateOrderItemInput[];
   createdAt?: string;
 }
@@ -242,9 +251,14 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
 
   const subtotal = input.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
   const totalCost = input.items.reduce((sum, item) => sum + item.unitCost * item.quantity, 0);
-  const discount = Math.max(0, input.discount ?? 0);
+  const voucherDiscount = Math.max(0, input.voucherDiscount ?? 0);
+  const discount = Math.max(0, input.discount ?? 0) + voucherDiscount;
   const shippingFee = Math.max(0, input.shippingFee ?? 0);
   const totalAmount = Math.max(0, subtotal - discount + shippingFee);
+  const pointsEarned =
+    !input.isQuote && input.loyaltySettings?.enabled
+      ? Math.floor(totalAmount / Math.max(1, input.loyaltySettings.earnAmount))
+      : 0;
 
   let paidAmount = 0;
   if (input.paymentType === 'full') {
@@ -293,8 +307,9 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
         order_number, customer_id, customer_name, customer_phone,
         status, payment_type, payment_method,
         subtotal, discount, shipping_fee, total_amount, paid_amount, remaining_amount, total_cost,
-        notes, quote_valid_days, payment_due_date, is_deleted, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+        notes, quote_valid_days, payment_due_date, points_earned, voucher_id, voucher_discount,
+        is_deleted, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
       [
         orderNumber,
         customerId,
@@ -313,11 +328,27 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
         input.notes?.trim() || null,
         quoteValidDays,
         paymentDueDate,
+        pointsEarned,
+        input.voucherId ?? null,
+        voucherDiscount,
         now,
         now,
       ]
     );
     createdOrderId = res.lastInsertRowId;
+
+    if (customerId && pointsEarned > 0) {
+      await db.runAsync(
+        'UPDATE customers SET points_balance = COALESCE(points_balance, 0) + ?, updated_at = ? WHERE id = ?',
+        [pointsEarned, now, customerId]
+      );
+    }
+    if (input.voucherId) {
+      await db.runAsync(
+        'UPDATE customer_vouchers SET used_at = ?, order_id = ? WHERE id = ?',
+        [now, createdOrderId, input.voucherId]
+      );
+    }
 
     for (const item of input.items) {
       await db.runAsync(
@@ -527,11 +558,11 @@ export async function markOrderReturned(params: {
       );
     }
 
-    // 4. Increment customer return warning counter.
+    // 4. Increment customer return warning counter and deduct earned points.
     if (order.customer_id) {
       await db.runAsync(
-        'UPDATE customers SET return_count = return_count + 1, updated_at = ? WHERE id = ?',
-        [now, order.customer_id]
+        'UPDATE customers SET return_count = return_count + 1, points_balance = MAX(0, COALESCE(points_balance, 0) - ?), updated_at = ? WHERE id = ?',
+        [order.points_earned ?? 0, now, order.customer_id]
       );
     }
   });

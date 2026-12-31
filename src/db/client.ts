@@ -18,6 +18,11 @@ async function ensureStoreSettingsColumns(db: SQLite.SQLiteDatabase): Promise<vo
     { name: 'account_user_id', ddl: 'TEXT' },
     { name: 'last_backup_at', ddl: 'TEXT' },
     { name: 'theme_mode', ddl: "TEXT NOT NULL DEFAULT 'light'" },
+    { name: 'loyalty_enabled', ddl: 'INTEGER NOT NULL DEFAULT 0' },
+    { name: 'loyalty_earn_amount', ddl: 'REAL NOT NULL DEFAULT 10' },
+    { name: 'loyalty_redeem_points', ddl: 'INTEGER NOT NULL DEFAULT 100' },
+    { name: 'loyalty_redeem_value', ddl: 'REAL NOT NULL DEFAULT 20' },
+    { name: 'loyalty_voucher_days', ddl: 'INTEGER NOT NULL DEFAULT 30' },
   ];
 
   for (const col of additions) {
@@ -44,6 +49,23 @@ async function ensureOrdersColumns(db: SQLite.SQLiteDatabase): Promise<void> {
   if (!names.has('payment_due_date')) {
     await db.execAsync('ALTER TABLE orders ADD COLUMN payment_due_date TEXT;');
   }
+  if (!names.has('points_earned')) {
+    await db.execAsync('ALTER TABLE orders ADD COLUMN points_earned INTEGER NOT NULL DEFAULT 0;');
+  }
+  if (!names.has('voucher_id')) {
+    await db.execAsync('ALTER TABLE orders ADD COLUMN voucher_id INTEGER;');
+  }
+  if (!names.has('voucher_discount')) {
+    await db.execAsync('ALTER TABLE orders ADD COLUMN voucher_discount REAL NOT NULL DEFAULT 0;');
+  }
+}
+
+async function ensureCustomersColumns(db: SQLite.SQLiteDatabase): Promise<void> {
+  const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(customers)');
+  const names = new Set(columns.map((c) => c.name));
+  if (!names.has('points_balance')) {
+    await db.execAsync('ALTER TABLE customers ADD COLUMN points_balance INTEGER NOT NULL DEFAULT 0;');
+  }
 }
 
 async function ensureProductsColumns(db: SQLite.SQLiteDatabase): Promise<void> {
@@ -61,6 +83,7 @@ async function initializeDatabase(): Promise<SQLite.SQLiteDatabase> {
   await ensureStoreSettingsColumns(db);
   await ensureExpensesColumns(db);
   await ensureOrdersColumns(db);
+  await ensureCustomersColumns(db);
   await ensureProductsColumns(db);
 
   // Ensure singleton store_settings row exists (starts 3-day free Pro trial on first launch).

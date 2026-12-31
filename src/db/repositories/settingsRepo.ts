@@ -25,6 +25,11 @@ interface StoreSettingsRow {
   account_user_id: string | null;
   last_backup_at: string | null;
   theme_mode: string | null;
+  loyalty_enabled: number | null;
+  loyalty_earn_amount: number | null;
+  loyalty_redeem_points: number | null;
+  loyalty_redeem_value: number | null;
+  loyalty_voucher_days: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -49,6 +54,11 @@ function mapSettings(row: StoreSettingsRow): StoreSettings {
     accountUserId: row.account_user_id ?? null,
     lastBackupAt: row.last_backup_at ?? null,
     themeMode: row.theme_mode === 'dark' ? 'dark' : 'light',
+    loyaltyEnabled: Boolean(row.loyalty_enabled),
+    loyaltyEarnAmount: row.loyalty_earn_amount && row.loyalty_earn_amount > 0 ? row.loyalty_earn_amount : 10,
+    loyaltyRedeemPoints: row.loyalty_redeem_points && row.loyalty_redeem_points > 0 ? row.loyalty_redeem_points : 100,
+    loyaltyRedeemValue: row.loyalty_redeem_value && row.loyalty_redeem_value > 0 ? row.loyalty_redeem_value : 20,
+    loyaltyVoucherDays: row.loyalty_voucher_days && row.loyalty_voucher_days > 0 ? row.loyalty_voucher_days : 30,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -82,6 +92,11 @@ export interface UpdateStoreSettingsInput {
   accountUserId?: string | null;
   lastBackupAt?: string | null;
   themeMode?: ThemeMode;
+  loyaltyEnabled?: boolean;
+  loyaltyEarnAmount?: number;
+  loyaltyRedeemPoints?: number;
+  loyaltyRedeemValue?: number;
+  loyaltyVoucherDays?: number;
 }
 
 export async function updateStoreSettings(input: UpdateStoreSettingsInput): Promise<StoreSettings> {
@@ -107,6 +122,11 @@ export async function updateStoreSettings(input: UpdateStoreSettingsInput): Prom
       account_user_id = ?,
       last_backup_at = ?,
       theme_mode = ?,
+      loyalty_enabled = ?,
+      loyalty_earn_amount = ?,
+      loyalty_redeem_points = ?,
+      loyalty_redeem_value = ?,
+      loyalty_voucher_days = ?,
       updated_at = ?
     WHERE id = 1`,
     [
@@ -132,6 +152,25 @@ export async function updateStoreSettings(input: UpdateStoreSettingsInput): Prom
       input.accountUserId !== undefined ? input.accountUserId : current.accountUserId,
       input.lastBackupAt !== undefined ? input.lastBackupAt : current.lastBackupAt,
       input.themeMode ?? current.themeMode,
+      input.loyaltyEnabled !== undefined
+        ? input.loyaltyEnabled
+          ? 1
+          : 0
+        : current.loyaltyEnabled
+          ? 1
+          : 0,
+      input.loyaltyEarnAmount !== undefined && input.loyaltyEarnAmount > 0
+        ? input.loyaltyEarnAmount
+        : current.loyaltyEarnAmount,
+      input.loyaltyRedeemPoints !== undefined && input.loyaltyRedeemPoints > 0
+        ? Math.floor(input.loyaltyRedeemPoints)
+        : current.loyaltyRedeemPoints,
+      input.loyaltyRedeemValue !== undefined && input.loyaltyRedeemValue > 0
+        ? input.loyaltyRedeemValue
+        : current.loyaltyRedeemValue,
+      input.loyaltyVoucherDays !== undefined && input.loyaltyVoucherDays > 0
+        ? Math.floor(input.loyaltyVoucherDays)
+        : current.loyaltyVoucherDays,
       now,
     ]
   );

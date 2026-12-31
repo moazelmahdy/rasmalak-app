@@ -220,6 +220,11 @@
           themeMode: 'light',
           accountEmail: null,
           lastBackupAt: null,
+          loyaltyEnabled: false,
+          loyaltyEarnAmount: 10,
+          loyaltyRedeemPoints: 100,
+          loyaltyRedeemValue: 20,
+          loyaltyVoucherDays: 30,
         },
         customExpenseCategories: ['إيجار', 'تصوير منتجات'],
         products: [
@@ -235,10 +240,11 @@
           { id: 4, productId: 3, productName: 'شمعة صويا فانيليا', movementType: 'sale', quantityDelta: -1, unitCost: 45, note: `خصم بيع طلب #RM-${yy}${mm}-002`, createdAt: curD2.toISOString() },
         ],
         customers: [
-          { id: 1, name: 'سارة محمد', phone: '01011122334', returnCount: 0 },
-          { id: 2, name: 'أحمد منصور', phone: '01144455667', returnCount: 0 },
-          { id: 3, name: 'نورهان علي', phone: '01277788990', returnCount: 0 },
+          { id: 1, name: 'سارة محمد', phone: '01011122334', returnCount: 0, pointsBalance: 157 },
+          { id: 2, name: 'أحمد منصور', phone: '01144455667', returnCount: 0, pointsBalance: 58 },
+          { id: 3, name: 'نورهان علي', phone: '01277788990', returnCount: 0, pointsBalance: 0 },
         ],
+        vouchers: [],
         orders: [
           {
             id: 1, orderNumber: `RM-${pYy}${pMm}-001`, customerId: 1, customerName: 'سارة محمد', customerPhone: '01011122334',
@@ -1080,10 +1086,12 @@
         const p = state.products.find(x => x.id === l.productId);
         if (p) { subtotal += p.salePrice * l.qty; totalCost += p.costPrice * l.qty; }
       }
-      const discount = Math.max(0, parseNum(d.discount)), shipping = Math.max(0, parseNum(d.shipping));
+      const v = d.voucherId ? (state.vouchers || []).find(x => x.id === d.voucherId && !x.usedAt) : null;
+      const voucherDiscount = v ? Math.max(0, v.discountAmount) : 0;
+      const discount = Math.max(0, parseNum(d.discount)) + voucherDiscount, shipping = Math.max(0, parseNum(d.shipping));
       const totalAmount = Math.max(0, subtotal - discount + shipping);
       const paidAmount = d.paymentType === 'full' ? totalAmount : d.paymentType === 'deposit' ? Math.min(totalAmount, Math.max(0, parseNum(d.deposit))) : 0;
-      return { subtotal, totalCost, discount, shipping, totalAmount, paidAmount, remainingAmount: Math.max(0, totalAmount - paidAmount), expectedProfit: subtotal - discount - totalCost };
+      return { subtotal, totalCost, discount, voucherDiscount, shipping, totalAmount, paidAmount, remainingAmount: Math.max(0, totalAmount - paidAmount), expectedProfit: subtotal - discount - totalCost };
     }
 
     function renderCreate() {
@@ -1133,6 +1141,20 @@
               <div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">الشحن</label><input type="text" inputmode="decimal" value="${esc(d.shipping)}" oninput="ui.draft.shipping=this.value;updateDraftSummary()" class="rm-input w-full rounded-xl px-3 py-2 outline-none" /></div>
               <div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">خصم</label><input type="text" inputmode="decimal" value="${esc(d.discount)}" oninput="ui.draft.discount=this.value;updateDraftSummary()" class="rm-input w-full rounded-xl px-3 py-2 outline-none" /></div>
             </div>
+            ${state.settings.loyaltyEnabled && selCust ? (() => {
+              const today = new Date().toISOString().slice(0, 10);
+              const av = (state.vouchers || []).filter(v => v.customerId === selCust.id && !v.usedAt && v.expiresAt >= today);
+              if (!av.length) return '';
+              return `<div class="rounded-xl p-3 border space-y-2" style="background:${d.voucherId ? 'var(--rm-primary-soft)' : 'var(--rm-well)'};border-color:${d.voucherId ? 'var(--rm-primary-light)' : 'var(--rm-border)'}">
+                <div class="text-xs font-extrabold">🎁 فاوتشر ولاء متاح للعميل</div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${av.map(v => {
+                    const act = d.voucherId === v.id;
+                    return `<button type="button" onclick="ui.draft.voucherId=ui.draft.voucherId===${v.id}?null:${v.id};render()" class="px-2.5 py-1 rounded-full text-[11px] font-bold border" style="${act ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-card);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${esc(v.code)} (-${fmtMoney(v.discountAmount)})</button>`;
+                  }).join('')}
+                </div>
+              </div>`;
+            })() : ''}
             ${!d.isQuote && (d.paymentType === 'deposit' || d.paymentType === 'cod') ? `
               <div class="rounded-xl p-3 border space-y-2 overflow-hidden" style="background:${d.paymentDueDate ? 'var(--rm-primary-soft)' : 'var(--rm-well)'};border-color:${d.paymentDueDate ? 'var(--rm-primary-light)' : 'var(--rm-border)'}">
                 <div class="flex items-center justify-between gap-2">
@@ -1191,21 +1213,27 @@
         }
       }
       let c = state.customers.find(x => x.id === d.customerId || x.name === d.customerName.trim());
-      if (!c) { c = { id: state.nextIds.customer++, name: d.customerName.trim(), phone: d.customerPhone.trim(), returnCount: 0 }; state.customers.push(c); }
+      if (!c) { c = { id: state.nextIds.customer++, name: d.customerName.trim(), phone: d.customerPhone.trim(), returnCount: 0, pointsBalance: 0 }; state.customers.push(c); }
       const t = computeDraftTotals();
       const num = `RM-${String(nowDate.getFullYear()).slice(-2)}${String(nowDate.getMonth() + 1).padStart(2, '0')}-${String(state.orders.length + 1).padStart(3, '0')}`;
       const items = d.cart.map(l => { const p = state.products.find(x => x.id === l.productId); return { productId: p.id, itemName: p.name, itemType: p.type, quantity: l.qty, unitPrice: p.salePrice, unitCost: p.costPrice }; });
       const quoteValidDays = d.isQuote && d.quoteValidity ? Math.max(1, Math.floor(parseNum(d.quoteValidDays) || 7)) : null;
       const paymentDueDate = !d.isQuote && t.remainingAmount > 0 && d.paymentDueDate ? d.paymentDueDate : null;
-      const o = { id: state.nextIds.order++, orderNumber: num, customerId: c.id, customerName: d.customerName.trim(), customerPhone: d.customerPhone.trim(), status: d.isQuote ? 'quote' : 'shipping', paymentType: d.paymentType, paymentMethod: d.paymentMethod, subtotal: t.subtotal, discount: t.discount, shippingFee: t.shipping, totalAmount: t.totalAmount, paidAmount: t.paidAmount, remainingAmount: t.remainingAmount, totalCost: t.totalCost, quoteValidDays, paymentDueDate, createdAt: new Date().toISOString(), items };
+      const pointsEarned = !d.isQuote && state.settings.loyaltyEnabled ? Math.floor(t.totalAmount / Math.max(1, state.settings.loyaltyEarnAmount)) : 0;
+      const o = { id: state.nextIds.order++, orderNumber: num, customerId: c.id, customerName: d.customerName.trim(), customerPhone: d.customerPhone.trim(), status: d.isQuote ? 'quote' : 'shipping', paymentType: d.paymentType, paymentMethod: d.paymentMethod, subtotal: t.subtotal, discount: t.discount, shippingFee: t.shipping, totalAmount: t.totalAmount, paidAmount: t.paidAmount, remainingAmount: t.remainingAmount, totalCost: t.totalCost, quoteValidDays, paymentDueDate, pointsEarned, createdAt: new Date().toISOString(), items };
       state.orders.push(o);
+      if (pointsEarned > 0) c.pointsBalance = (c.pointsBalance || 0) + pointsEarned;
+      if (d.voucherId) {
+        const uv = (state.vouchers || []).find(v => v.id === d.voucherId);
+        if (uv) { uv.usedAt = new Date().toISOString(); uv.orderId = o.id; }
+      }
       if (!d.isQuote) {
         for (const it of items) if (it.itemType === 'product') {
           const p = state.products.find(x => x.id === it.productId);
           if (p) { p.stockQty = Math.max(0, p.stockQty - it.quantity); state.stockMovements.push({ id: state.nextIds.movement++, productId: p.id, productName: p.name, movementType: 'sale', quantityDelta: -it.quantity, unitCost: it.unitCost, note: `طلب #${num}`, createdAt: o.createdAt }); }
         }
       }
-      ui.draft = { isQuote: false, customerId: null, customerName: '', customerPhone: '', cart: [], paymentType: 'full', paymentMethod: 'cash', deposit: '', shipping: '0', discount: '0', quoteValidity: false, quoteValidDays: '7', paymentDueDate: '' };
+      ui.draft = { isQuote: false, customerId: null, customerName: '', customerPhone: '', cart: [], paymentType: 'full', paymentMethod: 'cash', deposit: '', shipping: '0', discount: '0', quoteValidity: false, quoteValidDays: '7', paymentDueDate: '', voucherId: null };
       showToast(`تم حفظ السجل #${num}`);
       openOrderDetail(o.id);
     }
@@ -1290,7 +1318,7 @@
         <div onclick="openCustomerOrdersModal(${c.id})" class="rm-card rounded-2xl p-3.5 space-y-2 cursor-pointer">
           <div class="flex items-start justify-between gap-2">
             <div>
-              <div class="flex items-center flex-wrap gap-1.5"><span class="text-sm font-extrabold">${esc(c.name)}</span>${c.orderCount >= 2 ? badgeHtml('VIP','success') : ''}${c.returnCount >= 2 ? badgeHtml(`تحذير: ${c.returnCount} مرتجع`,'danger') : c.returnCount === 1 ? badgeHtml('1 مرتجع','warning') : ''}</div>
+              <div class="flex items-center flex-wrap gap-1.5"><span class="text-sm font-extrabold">${esc(c.name)}</span>${c.orderCount >= 2 ? badgeHtml('VIP','success') : ''}${state.settings.loyaltyEnabled ? badgeHtml(`⭐ ${c.pointsBalance || 0} نقطة`, 'info') : ''}${c.returnCount >= 2 ? badgeHtml(`تحذير: ${c.returnCount} مرتجع`,'danger') : c.returnCount === 1 ? badgeHtml('1 مرتجع','warning') : ''}</div>
               <div class="text-xs mt-0.5" style="color:var(--rm-muted)">${esc(c.phone)} • ${c.orderCount} طلب</div>
             </div>
             <button onclick="event.stopPropagation();showToast('واتساب لـ ${esc(c.name)}')" class="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style="background:var(--rm-success-bg);color:var(--rm-success)">${ICONS.wa}</button>
@@ -1427,6 +1455,41 @@
                   ? `${buildPreviewQrSvg(s.storeLink.trim())}<div class="text-xs font-bold text-center" style="color:var(--rm-muted)">${esc(s.qrLabel || 'امسح للتواصل مع المتجر')}</div>`
                   : `<div class="text-xs text-center py-2" style="color:var(--rm-muted)">مكان الـ QR فارغ حالياً في الفواتير — ارفع صورة QR الخاصة بك ليظهر في كل الإيصالات تلقائياً.</div>`}
             </div>
+          </div>
+
+          <!-- Loyalty Program Card -->
+          <div class="rm-card rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex-1">
+                <h2 class="text-sm font-extrabold">⭐ برنامج نقاط الولاء والفاوتشر</h2>
+                <p class="text-xs mt-0.5" style="color:var(--rm-muted)">اختياري: شغّله لو حابب تكافئ عملاءك بنقاط تتحول لفاوتشر خصم.</p>
+              </div>
+              <button type="button" onclick="state.settings.loyaltyEnabled=!state.settings.loyaltyEnabled;render();showToast(state.settings.loyaltyEnabled?'تم تشغيل برنامج الولاء':'تم إيقاف برنامج الولاء')" class="px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0 transition" style="${s.loyaltyEnabled ? 'background:var(--rm-primary);color:#FFFFFF' : 'background:var(--rm-well);color:var(--rm-muted)'}">
+                ${s.loyaltyEnabled ? 'تشغيل ✓' : 'مُطفأ'}
+              </button>
+            </div>
+            ${s.loyaltyEnabled ? `
+              <div class="space-y-2.5 pt-2 border-t" style="border-color:var(--rm-border)">
+                <div>
+                  <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">كل كام مبلغ مشتريات = 1 نقطة؟</label>
+                  <input type="number" min="1" value="${s.loyaltyEarnAmount}" oninput="state.settings.loyaltyEarnAmount=Math.max(1,parseNum(this.value)||10)" class="rm-input w-full rounded-xl px-3 py-2 outline-none" />
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">كل كم نقطة؟</label>
+                    <input type="number" min="1" value="${s.loyaltyRedeemPoints}" oninput="state.settings.loyaltyRedeemPoints=Math.max(1,Math.floor(parseNum(this.value)||100))" class="rm-input w-full rounded-xl px-3 py-2 outline-none" />
+                  </div>
+                  <div>
+                    <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">تعمل كم فلوس؟</label>
+                    <input type="number" min="1" value="${s.loyaltyRedeemValue}" oninput="state.settings.loyaltyRedeemValue=Math.max(1,parseNum(this.value)||20)" class="rm-input w-full rounded-xl px-3 py-2 outline-none" />
+                  </div>
+                </div>
+                <div>
+                  <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">مدة صلاحية الفاوتشر (بالأيام)</label>
+                  <input type="number" min="1" value="${s.loyaltyVoucherDays}" oninput="state.settings.loyaltyVoucherDays=Math.max(1,Math.floor(parseNum(this.value)||30))" class="rm-input w-full rounded-xl px-3 py-2 outline-none" />
+                </div>
+              </div>
+            ` : ''}
           </div>
 
           <button onclick="saveSettingsForm()" class="w-full py-3 rounded-xl text-white text-sm font-extrabold" style="background:var(--rm-primary)">حفظ الإعدادات</button>
@@ -1612,11 +1675,32 @@
       showToast(`تم اختيار العميل: ${c.name}`);
     }
 
+    function issuePreviewVoucher(cid) {
+      const c = state.customers.find(x => x.id === cid);
+      const s = state.settings;
+      if (!c) return;
+      const pts = c.pointsBalance || 0;
+      const minPts = Math.max(1, s.loyaltyRedeemPoints);
+      if (pts < minPts) return showToast(`يحتاج العميل على الأقل ${minPts} نقطة`);
+      const val = Math.round(((pts / minPts) * s.loyaltyRedeemValue) * 100) / 100;
+      const exp = new Date(Date.now() + Math.max(1, s.loyaltyVoucherDays) * 86400000).toISOString().slice(0, 10);
+      const code = `RMV-${cid}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+      state.vouchers = state.vouchers || [];
+      state.vouchers.unshift({ id: Date.now(), customerId: cid, code, pointsUsed: pts, discountAmount: val, expiresAt: exp, usedAt: null, orderId: null });
+      c.pointsBalance = 0;
+      showToast(`تم إصدار فاوتشر ${code} بقيمة ${fmtMoney(val)}`);
+      openCustomerOrdersModal(cid);
+      render();
+    }
+
     function openCustomerOrdersModal(cid) {
       const c = getCustomersWithMetrics().find(x => x.id === cid);
       if (!c) return;
+      const s = state.settings;
       const ords = state.orders.filter(o => o.customerId === cid).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      const vList = (state.vouchers || []).filter(v => v.customerId === cid);
       const toneMap = { quote: 'info', shipping: 'warning', delivered: 'success', returned: 'danger' };
+      const ptsVal = ((c.pointsBalance || 0) / Math.max(1, s.loyaltyRedeemPoints)) * s.loyaltyRedeemValue;
       openModal(`سجل العميل: ${c.name}`, `
         <div class="space-y-3">
           <div class="text-xs" style="color:var(--rm-muted)">${esc(c.phone || 'بدون رقم')}</div>
@@ -1625,6 +1709,21 @@
             <div class="rm-well rounded-xl p-2 text-center"><div class="text-xs" style="color:var(--rm-muted)">المشتريات</div><div class="text-xs font-black mt-0.5 tabular-nums" style="color:var(--rm-primary)">${fmtMoney(c.totalSpent)}</div></div>
             <div class="rm-well rounded-xl p-2 text-center"><div class="text-xs" style="color:var(--rm-muted)">المتبقي</div><div class="text-xs font-black mt-0.5 tabular-nums" style="color:${c.totalDue > 0 ? 'var(--rm-danger)' : 'var(--rm-muted)'}">${fmtMoney(c.totalDue)}</div></div>
           </div>
+          ${s.loyaltyEnabled ? `
+            <div class="rounded-xl p-2.5 border space-y-2" style="background:var(--rm-primary-soft);border-color:var(--rm-primary-light)">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-extrabold">⭐ رصيد النقاط: ${c.pointsBalance || 0} نقطة</div>
+                  <div class="text-[11px]" style="color:var(--rm-text-sec)">تساوي ${fmtMoney(ptsVal)}</div>
+                </div>
+                <button type="button" onclick="issuePreviewVoucher(${c.id})" class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold text-white" style="background:var(--rm-primary)">تحويل لفاوتشر</button>
+              </div>
+              ${vList.slice(0, 3).map(v => `
+                <div class="rounded-lg p-2 flex items-center justify-between gap-2 text-[11px]" style="background:var(--rm-card)">
+                  <div><span class="font-extrabold">🎁 ${esc(v.code)} • ${fmtMoney(v.discountAmount)}</span><div style="color:var(--rm-muted)">${v.usedAt ? 'تم استخدامه' : `ساري حتى ${esc(v.expiresAt)}`}</div></div>
+                  ${!v.usedAt ? `<button type="button" onclick="showToast('تم تجهيز رسالة واتساب للفاوتشر ${esc(v.code)}')" class="px-2 py-1 rounded font-bold" style="background:var(--rm-success-bg);color:var(--rm-success)">واتساب</button>` : ''}
+                </div>`).join('')}
+            </div>` : ''}
           <div class="space-y-2 max-h-64 overflow-y-auto">
             ${ords.length === 0 ? `<div class="text-center py-6 text-xs" style="color:var(--rm-muted)">لا توجد طلبات مسجلة لهذا العميل حتى الآن.</div>` : ords.map(o => `
               <div onclick="closeModal();openOrderDetail(${o.id})" class="rm-well rounded-xl p-2.5 cursor-pointer space-y-1">

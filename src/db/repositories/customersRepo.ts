@@ -1,5 +1,5 @@
 import { getDb } from '@/db/client';
-import type { Customer, CustomerWithMetrics } from '@/types/models';
+import type { Customer, CustomerVoucher, CustomerWithMetrics, StoreSettings } from '@/types/models';
 
 interface CustomerRow {
   id: number;
@@ -8,6 +8,7 @@ interface CustomerRow {
   address: string | null;
   notes: string | null;
   return_count: number;
+  points_balance: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -20,6 +21,7 @@ function mapCustomer(row: CustomerRow): Customer {
     address: row.address,
     notes: row.notes,
     returnCount: row.return_count,
+    pointsBalance: row.points_balance ?? 0,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -214,4 +216,93 @@ export async function getRetentionSummary(): Promise<RetentionSummary> {
     avgOrderValue,
     dormantCount,
   };
+}
+
+interface VoucherRow {
+  id: number;
+  customer_id: number;
+  code: string;
+  points_used: number;
+  discount_amount: number;
+  expires_at: string;
+  used_at: string | null;
+  order_id: number | null;
+  created_at: string;
+}
+
+function mapVoucher(row: VoucherRow): CustomerVoucher {
+  return {
+    id: row.id,
+    customerId: row.customer_id,
+    code: row.code,
+    pointsUsed: row.points_used,
+    discountAmount: row.discount_amount,
+    expiresAt: row.expires_at,
+    usedAt: row.used_at,
+    orderId: row.order_id,
+    createdAt: row.created_at,
+  };
+}
+
+export async function listCustomerVouchers(
+  customerId: number,
+  activeOnly = false
+): Promise<CustomerVoucher[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<VoucherRow>(
+    'SELECT * FROM customer_vouchers WHERE customer_id = ? ORDER BY created_at DESC, id DESC',
+    [customerId]
+  );
+  const mapped = rows.map(mapVoucher);
+  if (!activeOnly) return mapped;
+  const today = new Date().toISOString().slice(0, 10);
+  return mapped.filter((v) => !v.usedAt && v.expiresAt.slice(0, 10) >= today);
+}
+
+export async function issueCustomerVoucher(params: {
+  customerId: number;
+  pointsToRedeem: number;
+  settings: StoreSettings;
+}): Promise<CustomerVoucher> {
+  const db = await getDb();
+  const { customerId, pointsToRedeem, settings } = params;
+  const pts = Math.floor(pointsToRedeem);
+  if (pts <= 0) throw new Error('عدد النقاط غير صالح.');
+
+  const cust = await db.getFirstAsync<CustomerRow>('SELECT * FROM customers WHERE id = ?', [
+    customerId,
+  ]);
+  if (!cust) throw new Error('العميل غير موجود.');
+  const currentPts = cust.points_balance ?? 0;
+  if (currentPts < pts) {
+    throw new Error('رصيد نقاط العميل لا يكفي.');
+  }
+
+  const ratePts = Math.max(1, settings.loyaltyRedeemPoints);
+  const rateVal = Math.max(0.01, settings.loyaltyRedeemValue);
+  const discountAmount = Math.round(((pts / ratePts) * rateVal) * 100) / 100;
+  if (discountAmount <= 0) throw new Error('قيمة الفاوتشر لا يمكن أن تكون صفراً.');
+
+  const now = new Date();
+  const expires = new Date(now.getTime() + Math.max(1, settings.loyaltyVoucherDays) * 86400000);
+  const code = `RMV-${customerId}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      'UPDATE customers SET points_balance = MAX(0, COALESCE(points_balance, 0) - ?), updated_at = ? WHERE id = ?',
+      [pts, now.toISOString(), customerId]
+    );
+    await db.runAsync(
+      `INSERT INTO customer_vouchers (customer_id, code, points_used, discount_amount, expires_at, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [customerId, code, pts, discountAmount, expires.toISOString().slice(0, 10), now.toISOString()]
+    );
+  });
+
+  const created = await db.getFirstAsync<VoucherRow>(
+    'SELECT * FROM customer_vouchers WHERE code = ?',
+    [code]
+  );
+  if (!created) throw new Error('تعذر إنشاء الفاوتشر.');
+  return mapVoucher(created);
 }

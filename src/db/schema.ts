@@ -20,6 +20,11 @@ CREATE TABLE IF NOT EXISTS store_settings (
   account_user_id TEXT,
   last_backup_at TEXT,
   theme_mode TEXT NOT NULL DEFAULT 'light',
+  loyalty_enabled INTEGER NOT NULL DEFAULT 0,
+  loyalty_earn_amount REAL NOT NULL DEFAULT 10,
+  loyalty_redeem_points INTEGER NOT NULL DEFAULT 100,
+  loyalty_redeem_value REAL NOT NULL DEFAULT 20,
+  loyalty_voucher_days INTEGER NOT NULL DEFAULT 30,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -58,8 +63,22 @@ CREATE TABLE IF NOT EXISTS customers (
   address TEXT,
   notes TEXT,
   return_count INTEGER NOT NULL DEFAULT 0,
+  points_balance INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS customer_vouchers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  customer_id INTEGER NOT NULL,
+  code TEXT NOT NULL UNIQUE,
+  points_used INTEGER NOT NULL,
+  discount_amount REAL NOT NULL,
+  expires_at TEXT NOT NULL,
+  used_at TEXT,
+  order_id INTEGER,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS orders (
@@ -81,6 +100,9 @@ CREATE TABLE IF NOT EXISTS orders (
   notes TEXT,
   quote_valid_days INTEGER,
   payment_due_date TEXT,
+  points_earned INTEGER NOT NULL DEFAULT 0,
+  voucher_id INTEGER,
+  voucher_discount REAL NOT NULL DEFAULT 0,
   is_deleted INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
