@@ -103,6 +103,7 @@ export default function CreateOrderScreen() {
   const [qaSaving, setQaSaving] = useState(false);
   const [customerSearch, setCustomerSearch] = useState('');
   const [productSearch, setProductSearch] = useState('');
+  const [showAllProducts, setShowAllProducts] = useState(false);
 
   const filteredCustomers = useMemo(() => {
     const q = customerSearch.trim().toLowerCase();
@@ -496,36 +497,61 @@ export default function CreateOrderScreen() {
                   />
                 </View>
 
-                {filteredProducts.length === 0 ? (
+                {!productSearch.trim() && !showAllProducts ? (
+                  <Pressable
+                    onPress={() => setShowAllProducts(true)}
+                    style={{
+                      paddingVertical: 8,
+                      borderRadius: RADIUS.md,
+                      backgroundColor: colors.surfaceAlt,
+                      borderWidth: 1,
+                      borderColor: colors.border,
+                      alignItems: 'center',
+                    }}
+                  >
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary }}>
+                      عرض كل الأصناف ({products.length})
+                    </Text>
+                  </Pressable>
+                ) : filteredProducts.length === 0 ? (
                   <Text style={{ color: colors.textMuted, fontSize: 12, textAlign: 'center', paddingVertical: 8 }}>
                     لا يوجد صنف مطابق للبحث.
                   </Text>
                 ) : (
-                  <View style={styles.productsWrap}>
-                    {filteredProducts.map((p) => {
-                      const inCart = cart.find((l) => l.product.id === p.id);
-                      return (
-                        <Pressable
-                          key={p.id}
-                          onPress={() => addToCart(p)}
-                          style={[
-                            styles.prodChip,
-                            {
-                              backgroundColor: inCart ? colors.primarySoft : colors.surfaceAlt,
-                              borderColor: inCart ? colors.primary : colors.border,
-                            },
-                          ]}
-                        >
-                          <Text style={[styles.prodChipName, { color: colors.text }]} numberOfLines={1}>
-                            {p.name}
-                          </Text>
-                          <Text style={[styles.prodChipPrice, { color: colors.textMuted }]}>
-                            {formatMoney(p.salePrice, currency)}
-                            {p.type === 'product' ? ` • متاح ${p.stockQty}` : ' • خدمة'}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
+                  <View style={{ gap: 8 }}>
+                    <View style={styles.productsWrap}>
+                      {filteredProducts.map((p) => {
+                        const inCart = cart.find((l) => l.product.id === p.id);
+                        return (
+                          <Pressable
+                            key={p.id}
+                            onPress={() => addToCart(p)}
+                            style={[
+                              styles.prodChip,
+                              {
+                                backgroundColor: inCart ? colors.primarySoft : colors.surfaceAlt,
+                                borderColor: inCart ? colors.primary : colors.border,
+                              },
+                            ]}
+                          >
+                            <Text style={[styles.prodChipName, { color: colors.text }]} numberOfLines={1}>
+                              {p.name}
+                            </Text>
+                            <Text style={[styles.prodChipPrice, { color: colors.textMuted }]}>
+                              {formatMoney(p.salePrice, currency)}
+                              {p.type === 'product' ? ` • متاح ${p.stockQty}` : ' • خدمة'}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                    {!productSearch.trim() && showAllProducts ? (
+                      <Pressable onPress={() => setShowAllProducts(false)} style={{ alignItems: 'center', paddingVertical: 4 }}>
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textMuted }}>
+                          إخفاء القائمة ▲
+                        </Text>
+                      </Pressable>
+                    ) : null}
                   </View>
                 )}
               </>
