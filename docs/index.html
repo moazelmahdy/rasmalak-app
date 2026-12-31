@@ -292,7 +292,31 @@
       };
     }
 
-    let state = buildInitialState();
+    const STORAGE_KEY = 'rasmalak_preview_state_v1';
+    function loadSavedState() {
+      const base = buildInitialState();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return base;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return base;
+        return {
+          ...base,
+          ...parsed,
+          settings: { ...base.settings, ...(parsed.settings || {}) },
+          nextIds: { ...base.nextIds, ...(parsed.nextIds || {}) },
+        };
+      } catch {
+        return base;
+      }
+    }
+    function savePreviewState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {}
+    }
+
+    let state = loadSavedState();
     const nowDate = new Date();
     const ui = {
       tab: 'profits',
@@ -2105,6 +2129,7 @@
     }
 
     function render() {
+      savePreviewState();
       document.getElementById('appShell').setAttribute('data-theme', state.settings.themeMode);
       renderHeader();
       renderBottomNav();
