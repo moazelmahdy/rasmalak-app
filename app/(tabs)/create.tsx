@@ -1087,7 +1087,7 @@ export default function CreateOrderScreen() {
           style={[styles.submitBtn, { backgroundColor: colors.primary }, qaSaving && { opacity: 0.6 }]}
         >
           <Text style={[styles.submitBtnText, { color: colors.textInverse }]}>
-            {qaSaving ? 'جاري الحفظ...' : 'حفظ وإضافة للطلب مباشرة'}
+            {qaSaving ? 'جاري الحفظ...' : 'حفظ في المخزون وإضافة للطلب مباشرة'}
           </Text>
         </Pressable>
       </AppModal>
