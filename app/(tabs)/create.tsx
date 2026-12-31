@@ -582,9 +582,26 @@ export default function CreateOrderScreen() {
                   gap: 8,
                 }}
               >
-                <Text style={{ fontSize: 12, fontWeight: '800', color: colors.text }}>
-                  🔔 تذكير موعد سداد المتبقي (اختياري)
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: colors.text }}>
+                    🔔 تذكير موعد سداد المتبقي (اختياري)
+                  </Text>
+                  {paymentDueDate ? (
+                    <Pressable
+                      onPress={() => setPaymentDueDate('')}
+                      style={{
+                        paddingHorizontal: 8,
+                        paddingVertical: 3,
+                        borderRadius: RADIUS.full,
+                        backgroundColor: colors.dangerBg,
+                      }}
+                    >
+                      <Text style={{ fontSize: 11, fontWeight: '800', color: colors.danger }}>
+                        ✕ إلغاء التذكير
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                </View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
                   {[
                     { label: 'اليوم', days: 0 },

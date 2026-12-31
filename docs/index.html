@@ -1134,16 +1134,19 @@
               <div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">خصم</label><input type="text" inputmode="decimal" value="${esc(d.discount)}" oninput="ui.draft.discount=this.value;updateDraftSummary()" class="rm-input w-full rounded-xl px-3 py-2 outline-none" /></div>
             </div>
             ${!d.isQuote && (d.paymentType === 'deposit' || d.paymentType === 'cod') ? `
-              <div class="rounded-xl p-3 border space-y-2" style="background:${d.paymentDueDate ? 'var(--rm-primary-soft)' : 'var(--rm-well)'};border-color:${d.paymentDueDate ? 'var(--rm-primary-light)' : 'var(--rm-border)'}">
-                <div class="text-xs font-extrabold">🔔 تذكير موعد سداد المتبقي (اختياري)</div>
-                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              <div class="rounded-xl p-3 border space-y-2 overflow-hidden" style="background:${d.paymentDueDate ? 'var(--rm-primary-soft)' : 'var(--rm-well)'};border-color:${d.paymentDueDate ? 'var(--rm-primary-light)' : 'var(--rm-border)'}">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="text-xs font-extrabold">🔔 تذكير موعد سداد المتبقي (اختياري)</div>
+                  ${d.paymentDueDate ? `<button type="button" onclick="ui.draft.paymentDueDate='';render()" class="px-2 py-0.5 rounded-full text-[11px] font-extrabold shrink-0" style="background:var(--rm-danger-bg);color:var(--rm-danger)">✕ إلغاء التذكير</button>` : ''}
+                </div>
+                <div class="flex items-center flex-wrap gap-1.5">
                   ${[['اليوم',0],['بعد 3 أيام',3],['بعد أسبوع',7],['بعد أسبوعين',14],['بعد شهر',30]].map(([lbl, days]) => {
                     const dt = new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
                     const act = d.paymentDueDate === dt;
                     return `<button type="button" onclick="ui.draft.paymentDueDate=ui.draft.paymentDueDate==='${dt}'?'':'${dt}';render()" class="px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap shrink-0 border" style="${act ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-card);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${lbl}</button>`;
                   }).join('')}
                 </div>
-                <input type="date" value="${esc(d.paymentDueDate)}" oninput="ui.draft.paymentDueDate=this.value" class="rm-input w-full rounded-xl px-3 py-2 outline-none" />
+                <input type="date" value="${esc(d.paymentDueDate)}" oninput="ui.draft.paymentDueDate=this.value;render()" class="rm-input w-full box-border rounded-xl px-3 py-2 outline-none text-xs" />
               </div>
             ` : ''}
             ${d.isQuote ? `
