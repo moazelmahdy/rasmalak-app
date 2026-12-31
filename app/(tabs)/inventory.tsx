@@ -368,19 +368,26 @@ export default function InventoryScreen() {
                   onPress={() => setFilter(f.key)}
                   style={[
                     styles.filterChip,
-                    {
-                      backgroundColor: active ? colors.primary : colors.surface,
-                      borderColor: active ? colors.primary : colors.border,
-                    },
+                    f.key === 'low_stock'
+                      ? {
+                          backgroundColor: active ? colors.danger : colors.dangerBg,
+                          borderColor: colors.danger,
+                        }
+                      : {
+                          backgroundColor: active ? colors.primary : colors.surface,
+                          borderColor: active ? colors.primary : colors.border,
+                        },
                   ]}
                 >
                   <Text
                     style={[
                       styles.filterText,
-                      { color: active ? colors.textInverse : colors.textSecondary },
+                      f.key === 'low_stock'
+                        ? { color: active ? colors.textInverse : colors.danger }
+                        : { color: active ? colors.textInverse : colors.textSecondary },
                     ]}
                   >
-                    {f.label}
+                    {f.key === 'low_stock' ? `⚠️ ${f.label}` : f.label}
                   </Text>
                 </Pressable>
               );
@@ -423,7 +430,7 @@ export default function InventoryScreen() {
                             label={item.customTypeLabel || (isProduct ? 'منتج' : 'خدمة')}
                             tone={isProduct ? 'info' : 'purple'}
                           />
-                          {isLow ? <StatusBadge label="أوشك على النفاد" tone="warning" /> : null}
+                          {isLow ? <StatusBadge label="أوشك على النفاد" tone="danger" /> : null}
                         </View>
                         {item.sku ? (
                           <Text style={[styles.skuText, { color: colors.textMuted }]}>
