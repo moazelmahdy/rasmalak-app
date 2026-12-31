@@ -427,6 +427,21 @@ export async function exportProductPerformanceAsPdf(params: {
 }): Promise<string> {
   const { rows, periodLabel, sortLabel, settings } = params;
   const currency = settings.currency;
+  const totalUnits = rows.reduce((s, r) => s + r.unitsSold, 0);
+  const totalRevenue = rows.reduce((s, r) => s + r.revenue, 0);
+  const totalProfit = rows.reduce((s, r) => s + r.grossProfit, 0);
+  const totalMargin = totalRevenue > 0 ? (totalProfit / totalRevenue) * 100 : 0;
+
+  const byUnitsDesc = [...rows].sort((a, b) => b.unitsSold - a.unitsSold || b.revenue - a.revenue);
+  const byUnitsAsc = [...rows].sort((a, b) => a.unitsSold - b.unitsSold || a.revenue - b.revenue);
+  const byMarginDesc = [...rows].sort((a, b) => b.marginPercent - a.marginPercent || b.grossProfit - a.grossProfit);
+  const byMarginAsc = [...rows].sort((a, b) => a.marginPercent - b.marginPercent || a.grossProfit - b.grossProfit);
+
+  const mostSold = byUnitsDesc[0];
+  const leastSold = byUnitsAsc[0];
+  const bestMargin = byMarginDesc[0];
+  const worstMargin = byMarginAsc[0];
+
   const tableRows = rows
     .map((r, idx) => `
       <tr>
@@ -449,9 +464,13 @@ export async function exportProductPerformanceAsPdf(params: {
     .head { background: #0F172A; color: #fff; padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; }
     .head h1 { margin: 0; font-size: 18px; }
     .head p { margin: 4px 0 0; font-size: 12px; color: #CBD5E1; }
+    .insights { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px 18px; background: #F8FAFC; border-bottom: 1px solid #E2E8F0; }
+    .insight { background: #fff; border: 1px solid #E2E8F0; border-radius: 10px; padding: 8px 12px; font-size: 12px; }
+    .insight span { color: #64748B; display: block; font-size: 11px; margin-bottom: 2px; }
     table { width: 100%; border-collapse: collapse; }
     th { background: #F1F5F9; padding: 10px 12px; font-size: 12px; color: #475569; text-align: right; border-bottom: 1px solid #CBD5E1; }
     td { padding: 9px 12px; font-size: 13px; border-bottom: 1px solid #E2E8F0; }
+    .total-row td { background: #F0FDF4; font-weight: 900; border-top: 2px solid #86EFAC; border-bottom: none; }
   </style>
 </head>
 <body>
@@ -463,6 +482,13 @@ export async function exportProductPerformanceAsPdf(params: {
       </div>
       <div style="font-size:12px;color:#CBD5E1;">راس مالك</div>
     </div>
+    ${rows.length > 0 ? `
+    <div class="insights">
+      <div class="insight"><span>🏆 الأكثر مبيعاً</span><strong>${escapeHtml(mostSold.name)}</strong> (${mostSold.unitsSold} قطعة)</div>
+      <div class="insight"><span>📉 الأقل مبيعاً</span><strong>${escapeHtml(leastSold.name)}</strong> (${leastSold.unitsSold} قطعة)</div>
+      <div class="insight"><span>📈 أكثر هامش ربح</span><strong>${escapeHtml(bestMargin.name)}</strong> (${bestMargin.marginPercent.toFixed(1)}%)</div>
+      <div class="insight"><span>⚠️ أقل هامش ربح</span><strong>${escapeHtml(worstMargin.name)}</strong> (${worstMargin.marginPercent.toFixed(1)}%)</div>
+    </div>` : ''}
     <table>
       <thead>
         <tr>
@@ -474,7 +500,16 @@ export async function exportProductPerformanceAsPdf(params: {
           <th style="text-align:left;">الهامش</th>
         </tr>
       </thead>
-      <tbody>${tableRows}</tbody>
+      <tbody>
+        ${tableRows}
+        <tr class="total-row">
+          <td colspan="2">المجموع (التوتال)</td>
+          <td style="text-align:center;">${totalUnits}</td>
+          <td>${escapeHtml(formatMoney(totalRevenue, currency))}</td>
+          <td style="color:${totalProfit >= 0 ? '#15803D' : '#B91C1C'};">${escapeHtml(formatMoney(totalProfit, currency))}</td>
+          <td style="text-align:left;">${totalMargin.toFixed(1)}%</td>
+        </tr>
+      </tbody>
     </table>
   </div>
 </body>

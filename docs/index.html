@@ -729,20 +729,49 @@
                     <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                       ${tabs.map(([k, l]) => `<button type="button" onclick="ui.perfSort='${k}';render()" class="px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 border" style="${ui.perfSort === k ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${l}</button>`).join('')}
                     </div>
-                    ${sorted.length === 0 ? `<p class="text-xs" style="color:var(--rm-muted)">لا توجد مبيعات في ${esc(periodLabel)} بعد.</p>` : `
-                      <div class="divide-y" style="border-color:var(--rm-border)">
-                        ${sorted.map(r => `
-                          <div class="py-2 flex items-center justify-between gap-2" style="border-color:var(--rm-border)">
-                            <div class="min-w-0">
-                              <div class="text-xs font-bold truncate">${esc(r.name)}</div>
-                              <div class="text-xs" style="color:var(--rm-muted)">مباع ${r.unitsSold} قطعة • ${fmtMoney(r.revenue)}</div>
-                            </div>
-                            <div class="text-left shrink-0">
-                              <div class="text-xs font-extrabold tabular-nums" style="color:${r.grossProfit >= 0 ? 'var(--rm-success)' : 'var(--rm-danger)'}">${fmtMoney(r.grossProfit)}</div>
-                              <div class="text-[11px] font-bold" style="color:var(--rm-muted)">هامش ${r.marginPercent.toFixed(1)}%</div>
-                            </div>
-                          </div>`).join('')}
-                      </div>`}
+                    ${sorted.length === 0 ? `<p class="text-xs" style="color:var(--rm-muted)">لا توجد مبيعات في ${esc(periodLabel)} بعد.</p>` : (() => {
+                      const byUnitsDesc = [...sorted].sort((a, b) => b.unitsSold - a.unitsSold || b.revenue - a.revenue);
+                      const byUnitsAsc = [...sorted].sort((a, b) => a.unitsSold - b.unitsSold || a.revenue - b.revenue);
+                      const byMarginDesc = [...sorted].sort((a, b) => b.marginPercent - a.marginPercent || b.grossProfit - a.grossProfit);
+                      const byMarginAsc = [...sorted].sort((a, b) => a.marginPercent - b.marginPercent || a.grossProfit - b.grossProfit);
+                      const totalUnits = sorted.reduce((s, r) => s + r.unitsSold, 0);
+                      const totalRev = sorted.reduce((s, r) => s + r.revenue, 0);
+                      const totalProf = sorted.reduce((s, r) => s + r.grossProfit, 0);
+                      const avgMargin = totalRev > 0 ? (totalProf / totalRev) * 100 : 0;
+                      const cards = [
+                        ['🏆 الأكثر مبيعاً', byUnitsDesc[0].name, `${byUnitsDesc[0].unitsSold} قطعة`],
+                        ['📉 الأقل مبيعاً', byUnitsAsc[0].name, `${byUnitsAsc[0].unitsSold} قطعة`],
+                        ['📈 أكثر هامش ربح', byMarginDesc[0].name, `${byMarginDesc[0].marginPercent.toFixed(1)}%`],
+                        ['⚠️ أقل هامش ربح', byMarginAsc[0].name, `${byMarginAsc[0].marginPercent.toFixed(1)}%`],
+                      ];
+                      return `
+                        <div class="grid grid-cols-2 gap-1.5">
+                          ${cards.map(([t, n, sub]) => `<div class="rm-well rounded-xl p-2"><div class="text-[10px] font-bold" style="color:var(--rm-muted)">${t}</div><div class="text-xs font-extrabold truncate">${esc(n)}</div><div class="text-[11px] font-bold" style="color:var(--rm-primary)">${sub}</div></div>`).join('')}
+                        </div>
+                        <div class="divide-y" style="border-color:var(--rm-border)">
+                          ${sorted.map(r => `
+                            <div class="py-2 flex items-center justify-between gap-2" style="border-color:var(--rm-border)">
+                              <div class="min-w-0">
+                                <div class="text-xs font-bold truncate">${esc(r.name)}</div>
+                                <div class="text-xs" style="color:var(--rm-muted)">مباع ${r.unitsSold} قطعة • ${fmtMoney(r.revenue)}</div>
+                              </div>
+                              <div class="text-left shrink-0">
+                                <div class="text-xs font-extrabold tabular-nums" style="color:${r.grossProfit >= 0 ? 'var(--rm-success)' : 'var(--rm-danger)'}">${fmtMoney(r.grossProfit)}</div>
+                                <div class="text-[11px] font-bold" style="color:var(--rm-muted)">هامش ${r.marginPercent.toFixed(1)}%</div>
+                              </div>
+                            </div>`).join('')}
+                        </div>
+                        <div class="rounded-xl p-2.5 flex items-center justify-between gap-2" style="background:var(--rm-success-bg)">
+                          <div>
+                            <div class="text-xs font-black">المجموع (التوتال)</div>
+                            <div class="text-[11px] font-bold" style="color:var(--rm-text-sec)">${totalUnits} قطعة • مبيعات ${fmtMoney(totalRev)}</div>
+                          </div>
+                          <div class="text-left shrink-0">
+                            <div class="text-xs font-black tabular-nums" style="color:var(--rm-success)">${fmtMoney(totalProf)}</div>
+                            <div class="text-[11px] font-extrabold" style="color:var(--rm-text-sec)">هامش ${avgMargin.toFixed(1)}%</div>
+                          </div>
+                        </div>`;
+                    })()}
                   </div>` : ''}
               </div>`;
           })()}
@@ -1557,6 +1586,14 @@
         return a.unitsSold - b.unitsSold || a.revenue - b.revenue;
       });
       if (!sorted.length) return showToast(`لا توجد مبيعات في ${periodLabel} لتصديرها`);
+      const byUnitsDesc = [...sorted].sort((a, b) => b.unitsSold - a.unitsSold || b.revenue - a.revenue);
+      const byUnitsAsc = [...sorted].sort((a, b) => a.unitsSold - b.unitsSold || a.revenue - b.revenue);
+      const byMarginDesc = [...sorted].sort((a, b) => b.marginPercent - a.marginPercent || b.grossProfit - a.grossProfit);
+      const byMarginAsc = [...sorted].sort((a, b) => a.marginPercent - b.marginPercent || a.grossProfit - b.grossProfit);
+      const totalUnits = sorted.reduce((s, r) => s + r.unitsSold, 0);
+      const totalRev = sorted.reduce((s, r) => s + r.revenue, 0);
+      const totalProf = sorted.reduce((s, r) => s + r.grossProfit, 0);
+      const avgMargin = totalRev > 0 ? (totalProf / totalRev) * 100 : 0;
       const trs = sorted.map((r, i) => `<tr class="border-b border-slate-200"><td class="py-1.5 px-2 text-xs">${i + 1}</td><td class="py-1.5 px-2 text-xs font-bold">${esc(r.name)}</td><td class="py-1.5 px-2 text-xs text-center">${r.unitsSold}</td><td class="py-1.5 px-2 text-xs font-extrabold tabular-nums ${r.grossProfit >= 0 ? 'text-emerald-700' : 'text-red-700'}">${fmtMoney(r.grossProfit)}</td><td class="py-1.5 px-2 text-xs font-extrabold text-left tabular-nums">${r.marginPercent.toFixed(1)}%</td></tr>`).join('');
       openModal(`تحليل أداء المنتجات — ${esc(periodLabel)}`, `
         <div class="space-y-3">
@@ -1565,9 +1602,23 @@
               <div><div class="text-xs font-extrabold">${esc(state.settings.storeName)}</div><div class="text-[11px] text-slate-300">${esc(periodLabel)} • ${sortLabels[ui.perfSort]}</div></div>
               <span class="text-[11px] text-slate-300">راس مالك</span>
             </div>
+            <div class="grid grid-cols-2 gap-1.5 p-2.5 bg-slate-50 border-b border-slate-200 text-[11px]">
+              <div class="bg-white border border-slate-200 rounded-lg p-1.5"><div class="text-slate-500">🏆 الأكثر مبيعاً</div><div class="font-extrabold truncate">${esc(byUnitsDesc[0].name)}</div><div class="text-teal-700 font-bold">${byUnitsDesc[0].unitsSold} قطعة</div></div>
+              <div class="bg-white border border-slate-200 rounded-lg p-1.5"><div class="text-slate-500">📉 الأقل مبيعاً</div><div class="font-extrabold truncate">${esc(byUnitsAsc[0].name)}</div><div class="text-teal-700 font-bold">${byUnitsAsc[0].unitsSold} قطعة</div></div>
+              <div class="bg-white border border-slate-200 rounded-lg p-1.5"><div class="text-slate-500">📈 أكثر هامش ربح</div><div class="font-extrabold truncate">${esc(byMarginDesc[0].name)}</div><div class="text-teal-700 font-bold">${byMarginDesc[0].marginPercent.toFixed(1)}%</div></div>
+              <div class="bg-white border border-slate-200 rounded-lg p-1.5"><div class="text-slate-500">⚠️ أقل هامش ربح</div><div class="font-extrabold truncate">${esc(byMarginAsc[0].name)}</div><div class="text-teal-700 font-bold">${byMarginAsc[0].marginPercent.toFixed(1)}%</div></div>
+            </div>
             <table class="w-full text-right">
               <thead class="bg-slate-100 text-[11px] text-slate-600"><tr><th class="py-1.5 px-2">#</th><th class="py-1.5 px-2">المنتج</th><th class="py-1.5 px-2 text-center">مباع</th><th class="py-1.5 px-2">الربح</th><th class="py-1.5 px-2 text-left">الهامش</th></tr></thead>
-              <tbody>${trs}</tbody>
+              <tbody>
+                ${trs}
+                <tr class="bg-emerald-50 font-black border-t-2 border-emerald-300">
+                  <td colspan="2" class="py-2 px-2 text-xs">المجموع (التوتال)</td>
+                  <td class="py-2 px-2 text-xs text-center">${totalUnits}</td>
+                  <td class="py-2 px-2 text-xs tabular-nums ${totalProf >= 0 ? 'text-emerald-700' : 'text-red-700'}">${fmtMoney(totalProf)}</td>
+                  <td class="py-2 px-2 text-xs text-left tabular-nums">${avgMargin.toFixed(1)}%</td>
+                </tr>
+              </tbody>
             </table>
           </div>
           <button type="button" onclick="window.print()" class="w-full py-3 rounded-xl text-white text-sm font-extrabold" style="background:var(--rm-primary)">طباعة / حفظ كـ PDF</button>

@@ -483,39 +483,109 @@ export default function ProfitsScreen() {
                         لا توجد مبيعات في {periodLabel} بعد.
                       </Text>
                     ) : (
-                      sortedPerf.map((row, idx) => (
-                        <View
-                          key={row.name}
-                          style={[
-                            styles.expenseRow,
-                            idx < sortedPerf.length - 1 && {
-                              borderBottomWidth: 1,
-                              borderBottomColor: colors.border,
-                            },
-                          ]}
-                        >
-                          <View style={{ flex: 1 }}>
-                            <Text style={[styles.expenseCat, { color: colors.text }]}>{row.name}</Text>
-                            <Text style={[styles.mutedSmall, { color: colors.textMuted }]}>
-                              مباع {row.unitsSold} قطعة • مبيعات {formatMoney(row.revenue, currency)}
-                            </Text>
-                          </View>
-                          <View style={{ alignItems: 'flex-start' }}>
-                            <Text
-                              style={{
-                                fontSize: 12,
-                                fontWeight: '800',
-                                color: row.grossProfit >= 0 ? colors.success : colors.danger,
-                              }}
-                            >
-                              {formatMoney(row.grossProfit, currency)}
-                            </Text>
-                            <Text style={[styles.mutedSmall, { color: colors.textSecondary }]}>
-                              هامش {row.marginPercent.toFixed(1)}%
-                            </Text>
-                          </View>
-                        </View>
-                      ))
+                      <>
+                        {(() => {
+                          const byUnitsDesc = [...sortedPerf].sort((a, b) => b.unitsSold - a.unitsSold || b.revenue - a.revenue);
+                          const byUnitsAsc = [...sortedPerf].sort((a, b) => a.unitsSold - b.unitsSold || a.revenue - b.revenue);
+                          const byMarginDesc = [...sortedPerf].sort((a, b) => b.marginPercent - a.marginPercent || b.grossProfit - a.grossProfit);
+                          const byMarginAsc = [...sortedPerf].sort((a, b) => a.marginPercent - b.marginPercent || a.grossProfit - b.grossProfit);
+                          const totalUnits = sortedPerf.reduce((s, r) => s + r.unitsSold, 0);
+                          const totalRev = sortedPerf.reduce((s, r) => s + r.revenue, 0);
+                          const totalProf = sortedPerf.reduce((s, r) => s + r.grossProfit, 0);
+                          const avgMargin = totalRev > 0 ? (totalProf / totalRev) * 100 : 0;
+                          const cards = [
+                            { title: '🏆 الأكثر مبيعاً', name: byUnitsDesc[0].name, sub: `${byUnitsDesc[0].unitsSold} قطعة` },
+                            { title: '📉 الأقل مبيعاً', name: byUnitsAsc[0].name, sub: `${byUnitsAsc[0].unitsSold} قطعة` },
+                            { title: '📈 أكثر هامش ربح', name: byMarginDesc[0].name, sub: `${byMarginDesc[0].marginPercent.toFixed(1)}%` },
+                            { title: '⚠️ أقل هامش ربح', name: byMarginAsc[0].name, sub: `${byMarginAsc[0].marginPercent.toFixed(1)}%` },
+                          ];
+                          return (
+                            <>
+                              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                                {cards.map((c) => (
+                                  <View
+                                    key={c.title}
+                                    style={{
+                                      width: '48%',
+                                      backgroundColor: colors.surfaceAlt,
+                                      borderWidth: 1,
+                                      borderColor: colors.border,
+                                      borderRadius: RADIUS.md,
+                                      padding: 8,
+                                      gap: 2,
+                                    }}
+                                  >
+                                    <Text style={{ fontSize: 10, fontWeight: '700', color: colors.textMuted }}>{c.title}</Text>
+                                    <Text style={{ fontSize: 12, fontWeight: '800', color: colors.text }} numberOfLines={1}>{c.name}</Text>
+                                    <Text style={{ fontSize: 11, fontWeight: '700', color: colors.primary }}>{c.sub}</Text>
+                                  </View>
+                                ))}
+                              </View>
+                              {sortedPerf.map((row, idx) => (
+                                <View
+                                  key={row.name}
+                                  style={[
+                                    styles.expenseRow,
+                                    idx < sortedPerf.length - 1 && {
+                                      borderBottomWidth: 1,
+                                      borderBottomColor: colors.border,
+                                    },
+                                  ]}
+                                >
+                                  <View style={{ flex: 1 }}>
+                                    <Text style={[styles.expenseCat, { color: colors.text }]}>{row.name}</Text>
+                                    <Text style={[styles.mutedSmall, { color: colors.textMuted }]}>
+                                      مباع {row.unitsSold} قطعة • مبيعات {formatMoney(row.revenue, currency)}
+                                    </Text>
+                                  </View>
+                                  <View style={{ alignItems: 'flex-start' }}>
+                                    <Text
+                                      style={{
+                                        fontSize: 12,
+                                        fontWeight: '800',
+                                        color: row.grossProfit >= 0 ? colors.success : colors.danger,
+                                      }}
+                                    >
+                                      {formatMoney(row.grossProfit, currency)}
+                                    </Text>
+                                    <Text style={[styles.mutedSmall, { color: colors.textSecondary }]}>
+                                      هامش {row.marginPercent.toFixed(1)}%
+                                    </Text>
+                                  </View>
+                                </View>
+                              ))}
+                              <View
+                                style={{
+                                  flexDirection: 'row',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'center',
+                                  backgroundColor: colors.successBg,
+                                  borderRadius: RADIUS.md,
+                                  padding: 10,
+                                  marginTop: 4,
+                                }}
+                              >
+                                <View>
+                                  <Text style={{ fontSize: 12, fontWeight: '900', color: colors.text }}>
+                                    المجموع (التوتال)
+                                  </Text>
+                                  <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textSecondary }}>
+                                    {totalUnits} قطعة • مبيعات {formatMoney(totalRev, currency)}
+                                  </Text>
+                                </View>
+                                <View style={{ alignItems: 'flex-start' }}>
+                                  <Text style={{ fontSize: 13, fontWeight: '900', color: colors.success }}>
+                                    {formatMoney(totalProf, currency)}
+                                  </Text>
+                                  <Text style={{ fontSize: 11, fontWeight: '800', color: colors.textSecondary }}>
+                                    هامش {avgMargin.toFixed(1)}%
+                                  </Text>
+                                </View>
+                              </View>
+                            </>
+                          );
+                        })()}
+                      </>
                     )}
                   </View>
                 ) : null}
