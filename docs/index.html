@@ -937,7 +937,7 @@
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
                   <div class="flex items-center flex-wrap gap-1.5">
-                    <span class="text-sm font-extrabold">${esc(o.customerName)}</span>
+                    ${o.customerId ? `<button type="button" onclick="event.stopPropagation();openCustomerOrdersModal(${o.customerId})" class="text-sm font-extrabold flex items-center gap-1 hover:underline" style="color:var(--rm-primary)"><span>👤</span><span>${esc(o.customerName)}</span></button>` : `<span class="text-sm font-extrabold">${esc(o.customerName)}</span>`}
                     ${badgeHtml(ORDER_STATUS_LABELS[o.status], toneMap[o.status])}
                   </div>
                   <div class="text-xs mt-0.5" style="color:var(--rm-muted)">#${esc(o.orderNumber)} • ${fmtDate(o.createdAt)}</div>
@@ -1289,17 +1289,21 @@
 
           <div class="space-y-2.5">
             ${list.map(c => `
-              <div class="rm-card rounded-2xl p-3.5 space-y-2">
+              <div onclick="openCustomerOrdersModal(${c.id})" class="rm-card rounded-2xl p-3.5 space-y-2 cursor-pointer">
                 <div class="flex items-start justify-between gap-2">
                   <div>
                     <div class="flex items-center flex-wrap gap-1.5"><span class="text-sm font-extrabold">${esc(c.name)}</span>${c.orderCount >= 2 ? badgeHtml('VIP','success') : ''}${c.returnCount >= 2 ? badgeHtml(`تحذير: ${c.returnCount} مرتجع`,'danger') : c.returnCount === 1 ? badgeHtml('1 مرتجع','warning') : ''}</div>
                     <div class="text-xs mt-0.5" style="color:var(--rm-muted)">${esc(c.phone)} • ${c.orderCount} طلب</div>
                   </div>
-                  <button onclick="showToast('واتساب لـ ${esc(c.name)}')" class="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style="background:var(--rm-success-bg);color:var(--rm-success)">${ICONS.wa}</button>
+                  <button onclick="event.stopPropagation();showToast('واتساب لـ ${esc(c.name)}')" class="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style="background:var(--rm-success-bg);color:var(--rm-success)">${ICONS.wa}</button>
                 </div>
                 <div class="flex justify-between pt-2 border-t text-xs" style="border-color:var(--rm-border)">
                   <span>المشتريات: <strong class="tabular-nums">${fmtMoney(c.totalSpent)}</strong></span>
                   <span>المتبقي: <strong class="tabular-nums" style="color:${c.totalDue > 0 ? 'var(--rm-danger)' : 'var(--rm-muted)'}">${fmtMoney(c.totalDue)}</strong></span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-2 border-t" style="border-color:var(--rm-border)">
+                  <button type="button" onclick="event.stopPropagation();openCustomerOrdersModal(${c.id})" class="py-1.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1" style="background:var(--rm-well);color:var(--rm-primary)">سجل الطلبات (${c.orderCount})</button>
+                  <button type="button" onclick="event.stopPropagation();startOrderForCustomer(${c.id})" class="py-1.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1" style="background:var(--rm-primary-soft);color:var(--rm-primary)">+ طلب جديد</button>
                 </div>
               </div>`).join('')}
           </div>
@@ -1560,6 +1564,49 @@
             <input type="text" oninput="filterCustomerPicker(this.value)" placeholder="ابحث باسم العميل أو رقم الجوال..." class="flex-1 bg-transparent outline-none" style="color:var(--rm-text)" />
           </div>
           <div id="customerPickerList" class="divide-y" style="border-color:var(--rm-border)">${buildCustomerPickerRows('')}</div>
+        </div>`);
+    }
+
+    function startOrderForCustomer(cid) {
+      const c = state.customers.find(x => x.id === cid);
+      if (!c) return;
+      closeModal();
+      ui.draft.customerId = c.id;
+      ui.draft.customerName = c.name;
+      ui.draft.customerPhone = c.phone || '';
+      ui.tab = 'create';
+      render();
+      showToast(`تم اختيار العميل: ${c.name}`);
+    }
+
+    function openCustomerOrdersModal(cid) {
+      const c = getCustomersWithMetrics().find(x => x.id === cid);
+      if (!c) return;
+      const ords = state.orders.filter(o => o.customerId === cid).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      const toneMap = { quote: 'info', shipping: 'warning', delivered: 'success', returned: 'danger' };
+      openModal(`سجل العميل: ${c.name}`, `
+        <div class="space-y-3">
+          <div class="text-xs" style="color:var(--rm-muted)">${esc(c.phone || 'بدون رقم')}</div>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="rm-well rounded-xl p-2 text-center"><div class="text-xs" style="color:var(--rm-muted)">الطلبات</div><div class="text-xs font-black mt-0.5">${c.orderCount}</div></div>
+            <div class="rm-well rounded-xl p-2 text-center"><div class="text-xs" style="color:var(--rm-muted)">المشتريات</div><div class="text-xs font-black mt-0.5 tabular-nums" style="color:var(--rm-primary)">${fmtMoney(c.totalSpent)}</div></div>
+            <div class="rm-well rounded-xl p-2 text-center"><div class="text-xs" style="color:var(--rm-muted)">المتبقي</div><div class="text-xs font-black mt-0.5 tabular-nums" style="color:${c.totalDue > 0 ? 'var(--rm-danger)' : 'var(--rm-muted)'}">${fmtMoney(c.totalDue)}</div></div>
+          </div>
+          <div class="space-y-2 max-h-64 overflow-y-auto">
+            ${ords.length === 0 ? `<div class="text-center py-6 text-xs" style="color:var(--rm-muted)">لا توجد طلبات مسجلة لهذا العميل حتى الآن.</div>` : ords.map(o => `
+              <div onclick="closeModal();openOrderDetail(${o.id})" class="rm-well rounded-xl p-2.5 cursor-pointer space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-extrabold">#${esc(o.orderNumber)}</span>
+                  ${badgeHtml(ORDER_STATUS_LABELS[o.status], toneMap[o.status])}
+                </div>
+                <div class="text-[11px]" style="color:var(--rm-muted)">${fmtDate(o.createdAt)}</div>
+                <div class="flex justify-between text-xs font-bold">
+                  <span>الإجمالي: ${fmtMoney(o.totalAmount)}</span>
+                  <span style="color:${o.remainingAmount > 0 ? 'var(--rm-danger)' : 'var(--rm-success)'}">${o.remainingAmount > 0 ? `متبقي: ${fmtMoney(o.remainingAmount)}` : 'مدفوع بالكامل'}</span>
+                </div>
+              </div>`).join('')}
+          </div>
+          <button type="button" onclick="startOrderForCustomer(${c.id})" class="w-full py-2.5 rounded-xl text-xs font-extrabold text-white" style="background:var(--rm-primary)">+ إنشاء طلب جديد للعميل</button>
         </div>`);
     }
 

@@ -106,10 +106,16 @@ export async function listOrders(params: {
   months?: number[];
   filter?: OrderListFilter;
   search?: string;
+  customerId?: number;
 }): Promise<Order[]> {
   const db = await getDb();
   const clauses: string[] = ['is_deleted = 0'];
   const args: (string | number)[] = [];
+
+  if (params.customerId) {
+    clauses.push('customer_id = ?');
+    args.push(params.customerId);
+  }
 
   if (params.months && params.months.length > 0) {
     const prefixes = params.months.map((m) => toYearMonthPrefix(params.year, m));
@@ -154,6 +160,15 @@ export async function listOrders(params: {
     args
   );
 
+  return rows.map((row) => mapOrder(row));
+}
+
+export async function listOrdersByCustomer(customerId: number): Promise<Order[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<OrderRow>(
+    `SELECT * FROM orders WHERE is_deleted = 0 AND customer_id = ? ORDER BY created_at DESC, id DESC`,
+    [customerId]
+  );
   return rows.map((row) => mapOrder(row));
 }
 

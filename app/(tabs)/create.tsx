@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   AlertTriangle,
   Check,
@@ -65,6 +65,7 @@ const PAYMENT_METHODS: PaymentMethod[] = [
 
 export default function CreateOrderScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ customerId?: string }>();
   const { settings, subscription, colors, refreshTick, triggerRefresh } = useApp();
   const currency = settings?.currency ?? 'EGP';
 
@@ -116,6 +117,17 @@ export default function CreateOrderScreen() {
   useEffect(() => {
     void loadRefs();
   }, [loadRefs, refreshTick]);
+
+  useEffect(() => {
+    const cid = Number(params.customerId);
+    if (!cid || customers.length === 0) return;
+    const found = customers.find((c) => c.id === cid);
+    if (found) {
+      setSelectedCustomer(found);
+      setCustomerName(found.name);
+      setCustomerPhone(found.phone);
+    }
+  }, [params.customerId, customers]);
 
   const addToCart = (product: Product) => {
     setCart((prev) => {

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
+  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -10,7 +11,8 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MessageCircle, Search, Send, Users } from 'lucide-react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { FileText, MessageCircle, Plus, Search, Send, Users, X } from 'lucide-react-native';
 import { EmptyState } from '@/components/EmptyState';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -23,9 +25,10 @@ import {
   type CustomerSegmentFilter,
   type RetentionSummary,
 } from '@/db/repositories/customersRepo';
+import { listOrdersByCustomer } from '@/db/repositories/ordersRepo';
 import { openWhatsAppMessage } from '@/services/whatsapp';
-import type { CustomerWithMetrics } from '@/types/models';
-import { formatMoney, formatPercent } from '@/utils/format';
+import type { CustomerWithMetrics, Order, OrderStatus } from '@/types/models';
+import { formatDateTime, formatMoney, formatPercent, ORDER_STATUS_LABELS } from '@/utils/format';
 
 const SEGMENTS: { key: CustomerSegmentFilter; label: string }[] = [
   { key: 'all', label: 'الكل' },
@@ -35,7 +38,16 @@ const SEGMENTS: { key: CustomerSegmentFilter; label: string }[] = [
   { key: 'credit', label: 'باقي حساب' },
 ];
 
+const ORDER_STATUS_TONE: Record<OrderStatus, 'info' | 'warning' | 'success' | 'danger' | 'neutral'> = {
+  quote: 'info',
+  shipping: 'warning',
+  delivered: 'success',
+  returned: 'danger',
+};
+
 export default function CustomersScreen() {
+  const router = useRouter();
+  const params = useLocalSearchParams<{ customerId?: string }>();
   const { settings, subscription, colors, refreshTick } = useApp();
   const currency = settings?.currency ?? 'EGP';
 
@@ -47,6 +59,10 @@ export default function CustomersScreen() {
   const [allCustomers, setAllCustomers] = useState<CustomerWithMetrics[]>([]);
   const [customers, setCustomers] = useState<CustomerWithMetrics[]>([]);
   const [campaignOpen, setCampaignOpen] = useState(false);
+
+  const [selectedCustomer, setSelectedCustomer] = useState<CustomerWithMetrics | null>(null);
+  const [customerOrders, setCustomerOrders] = useState<Order[]>([]);
+  const [loadingCustomerOrders, setLoadingCustomerOrders] = useState(false);
 
   const loadData = useCallback(async () => {
     const [ret, allList, filteredList] = await Promise.all([
@@ -62,6 +78,26 @@ export default function CustomersScreen() {
   useEffect(() => {
     void loadData();
   }, [loadData, refreshTick]);
+
+  const openCustomerOrders = useCallback(async (c: CustomerWithMetrics) => {
+    setSelectedCustomer(c);
+    setLoadingCustomerOrders(true);
+    try {
+      const ords = await listOrdersByCustomer(c.id);
+      setCustomerOrders(ords);
+    } finally {
+      setLoadingCustomerOrders(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const cid = Number(params.customerId);
+    if (!cid || allCustomers.length === 0) return;
+    const found = allCustomers.find((c) => c.id === cid);
+    if (found) {
+      void openCustomerOrders(found);
+    }
+  }, [params.customerId, allCustomers, openCustomerOrders]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -208,8 +244,9 @@ export default function CustomersScreen() {
             />
           ) : (
             customers.map((c) => (
-              <View
+              <Pressable
                 key={c.id}
+                onPress={() => void openCustomerOrders(c)}
                 style={[
                   styles.card,
                   CARD_ELEVATION,
@@ -268,11 +305,155 @@ export default function CustomersScreen() {
                     </Text>
                   </Text>
                 </View>
-              </View>
+
+                <View style={[styles.cardActions, { borderTopColor: colors.border }]}>
+                  <Pressable
+                    onPress={() => void openCustomerOrders(c)}
+                    style={[styles.cardActionBtn, { backgroundColor: colors.surfaceAlt }]}
+                  >
+                    <FileText size={13} color={colors.primary} />
+                    <Text style={[styles.cardActionText, { color: colors.primary }]}>
+                      سجل الطلبات ({c.orderCount})
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() =>
+                      router.push({ pathname: '/(tabs)/create', params: { customerId: String(c.id) } })
+                    }
+                    style={[styles.cardActionBtn, { backgroundColor: colors.primarySoft }]}
+                  >
+                    <Plus size={13} color={colors.primary} />
+                    <Text style={[styles.cardActionText, { color: colors.primary }]}>طلب جديد</Text>
+                  </Pressable>
+                </View>
+              </Pressable>
             ))
           )}
         </ScrollView>
       </View>
+
+      <Modal
+        visible={selectedCustomer !== null}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setSelectedCustomer(null)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
+            <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.modalTitle, { color: colors.text }]}>
+                  {selectedCustomer?.name}
+                </Text>
+                <Text style={[styles.meta, { color: colors.textMuted }]}>
+                  {selectedCustomer?.phone || 'بدون رقم'}
+                </Text>
+              </View>
+              <Pressable onPress={() => setSelectedCustomer(null)} style={styles.closeBtn}>
+                <X size={20} color={colors.textSecondary} />
+              </Pressable>
+            </View>
+
+            {selectedCustomer ? (
+              <View style={styles.modalKpiRow}>
+                <View style={[styles.modalKpiBox, { backgroundColor: colors.surfaceAlt }]}>
+                  <Text style={[styles.kpiLabel, { color: colors.textMuted }]}>الطلبات</Text>
+                  <Text style={[styles.modalKpiVal, { color: colors.text }]}>
+                    {selectedCustomer.orderCount}
+                  </Text>
+                </View>
+                <View style={[styles.modalKpiBox, { backgroundColor: colors.surfaceAlt }]}>
+                  <Text style={[styles.kpiLabel, { color: colors.textMuted }]}>المشتريات</Text>
+                  <Text style={[styles.modalKpiVal, { color: colors.primary }]}>
+                    {formatMoney(selectedCustomer.totalSpent, currency)}
+                  </Text>
+                </View>
+                <View style={[styles.modalKpiBox, { backgroundColor: colors.surfaceAlt }]}>
+                  <Text style={[styles.kpiLabel, { color: colors.textMuted }]}>المتبقي</Text>
+                  <Text
+                    style={[
+                      styles.modalKpiVal,
+                      { color: selectedCustomer.totalDue > 0 ? colors.danger : colors.textMuted },
+                    ]}
+                  >
+                    {formatMoney(selectedCustomer.totalDue, currency)}
+                  </Text>
+                </View>
+              </View>
+            ) : null}
+
+            <ScrollView contentContainerStyle={styles.modalList}>
+              {loadingCustomerOrders ? (
+                <Text style={[styles.emptyModalText, { color: colors.textMuted }]}>
+                  جاري تحميل طلبات العميل...
+                </Text>
+              ) : customerOrders.length === 0 ? (
+                <Text style={[styles.emptyModalText, { color: colors.textMuted }]}>
+                  لا توجد طلبات مسجلة لهذا العميل حتى الآن.
+                </Text>
+              ) : (
+                customerOrders.map((o) => (
+                  <Pressable
+                    key={o.id}
+                    onPress={() => {
+                      setSelectedCustomer(null);
+                      router.push(`/order/${o.id}`);
+                    }}
+                    style={[
+                      styles.custOrderItem,
+                      { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+                    ]}
+                  >
+                    <View style={styles.custOrderTop}>
+                      <Text style={[styles.custOrderNum, { color: colors.text }]}>
+                        #{o.orderNumber}
+                      </Text>
+                      <StatusBadge
+                        label={ORDER_STATUS_LABELS[o.status]}
+                        tone={ORDER_STATUS_TONE[o.status]}
+                      />
+                    </View>
+                    <Text style={[styles.meta, { color: colors.textMuted }]}>
+                      {formatDateTime(o.createdAt)}
+                    </Text>
+                    <View style={styles.custOrderMoney}>
+                      <Text style={[styles.statItem, { color: colors.textSecondary }]}>
+                        الإجمالي:{' '}
+                        <Text style={[styles.statStrong, { color: colors.text }]}>
+                          {formatMoney(o.totalAmount, currency)}
+                        </Text>
+                      </Text>
+                      {o.remainingAmount > 0 ? (
+                        <Text style={[styles.statItem, { color: colors.danger }]}>
+                          متبقي: {formatMoney(o.remainingAmount, currency)}
+                        </Text>
+                      ) : (
+                        <Text style={[styles.statItem, { color: colors.success }]}>مدفوع بالكامل</Text>
+                      )}
+                    </View>
+                  </Pressable>
+                ))
+              )}
+            </ScrollView>
+
+            {selectedCustomer ? (
+              <Pressable
+                onPress={() => {
+                  const cid = selectedCustomer.id;
+                  setSelectedCustomer(null);
+                  router.push({ pathname: '/(tabs)/create', params: { customerId: String(cid) } });
+                }}
+                style={[styles.newOrderForCustBtn, { backgroundColor: colors.primary }]}
+              >
+                <Plus size={16} color={colors.textInverse} />
+                <Text style={[styles.newOrderForCustText, { color: colors.textInverse }]}>
+                  إنشاء طلب جديد للعميل
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+      </Modal>
 
       <WhatsAppCampaignModal
         visible={campaignOpen}
@@ -322,4 +503,38 @@ const styles = StyleSheet.create({
   statsRow: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 8, borderTopWidth: 1 },
   statItem: { fontSize: 12 },
   statStrong: { fontWeight: '800' },
+  cardActions: { flexDirection: 'row', gap: 8, paddingTop: 8, borderTopWidth: 1 },
+  cardActionBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 8,
+    borderRadius: RADIUS.md,
+  },
+  cardActionText: { fontSize: 12, fontWeight: '800' },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.5)', justifyContent: 'flex-end' },
+  modalCard: { borderTopLeftRadius: RADIUS.xl, borderTopRightRadius: RADIUS.xl, maxHeight: '85%', padding: SPACING.lg, gap: 12 },
+  modalHeader: { flexDirection: 'row', alignItems: 'center', paddingBottom: 10, borderBottomWidth: 1 },
+  modalTitle: { fontSize: 16, fontWeight: '900' },
+  closeBtn: { padding: 6 },
+  modalKpiRow: { flexDirection: 'row', gap: 8 },
+  modalKpiBox: { flex: 1, borderRadius: RADIUS.md, padding: 10, alignItems: 'center', gap: 2 },
+  modalKpiVal: { fontSize: 13, fontWeight: '900' },
+  modalList: { gap: 8, paddingBottom: 8 },
+  emptyModalText: { textAlign: 'center', paddingVertical: 24, fontSize: 13 },
+  custOrderItem: { borderRadius: RADIUS.md, borderWidth: 1, padding: 12, gap: 6 },
+  custOrderTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  custOrderNum: { fontSize: 13, fontWeight: '800' },
+  custOrderMoney: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 2 },
+  newOrderForCustBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 12,
+    borderRadius: RADIUS.md,
+  },
+  newOrderForCustText: { fontSize: 14, fontWeight: '800' },
 });

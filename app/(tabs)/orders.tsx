@@ -21,6 +21,7 @@ import {
   RotateCcw,
   Search,
   Trash2,
+  User,
 } from 'lucide-react-native';
 import { AppModal } from '@/components/AppModal';
 import { EmptyState } from '@/components/EmptyState';
@@ -351,9 +352,29 @@ export default function OrdersScreen() {
                   <View style={styles.orderTop}>
                     <View style={{ flex: 1, gap: 3 }}>
                       <View style={styles.nameRow}>
-                        <Text style={[styles.customerName, { color: colors.text }]}>
-                          {order.customerName}
-                        </Text>
+                        <Pressable
+                          disabled={!order.customerId}
+                          onPress={(e) => {
+                            e.stopPropagation();
+                            if (order.customerId) {
+                              router.push({
+                                pathname: '/(tabs)/customers',
+                                params: { customerId: String(order.customerId) },
+                              });
+                            }
+                          }}
+                          style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+                        >
+                          {order.customerId ? <User size={13} color={colors.primary} /> : null}
+                          <Text
+                            style={[
+                              styles.customerName,
+                              { color: order.customerId ? colors.primary : colors.text },
+                            ]}
+                          >
+                            {order.customerName}
+                          </Text>
+                        </Pressable>
                         <StatusBadge
                           label={ORDER_STATUS_LABELS[order.status]}
                           tone={STATUS_TONE[order.status]}
