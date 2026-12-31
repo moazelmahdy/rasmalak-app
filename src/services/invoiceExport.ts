@@ -138,6 +138,9 @@ export function buildReceiptHtml(params: {
         </div>
         <div class="meta-col">
           <p><strong>التاريخ:</strong> ${escapeHtml(formatShortDate(order.createdAt))}</p>
+          ${order.status === 'quote' && order.quoteValidDays && order.quoteValidDays > 0
+            ? `<p style="color:#7C3AED;font-weight:700;"><strong>العرض ساري إلى:</strong> ${escapeHtml(formatShortDate(new Date(new Date(order.createdAt).getTime() + order.quoteValidDays * 86400000).toISOString()))} (${order.quoteValidDays} أيام)</p>`
+            : ''}
           <p><strong>الدفع:</strong> ${escapeHtml(PAYMENT_TYPE_LABELS[order.paymentType])} (${escapeHtml(PAYMENT_METHOD_LABELS[order.paymentMethod])})</p>
         </div>
       </div>

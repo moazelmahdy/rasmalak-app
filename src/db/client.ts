@@ -35,12 +35,21 @@ async function ensureExpensesColumns(db: SQLite.SQLiteDatabase): Promise<void> {
   }
 }
 
+async function ensureOrdersColumns(db: SQLite.SQLiteDatabase): Promise<void> {
+  const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(orders)');
+  const names = new Set(columns.map((c) => c.name));
+  if (!names.has('quote_valid_days')) {
+    await db.execAsync('ALTER TABLE orders ADD COLUMN quote_valid_days INTEGER;');
+  }
+}
+
 async function initializeDatabase(): Promise<SQLite.SQLiteDatabase> {
   const db = await SQLite.openDatabaseAsync(DB_NAME);
   await db.execAsync('PRAGMA journal_mode = WAL;');
   await db.execAsync(SCHEMA_SQL);
   await ensureStoreSettingsColumns(db);
   await ensureExpensesColumns(db);
+  await ensureOrdersColumns(db);
 
   // Ensure singleton store_settings row exists (starts 3-day free Pro trial on first launch).
   const existing = await db.getFirstAsync<{ id: number }>(

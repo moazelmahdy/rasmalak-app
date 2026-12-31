@@ -85,6 +85,8 @@ export default function CreateOrderScreen() {
   const [discountInput, setDiscountInput] = useState('0');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
+  const [quoteValidityEnabled, setQuoteValidityEnabled] = useState(false);
+  const [quoteValidDaysInput, setQuoteValidDaysInput] = useState('7');
 
   // Quick Add Product/Service modal inside Create screen
   const [quickAddOpen, setQuickAddOpen] = useState(false);
@@ -252,6 +254,10 @@ export default function CreateOrderScreen() {
         discount: totals.discount,
         shippingFee: totals.shipping,
         notes,
+        quoteValidDays:
+          isQuote && quoteValidityEnabled
+            ? Math.max(1, Math.floor(parseAmount(quoteValidDaysInput) || 7))
+            : null,
         items: cart.map((line) => ({
           productId: line.product.id,
           itemName: line.product.name,
@@ -571,6 +577,52 @@ export default function CreateOrderScreen() {
                 />
               </View>
             </View>
+
+            {isQuote ? (
+              <View
+                style={{
+                  borderWidth: 1,
+                  borderColor: quoteValidityEnabled ? colors.primary : colors.border,
+                  backgroundColor: quoteValidityEnabled ? colors.primarySoft : colors.surfaceAlt,
+                  borderRadius: RADIUS.md,
+                  padding: 12,
+                  gap: 8,
+                }}
+              >
+                <Pressable
+                  onPress={() => setQuoteValidityEnabled((v) => !v)}
+                  style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+                >
+                  <Text style={{ fontSize: 13, fontWeight: '800', color: colors.text }}>
+                    إضافة مدة صلاحية للعرض (العرض ساري إلى)
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      fontWeight: '800',
+                      color: quoteValidityEnabled ? colors.primary : colors.textMuted,
+                    }}
+                  >
+                    {quoteValidityEnabled ? 'مفعل ✓' : 'إلغاء / غير مفعل'}
+                  </Text>
+                </Pressable>
+                {quoteValidityEnabled ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textSecondary }}>
+                      عدد الأيام:
+                    </Text>
+                    <TextInput
+                      value={quoteValidDaysInput}
+                      onChangeText={setQuoteValidDaysInput}
+                      keyboardType="number-pad"
+                      placeholder="7"
+                      placeholderTextColor={colors.textMuted}
+                      style={[inputStyle, { flex: 1, paddingVertical: 8 }]}
+                    />
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
 
             <TextInput
               value={notes}

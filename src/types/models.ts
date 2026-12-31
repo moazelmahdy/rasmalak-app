@@ -108,6 +108,7 @@ export interface Order {
   remainingAmount: number;
   totalCost: number;
   notes: string | null;
+  quoteValidDays?: number | null;
   isDeleted: boolean;
   createdAt: string;
   updatedAt: string;

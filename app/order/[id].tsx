@@ -257,6 +257,17 @@ export default function OrderDetailScreen() {
               <Text style={styles.infoLine}>الهاتف: {order.customerPhone}</Text>
             ) : null}
             <Text style={styles.infoLine}>التاريخ: {formatShortDate(order.createdAt)}</Text>
+            {order.status === 'quote' && order.quoteValidDays && order.quoteValidDays > 0 ? (
+              <Text style={[styles.infoLine, { color: '#7C3AED', fontWeight: '700' }]}>
+                العرض ساري إلى:{' '}
+                {formatShortDate(
+                  new Date(
+                    new Date(order.createdAt).getTime() + order.quoteValidDays * 86400000
+                  ).toISOString()
+                )}{' '}
+                ({order.quoteValidDays} أيام)
+              </Text>
+            ) : null}
             <Text style={styles.infoLine}>
               الدفع: {PAYMENT_TYPE_LABELS[order.paymentType]} ({PAYMENT_METHOD_LABELS[order.paymentMethod]})
             </Text>

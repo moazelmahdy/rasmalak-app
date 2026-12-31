@@ -304,7 +304,7 @@
       custFilter: 'all',
       custSearch: '',
       expForm: { cat: 'ads', customName: '' },
-      draft: { isQuote: false, customerId: null, customerName: '', customerPhone: '', cart: [], paymentType: 'full', paymentMethod: 'cash', deposit: '', shipping: '0', discount: '0' },
+      draft: { isQuote: false, customerId: null, customerName: '', customerPhone: '', cart: [], paymentType: 'full', paymentMethod: 'cash', deposit: '', shipping: '0', discount: '0', quoteValidity: false, quoteValidDays: '7' },
       calc: { unitCost: '50', extra: '15', salePrice: '120', fixed: '1000' },
       campaign: { segment: 'all', message: CAMPAIGN_TEMPLATES[0].body, queueMode: false, index: 0, sent: 0 },
     };
@@ -859,6 +859,7 @@
               <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1 text-slate-700">
                 <div><strong>العميل:</strong> ${esc(o.customerName)} ${o.customerPhone ? `(${esc(o.customerPhone)})` : ''}</div>
                 <div><strong>التاريخ:</strong> ${fmtDate(o.createdAt)} • <strong>الدفع:</strong> ${PAYMENT_TYPE_LABELS[o.paymentType]}</div>
+                ${o.status === 'quote' && o.quoteValidDays > 0 ? `<div class="font-bold text-violet-700"><strong>العرض ساري إلى:</strong> ${fmtDate(new Date(new Date(o.createdAt).getTime() + o.quoteValidDays * 86400000).toISOString())} (${o.quoteValidDays} أيام)</div>` : ''}
               </div>
               <div class="border border-slate-200 rounded-xl overflow-hidden">
                 <div class="grid grid-cols-12 px-3 py-2 text-xs font-extrabold text-slate-700" style="background:${isBoutique ? '#FFFBEB' : '#E2E8F0'}">
@@ -975,6 +976,15 @@
               <div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">الشحن</label><input type="text" inputmode="decimal" value="${esc(d.shipping)}" oninput="ui.draft.shipping=this.value;updateDraftSummary()" class="rm-input w-full rounded-xl px-3 py-2 outline-none" /></div>
               <div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">خصم</label><input type="text" inputmode="decimal" value="${esc(d.discount)}" oninput="ui.draft.discount=this.value;updateDraftSummary()" class="rm-input w-full rounded-xl px-3 py-2 outline-none" /></div>
             </div>
+            ${d.isQuote ? `
+              <div class="rounded-xl p-3 border space-y-2" style="background:${d.quoteValidity ? 'var(--rm-primary-soft)' : 'var(--rm-well)'};border-color:${d.quoteValidity ? 'var(--rm-primary-light)' : 'var(--rm-border)'}">
+                <button type="button" onclick="ui.draft.quoteValidity=!ui.draft.quoteValidity;render()" class="w-full flex items-center justify-between text-xs font-extrabold">
+                  <span>إضافة مدة صلاحية للعرض (العرض ساري إلى)</span>
+                  <span style="color:${d.quoteValidity ? 'var(--rm-primary)' : 'var(--rm-muted)'}">${d.quoteValidity ? 'مفعل ✓' : 'غير مفعل'}</span>
+                </button>
+                ${d.quoteValidity ? `<div class="flex items-center gap-2"><label class="text-xs font-bold shrink-0" style="color:var(--rm-muted)">عدد الأيام:</label><input type="text" inputmode="numeric" value="${esc(d.quoteValidDays)}" oninput="ui.draft.quoteValidDays=this.value" placeholder="7" class="rm-input flex-1 rounded-xl px-3 py-2 outline-none" /></div>` : ''}
+              </div>
+            ` : ''}
           </div>
 
           <div id="draftSummaryCard" class="rounded-2xl p-3.5 space-y-1.5 text-xs border" style="background:var(--rm-primary-soft);border-color:var(--rm-primary-light)">${draftSummaryHtml(t)}</div>
@@ -1006,7 +1016,8 @@
       const t = computeDraftTotals();
       const num = `RM-${String(nowDate.getFullYear()).slice(-2)}${String(nowDate.getMonth() + 1).padStart(2, '0')}-${String(state.orders.length + 1).padStart(3, '0')}`;
       const items = d.cart.map(l => { const p = state.products.find(x => x.id === l.productId); return { productId: p.id, itemName: p.name, itemType: p.type, quantity: l.qty, unitPrice: p.salePrice, unitCost: p.costPrice }; });
-      const o = { id: state.nextIds.order++, orderNumber: num, customerId: c.id, customerName: d.customerName.trim(), customerPhone: d.customerPhone.trim(), status: d.isQuote ? 'quote' : 'shipping', paymentType: d.paymentType, paymentMethod: d.paymentMethod, subtotal: t.subtotal, discount: t.discount, shippingFee: t.shipping, totalAmount: t.totalAmount, paidAmount: t.paidAmount, remainingAmount: t.remainingAmount, totalCost: t.totalCost, createdAt: new Date().toISOString(), items };
+      const quoteValidDays = d.isQuote && d.quoteValidity ? Math.max(1, Math.floor(parseNum(d.quoteValidDays) || 7)) : null;
+      const o = { id: state.nextIds.order++, orderNumber: num, customerId: c.id, customerName: d.customerName.trim(), customerPhone: d.customerPhone.trim(), status: d.isQuote ? 'quote' : 'shipping', paymentType: d.paymentType, paymentMethod: d.paymentMethod, subtotal: t.subtotal, discount: t.discount, shippingFee: t.shipping, totalAmount: t.totalAmount, paidAmount: t.paidAmount, remainingAmount: t.remainingAmount, totalCost: t.totalCost, quoteValidDays, createdAt: new Date().toISOString(), items };
       state.orders.push(o);
       if (!d.isQuote) {
         for (const it of items) if (it.itemType === 'product') {
@@ -1014,7 +1025,7 @@
           if (p) { p.stockQty = Math.max(0, p.stockQty - it.quantity); state.stockMovements.push({ id: state.nextIds.movement++, productId: p.id, productName: p.name, movementType: 'sale', quantityDelta: -it.quantity, unitCost: it.unitCost, note: `طلب #${num}`, createdAt: o.createdAt }); }
         }
       }
-      ui.draft = { isQuote: false, customerId: null, customerName: '', customerPhone: '', cart: [], paymentType: 'full', paymentMethod: 'cash', deposit: '', shipping: '0', discount: '0' };
+      ui.draft = { isQuote: false, customerId: null, customerName: '', customerPhone: '', cart: [], paymentType: 'full', paymentMethod: 'cash', deposit: '', shipping: '0', discount: '0', quoteValidity: false, quoteValidDays: '7' };
       showToast(`تم حفظ السجل #${num}`);
       openOrderDetail(o.id);
     }

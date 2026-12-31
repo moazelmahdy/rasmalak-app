@@ -27,6 +27,7 @@ interface OrderRow {
   remaining_amount: number;
   total_cost: number;
   notes: string | null;
+  quote_valid_days?: number | null;
   is_deleted: number;
   created_at: string;
   updated_at: string;
@@ -62,6 +63,7 @@ function mapOrder(row: OrderRow, items?: OrderItem[]): Order {
     remainingAmount: row.remaining_amount,
     totalCost: row.total_cost,
     notes: row.notes,
+    quoteValidDays: row.quote_valid_days ?? null,
     isDeleted: Boolean(row.is_deleted),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -179,6 +181,7 @@ export interface CreateOrderInput {
   discount?: number;
   shippingFee?: number;
   notes?: string;
+  quoteValidDays?: number | null;
   items: CreateOrderItemInput[];
   createdAt?: string;
 }
@@ -253,13 +256,18 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
       }
     }
 
+    const quoteValidDays =
+      input.isQuote && input.quoteValidDays && input.quoteValidDays > 0
+        ? Math.floor(input.quoteValidDays)
+        : null;
+
     const res = await db.runAsync(
       `INSERT INTO orders (
         order_number, customer_id, customer_name, customer_phone,
         status, payment_type, payment_method,
         subtotal, discount, shipping_fee, total_amount, paid_amount, remaining_amount, total_cost,
-        notes, is_deleted, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+        notes, quote_valid_days, is_deleted, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
       [
         orderNumber,
         customerId,
@@ -276,6 +284,7 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
         remainingAmount,
         totalCost,
         input.notes?.trim() || null,
+        quoteValidDays,
         now,
         now,
       ]
