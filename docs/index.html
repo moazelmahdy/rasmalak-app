@@ -545,7 +545,6 @@
             <button onclick="closeSubView()" class="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style="background:rgba(255,255,255,0.12)" aria-label="رجوع">${ICONS.arrowBack}</button>
             <h1 class="text-base font-extrabold truncate">${label}</h1>
           </div>
-          <button onclick="toggleTheme()" class="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style="background:rgba(255,255,255,0.12);color:${state.settings.themeMode === 'dark' ? '#FDE68A' : '#FFFFFF'}" aria-label="تبديل الوضع">${state.settings.themeMode === 'dark' ? ICONS.sun : ICONS.moon}</button>
         `;
         return;
       }
@@ -570,7 +569,6 @@
         <div class="flex items-center gap-1.5 shrink-0">
           ${ui.tab === 'inventory' ? `<button onclick="openCalcModal()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-bold text-teal-200" style="background:rgba(255,255,255,0.12)">${ICONS.calc}<span>التسعير</span></button>` : ''}
           <button onclick="openSettings()" class="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border" style="${isPro ? 'background:rgba(245,158,11,0.2);border-color:rgba(251,191,36,0.4);color:#FDE68A' : 'background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.2);color:#E2E8F0'}">${ICONS.crown}<span>${planLabel}</span></button>
-          <button onclick="toggleTheme()" class="w-8 h-8 rounded-full flex items-center justify-center" style="background:rgba(255,255,255,0.12);color:${state.settings.themeMode === 'dark' ? '#FDE68A' : '#FFFFFF'}" aria-label="تبديل الليلي والنهاري">${state.settings.themeMode === 'dark' ? ICONS.sun : ICONS.moon}</button>
           <button onclick="openSettings()" class="w-8 h-8 rounded-full flex items-center justify-center text-white" style="background:rgba(255,255,255,0.12)" aria-label="الإعدادات">${ICONS.settings}</button>
         </div>
       `;

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Crown, Moon, Settings, Sun } from 'lucide-react-native';
+import { Crown, Settings } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { RADIUS, SPACING } from '@/config/theme';
 import { useApp } from '@/context/AppContext';
@@ -13,7 +13,7 @@ interface ScreenHeaderProps {
 
 export function ScreenHeader({ title, subtitle, rightSlot }: ScreenHeaderProps) {
   const router = useRouter();
-  const { subscription, colors, isDark, toggleTheme } = useApp();
+  const { subscription, colors } = useApp();
 
   return (
     <View
@@ -69,18 +69,6 @@ export function ScreenHeader({ title, subtitle, rightSlot }: ScreenHeaderProps) 
             </Text>
           </Pressable>
         ) : null}
-
-        <Pressable
-          onPress={() => void toggleTheme()}
-          style={[styles.iconBtn, { backgroundColor: colors.headerControlBg }]}
-          accessibilityLabel={isDark ? 'تفعيل الوضع النهاري' : 'تفعيل الوضع الليلي'}
-        >
-          {isDark ? (
-            <Sun size={18} color="#FDE68A" />
-          ) : (
-            <Moon size={17} color={colors.headerText} />
-          )}
-        </Pressable>
 
         <Pressable
           onPress={() => router.push('/settings')}
