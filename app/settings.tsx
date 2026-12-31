@@ -602,25 +602,61 @@ export default function SettingsScreen() {
 
         {/* برنامج نقاط الولاء والفاوتشر (اختياري) */}
         <View style={cardStyle}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.cardTitle, { color: colors.text }]}>
-                ⭐ برنامج نقاط الولاء والفاوتشر
-              </Text>
-              <Text style={[styles.helperText, { color: colors.textMuted }]}>
-                اختياري: شغّله لو حابب تكافئ عملاءك بنقاط تتحول لفاوتشر خصم.
-              </Text>
-            </View>
-            <Switch
-              value={loyaltyEnabled}
-              onValueChange={async (val) => {
-                setLoyaltyEnabled(val);
-                setLoyaltyEditing(val);
-                await saveSettings({ loyaltyEnabled: val });
+          <View style={{ gap: 6 }}>
+            <Text style={[styles.cardTitle, { color: colors.text }]}>
+              ⭐ برنامج نقاط الولاء والفاوتشر
+            </Text>
+            <Text style={[styles.helperText, { color: colors.textMuted }]}>
+              اختياري: شغّله لو حابب تكافئ عملاءك بنقاط تتحول لفاوتشر خصم.
+            </Text>
+          </View>
+          <View style={styles.themeRow}>
+            <Pressable
+              onPress={async () => {
+                setLoyaltyEnabled(true);
+                setLoyaltyEditing(true);
+                await saveSettings({ loyaltyEnabled: true });
               }}
-              trackColor={{ false: colors.borderStrong, true: colors.primary }}
-              thumbColor="#FFFFFF"
-            />
+              style={[
+                styles.themeBtn,
+                {
+                  backgroundColor: loyaltyEnabled ? colors.primary : colors.surfaceAlt,
+                  borderColor: loyaltyEnabled ? colors.primary : colors.border,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.themeBtnText,
+                  { color: loyaltyEnabled ? '#FFFFFF' : colors.textSecondary },
+                ]}
+              >
+                تشغيل
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={async () => {
+                setLoyaltyEnabled(false);
+                setLoyaltyEditing(false);
+                await saveSettings({ loyaltyEnabled: false });
+              }}
+              style={[
+                styles.themeBtn,
+                {
+                  backgroundColor: !loyaltyEnabled ? colors.dangerBg : colors.surfaceAlt,
+                  borderColor: !loyaltyEnabled ? colors.danger : colors.border,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.themeBtnText,
+                  { color: !loyaltyEnabled ? colors.danger : colors.textSecondary },
+                ]}
+              >
+                إيقاف
+              </Text>
+            </Pressable>
           </View>
 
           {loyaltyEnabled ? (
