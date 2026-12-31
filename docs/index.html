@@ -1430,15 +1430,6 @@
             </div>
           </div>
 
-          <!-- Theme Toggle Card -->
-          <div class="rm-card rounded-2xl p-4 space-y-2.5">
-            <h2 class="text-sm font-extrabold">مظهر التطبيق (نهاري / ليلي)</h2>
-            <div class="grid grid-cols-2 gap-2">
-              <button onclick="state.settings.themeMode='light';document.getElementById('appShell').setAttribute('data-theme','light');render()" class="py-2.5 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5" style="${!isDark ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${ICONS.sun}<span>الوضع النهاري</span></button>
-              <button onclick="state.settings.themeMode='dark';document.getElementById('appShell').setAttribute('data-theme','dark');render()" class="py-2.5 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5" style="${isDark ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${ICONS.moon}<span>الوضع الليلي</span></button>
-            </div>
-          </div>
-
           <!-- Account & Cloud Backup Shortcut -->
           <button onclick="openAccount()" class="rm-card w-full rounded-2xl p-4 flex items-center gap-3 text-right">
             <span class="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style="background:var(--rm-primary-soft);color:var(--rm-primary)">${ICONS.user}</span>
@@ -1448,6 +1439,15 @@
             </div>
             <span style="color:var(--rm-muted)">‹</span>
           </button>
+
+          <!-- Theme Toggle Card -->
+          <div class="rm-card rounded-2xl p-4 space-y-2.5">
+            <h2 class="text-sm font-extrabold">مظهر التطبيق (نهاري / ليلي)</h2>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="state.settings.themeMode='light';document.getElementById('appShell').setAttribute('data-theme','light');render()" class="py-2.5 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5" style="${!isDark ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${ICONS.sun}<span>الوضع النهاري</span></button>
+              <button onclick="state.settings.themeMode='dark';document.getElementById('appShell').setAttribute('data-theme','dark');render()" class="py-2.5 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5" style="${isDark ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${ICONS.moon}<span>الوضع الليلي</span></button>
+            </div>
+          </div>
 
           <!-- Store Details, Logo & Currency -->
           <div class="rm-card rounded-2xl p-4 space-y-3">

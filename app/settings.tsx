@@ -244,6 +244,31 @@ export default function SettingsScreen() {
           </Pressable>
         </View>
 
+        {/* كارت حساب التاجر والنسخ الاحتياطي السحابي */}
+        <Pressable
+          onPress={() => router.push('/account')}
+          style={[cardStyle, styles.accountShortcut]}
+        >
+          <View style={[styles.accountIcon, { backgroundColor: colors.primarySoft }]}>
+            {isLinked ? (
+              <UserCheck size={22} color={colors.primary} />
+            ) : (
+              <UserCircle2 size={22} color={colors.primary} />
+            )}
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.cardTitle, { color: colors.text }]}>
+              حساب التاجر والنسخ السحابي
+            </Text>
+            <Text style={[styles.accountSub, { color: colors.textMuted }]}>
+              {isLinked
+                ? `مربوط بحساب: ${settings?.accountEmail || 'حساب تاجر'}`
+                : 'وضع محلي (بدون حساب) — اضغط لربط حسابك وحفظ بياناتك'}
+            </Text>
+          </View>
+          <ChevronLeft size={18} color={colors.textMuted} />
+        </Pressable>
+
         {/* كارت مظهر التطبيق (نهاري / ليلي) */}
         <View style={cardStyle}>
           <Text style={[styles.cardTitle, { color: colors.text }]}>مظهر التطبيق (نهاري / ليلي)</Text>
@@ -290,31 +315,6 @@ export default function SettingsScreen() {
             </Pressable>
           </View>
         </View>
-
-        {/* كارت حساب التاجر والنسخ الاحتياطي السحابي */}
-        <Pressable
-          onPress={() => router.push('/account')}
-          style={[cardStyle, styles.accountShortcut]}
-        >
-          <View style={[styles.accountIcon, { backgroundColor: colors.primarySoft }]}>
-            {isLinked ? (
-              <UserCheck size={22} color={colors.primary} />
-            ) : (
-              <UserCircle2 size={22} color={colors.primary} />
-            )}
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.cardTitle, { color: colors.text }]}>
-              حساب التاجر والنسخ السحابي
-            </Text>
-            <Text style={[styles.accountSub, { color: colors.textMuted }]}>
-              {isLinked
-                ? `مربوط بحساب: ${settings?.accountEmail || 'حساب تاجر'}`
-                : 'وضع محلي (بدون حساب) — اضغط لربط حسابك وحفظ بياناتك'}
-            </Text>
-          </View>
-          <ChevronLeft size={18} color={colors.textMuted} />
-        </Pressable>
 
         {/* بيانات المتجر واللوجو والعملة */}
         <View style={cardStyle}>
