@@ -32,26 +32,38 @@ function mapExpense(row: ExpenseRow): Expense {
   };
 }
 
-function getDateFilterSql(column: string, year: number, month: number | null): {
+function getDateFilterSql(
+  column: string,
+  year: number,
+  month: number | null,
+  months?: number[]
+): {
   clause: string;
-  param: string;
+  params: (string | number)[];
 } {
+  if (months && months.length > 0) {
+    const prefixes = months.map((m) => toYearMonthPrefix(year, m));
+    return {
+      clause: `substr(${column}, 1, 7) IN (${prefixes.map(() => '?').join(',')})`,
+      params: prefixes,
+    };
+  }
   if (month !== null) {
     return {
       clause: `substr(${column}, 1, 7) = ?`,
-      param: toYearMonthPrefix(year, month),
+      params: [toYearMonthPrefix(year, month)],
     };
   }
   return {
     clause: `substr(${column}, 1, 4) = ?`,
-    param: String(year),
+    params: [String(year)],
   };
 }
 
-async function computeRawPeriodNumbers(year: number, month: number | null) {
+async function computeRawPeriodNumbers(year: number, month: number | null, months?: number[]) {
   const db = await getDb();
-  const orderFilter = getDateFilterSql('created_at', year, month);
-  const expFilter = getDateFilterSql('expense_date', year, month);
+  const orderFilter = getDateFilterSql('created_at', year, month, months);
+  const expFilter = getDateFilterSql('expense_date', year, month, months);
 
   const salesRow = await db.getFirstAsync<{
     collected_sales: number;
@@ -70,12 +82,12 @@ async function computeRawPeriodNumbers(year: number, month: number | null) {
       SUM(CASE WHEN status = 'returned' THEN 1 ELSE 0 END) AS returned_count
     FROM orders
     WHERE is_deleted = 0 AND ${orderFilter.clause}`,
-    [orderFilter.param]
+    orderFilter.params
   );
 
   const expRow = await db.getFirstAsync<{ total_expenses: number }>(
     `SELECT COALESCE(SUM(amount), 0) AS total_expenses FROM expenses WHERE ${expFilter.clause}`,
-    [expFilter.param]
+    expFilter.params
   );
 
   const collectedSales = salesRow?.collected_sales ?? 0;
@@ -99,31 +111,35 @@ async function computeRawPeriodNumbers(year: number, month: number | null) {
 export async function getPeriodProfitSummary(params: {
   year: number;
   month: number | null;
+  months?: number[];
 }): Promise<PeriodProfitSummary> {
   const db = await getDb();
-  const current = await computeRawPeriodNumbers(params.year, params.month);
+  const activeMonths = params.months && params.months.length > 0 ? params.months : undefined;
+  const current = await computeRawPeriodNumbers(params.year, params.month, activeMonths);
 
   let prevNetProfit: number | null = null;
   let profitDelta: number | null = null;
   let profitDeltaPercent: number | null = null;
 
-  if (params.month !== null) {
-    const prevYear = params.month === 1 ? params.year - 1 : params.year;
-    const prevMonth = params.month === 1 ? 12 : params.month - 1;
-    const prev = await computeRawPeriodNumbers(prevYear, prevMonth);
-    prevNetProfit = prev.netProfit;
-    profitDelta = current.netProfit - prev.netProfit;
-    profitDeltaPercent =
-      Math.abs(prev.netProfit) > 0.01 ? (profitDelta / Math.abs(prev.netProfit)) * 100 : null;
-  } else {
-    const prev = await computeRawPeriodNumbers(params.year - 1, null);
-    prevNetProfit = prev.netProfit;
-    profitDelta = current.netProfit - prev.netProfit;
-    profitDeltaPercent =
-      Math.abs(prev.netProfit) > 0.01 ? (profitDelta / Math.abs(prev.netProfit)) * 100 : null;
+  if (!activeMonths) {
+    if (params.month !== null) {
+      const prevYear = params.month === 1 ? params.year - 1 : params.year;
+      const prevMonth = params.month === 1 ? 12 : params.month - 1;
+      const prev = await computeRawPeriodNumbers(prevYear, prevMonth);
+      prevNetProfit = prev.netProfit;
+      profitDelta = current.netProfit - prev.netProfit;
+      profitDeltaPercent =
+        Math.abs(prev.netProfit) > 0.01 ? (profitDelta / Math.abs(prev.netProfit)) * 100 : null;
+    } else {
+      const prev = await computeRawPeriodNumbers(params.year - 1, null);
+      prevNetProfit = prev.netProfit;
+      profitDelta = current.netProfit - prev.netProfit;
+      profitDeltaPercent =
+        Math.abs(prev.netProfit) > 0.01 ? (profitDelta / Math.abs(prev.netProfit)) * 100 : null;
+    }
   }
 
-  const orderFilter = getDateFilterSql('o.created_at', params.year, params.month);
+  const orderFilter = getDateFilterSql('o.created_at', params.year, params.month, activeMonths);
   const topProdRow = await db.getFirstAsync<{
     item_name: string;
     units_sold: number;
@@ -143,16 +159,16 @@ export async function getPeriodProfitSummary(params: {
     GROUP BY oi.item_name
     ORDER BY gross_profit DESC, units_sold DESC
     LIMIT 1`,
-    [orderFilter.param]
+    orderFilter.params
   );
 
-  const expFilter = getDateFilterSql('expense_date', params.year, params.month);
+  const expFilter = getDateFilterSql('expense_date', params.year, params.month, activeMonths);
   const expCatRows = await db.getAllAsync<{ category: ExpenseCategory; total: number }>(
     `SELECT category, COALESCE(SUM(amount), 0) AS total
      FROM expenses
      WHERE ${expFilter.clause}
      GROUP BY category`,
-    [expFilter.param]
+    expFilter.params
   );
 
   const expensesByCategory: Record<ExpenseCategory, number> = {
@@ -252,13 +268,15 @@ export async function getTotalCapitalSummary(): Promise<TotalCapitalSummary> {
 export async function listExpenses(params: {
   year: number;
   month: number | null;
+  months?: number[];
   limit?: number;
 }): Promise<Expense[]> {
   const db = await getDb();
-  const expFilter = getDateFilterSql('expense_date', params.year, params.month);
+  const activeMonths = params.months && params.months.length > 0 ? params.months : undefined;
+  const expFilter = getDateFilterSql('expense_date', params.year, params.month, activeMonths);
   const rows = await db.getAllAsync<ExpenseRow>(
     `SELECT * FROM expenses WHERE ${expFilter.clause} ORDER BY expense_date DESC, id DESC LIMIT ?`,
-    [expFilter.param, params.limit ?? 50]
+    [...expFilter.params, params.limit ?? 50]
   );
   return rows.map(mapExpense);
 }
@@ -320,9 +338,11 @@ export interface ProductPerformanceRow {
 export async function getPeriodProductPerformance(params: {
   year: number;
   month: number | null;
+  months?: number[];
 }): Promise<ProductPerformanceRow[]> {
   const db = await getDb();
-  const orderFilter = getDateFilterSql('o.created_at', params.year, params.month);
+  const activeMonths = params.months && params.months.length > 0 ? params.months : undefined;
+  const orderFilter = getDateFilterSql('o.created_at', params.year, params.month, activeMonths);
   const rows = await db.getAllAsync<{
     item_name: string;
     units_sold: number;
@@ -340,7 +360,7 @@ export async function getPeriodProductPerformance(params: {
       AND o.status IN ('shipping', 'delivered')
       AND ${orderFilter.clause}
     GROUP BY oi.item_name`,
-    [orderFilter.param]
+    orderFilter.params
   );
 
   return rows.map((r) => ({

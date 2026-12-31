@@ -87,6 +87,7 @@ export default function CreateOrderScreen() {
   const [saving, setSaving] = useState(false);
   const [quoteValidityEnabled, setQuoteValidityEnabled] = useState(false);
   const [quoteValidDaysInput, setQuoteValidDaysInput] = useState('7');
+  const [paymentDueDate, setPaymentDueDate] = useState('');
 
   // Quick Add Product/Service modal inside Create screen
   const [quickAddOpen, setQuickAddOpen] = useState(false);
@@ -258,6 +259,10 @@ export default function CreateOrderScreen() {
           isQuote && quoteValidityEnabled
             ? Math.max(1, Math.floor(parseAmount(quoteValidDaysInput) || 7))
             : null,
+        paymentDueDate:
+          !isQuote && paymentType !== 'full' && paymentDueDate.trim()
+            ? paymentDueDate.trim()
+            : null,
         items: cart.map((line) => ({
           productId: line.product.id,
           itemName: line.product.name,
@@ -272,6 +277,7 @@ export default function CreateOrderScreen() {
       setSelectedCustomer(null);
       setCustomerName('');
       setCustomerPhone('');
+      setPaymentDueDate('');
       setDepositInput('');
       setDiscountInput('0');
       setShippingInput('0');
@@ -552,6 +558,68 @@ export default function CreateOrderScreen() {
                 );
               })}
             </View>
+
+            {!isQuote && (paymentType === 'deposit' || paymentType === 'cod') ? (
+              <View
+                style={{
+                  borderWidth: 1,
+                  borderColor: paymentDueDate ? colors.primary : colors.border,
+                  backgroundColor: paymentDueDate ? colors.primarySoft : colors.surfaceAlt,
+                  borderRadius: RADIUS.md,
+                  padding: 10,
+                  gap: 8,
+                }}
+              >
+                <Text style={{ fontSize: 12, fontWeight: '800', color: colors.text }}>
+                  🔔 تذكير موعد سداد المتبقي (اختياري)
+                </Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                  {[
+                    { label: 'اليوم', days: 0 },
+                    { label: 'بعد 3 أيام', days: 3 },
+                    { label: 'بعد أسبوع', days: 7 },
+                    { label: 'بعد أسبوعين', days: 14 },
+                    { label: 'بعد شهر', days: 30 },
+                  ].map((opt) => {
+                    const target = new Date(Date.now() + opt.days * 86400000)
+                      .toISOString()
+                      .slice(0, 10);
+                    const active = paymentDueDate === target;
+                    return (
+                      <Pressable
+                        key={opt.label}
+                        onPress={() => setPaymentDueDate(active ? '' : target)}
+                        style={{
+                          paddingHorizontal: 10,
+                          paddingVertical: 5,
+                          borderRadius: RADIUS.full,
+                          backgroundColor: active ? colors.primary : colors.surface,
+                          borderWidth: 1,
+                          borderColor: active ? colors.primary : colors.border,
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontSize: 11,
+                            fontWeight: '700',
+                            color: active ? colors.textInverse : colors.textSecondary,
+                          }}
+                        >
+                          {opt.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+                <TextInput
+                  value={paymentDueDate}
+                  onChangeText={setPaymentDueDate}
+                  placeholder="أو اكتب التاريخ: YYYY-MM-DD"
+                  placeholderTextColor={colors.textMuted}
+                  style={[inputStyle, { paddingVertical: 8 }]}
+                />
+              </View>
+            ) : null}
 
             <View style={styles.twoCol}>
               <View style={[styles.field, { flex: 1 }]}>

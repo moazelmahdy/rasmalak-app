@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import {
   ArrowRightLeft,
+  Bell,
   CheckCircle2,
   ClipboardList,
   FileText,
@@ -32,6 +33,7 @@ import {
   convertQuoteToOrder,
   deliverAndCollectOrder,
   listOrders,
+  listPaymentReminders,
   markOrderReturned,
   softDeleteOrder,
   type OrderListFilter,
@@ -71,11 +73,15 @@ export default function OrdersScreen() {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState<number | null>(now.getMonth() + 1);
+  const [multiSelect, setMultiSelect] = useState(false);
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([now.getMonth() + 1]);
   const [statusFilter, setStatusFilter] = useState<OrderListFilter>('all');
   const [search, setSearch] = useState('');
   const [refreshing, setRefreshing] = useState(false);
 
   const [orders, setOrders] = useState<Order[]>([]);
+  const [reminders, setReminders] = useState<Order[]>([]);
+  const [remindersModalOpen, setRemindersModalOpen] = useState(false);
 
   // Return modal state
   const [returnTarget, setReturnTarget] = useState<Order | null>(null);
@@ -84,14 +90,24 @@ export default function OrdersScreen() {
   const [processingReturn, setProcessingReturn] = useState(false);
 
   const loadData = useCallback(async () => {
-    const list = await listOrders({
-      year,
-      month,
-      filter: statusFilter,
-      search,
-    });
+    const [list, remList] = await Promise.all([
+      listOrders({
+        year,
+        month,
+        months: multiSelect ? selectedMonths : undefined,
+        filter: statusFilter,
+        search,
+      }),
+      listPaymentReminders(),
+    ]);
     setOrders(list);
-  }, [year, month, statusFilter, search]);
+    setReminders(remList);
+  }, [year, month, multiSelect, selectedMonths, statusFilter, search]);
+
+  const todayPrefix = new Date().toISOString().slice(0, 10);
+  const dueRemindersCount = reminders.filter(
+    (r) => (r.paymentDueDate ?? '').slice(0, 10) <= todayPrefix
+  ).length;
 
   useEffect(() => {
     void loadData();
@@ -204,24 +220,68 @@ export default function OrdersScreen() {
             setYear(y);
             setMonth(m);
           }}
+          multiSelect={multiSelect}
+          selectedMonths={selectedMonths}
+          onMultiSelectChange={(multi, months) => {
+            setMultiSelect(multi);
+            setSelectedMonths(months);
+          }}
           allowFullYear
         />
 
         <View style={styles.controlsArea}>
-          <View
-            style={[
-              styles.searchBox,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
-          >
-            <Search size={17} color={colors.textMuted} />
-            <TextInput
-              value={search}
-              onChangeText={setSearch}
-              placeholder="بحث باسم العميل أو التليفون أو رقم الطلب..."
-              placeholderTextColor={colors.textMuted}
-              style={[styles.searchInput, { color: colors.text }]}
-            />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View
+              style={[
+                styles.searchBox,
+                { flex: 1, backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <Search size={17} color={colors.textMuted} />
+              <TextInput
+                value={search}
+                onChangeText={setSearch}
+                placeholder="بحث باسم العميل أو التليفون أو رقم الطلب..."
+                placeholderTextColor={colors.textMuted}
+                style={[styles.searchInput, { color: colors.text }]}
+              />
+            </View>
+            <Pressable
+              onPress={() => setRemindersModalOpen(true)}
+              accessibilityLabel="تذكيرات السداد"
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: RADIUS.md,
+                borderWidth: 1,
+                backgroundColor: dueRemindersCount > 0 ? colors.dangerBg : colors.surface,
+                borderColor: dueRemindersCount > 0 ? colors.danger : colors.border,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Bell size={19} color={dueRemindersCount > 0 ? colors.danger : colors.textSecondary} />
+              {dueRemindersCount > 0 ? (
+                <View
+                  style={{
+                    position: 'absolute',
+                    top: -5,
+                    left: -5,
+                    minWidth: 18,
+                    height: 18,
+                    borderRadius: 9,
+                    backgroundColor: colors.danger,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    paddingHorizontal: 4,
+                  }}
+                >
+                  <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '900' }}>
+                    {dueRemindersCount}
+                  </Text>
+                </View>
+              ) : null}
+            </Pressable>
           </View>
 
           <ScrollView
@@ -473,6 +533,73 @@ export default function OrdersScreen() {
             {processingReturn ? 'جاري التنفيذ...' : 'تأكيد المرتجع واسترجاع المخزون'}
           </Text>
         </Pressable>
+      </AppModal>
+
+      <AppModal
+        visible={remindersModalOpen}
+        title={`تذكيرات سداد المتبقي (${reminders.length})`}
+        onClose={() => setRemindersModalOpen(false)}
+      >
+        {reminders.length === 0 ? (
+          <Text style={{ textAlign: 'center', color: colors.textMuted, paddingVertical: 16, fontSize: 13 }}>
+            لا توجد تذكيرات سداد مجدولة حالياً. يمكنك تحديد موعد سداد عند إنشاء طلب بعربون أو آجل.
+          </Text>
+        ) : (
+          reminders.map((rem) => {
+            const dueStr = (rem.paymentDueDate ?? '').slice(0, 10);
+            const isDue = dueStr <= todayPrefix;
+            return (
+              <View
+                key={rem.id}
+                style={{
+                  borderWidth: 1,
+                  borderColor: isDue ? colors.danger : colors.border,
+                  backgroundColor: isDue ? colors.dangerBg : colors.surfaceAlt,
+                  borderRadius: RADIUS.md,
+                  padding: 12,
+                  marginBottom: 10,
+                  gap: 6,
+                }}
+              >
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Text style={{ fontSize: 14, fontWeight: '800', color: colors.text }}>
+                    {rem.customerName}
+                  </Text>
+                  <Text style={{ fontSize: 11, fontWeight: '800', color: isDue ? colors.danger : colors.primary }}>
+                    {isDue ? `🔔 مستحق (${dueStr})` : `📅 ${dueStr}`}
+                  </Text>
+                </View>
+                <Text style={{ fontSize: 12, color: colors.textSecondary }}>
+                  طلب #{rem.orderNumber} • المتبقي: {formatMoney(rem.remainingAmount, currency)}
+                </Text>
+                <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
+                  {rem.customerPhone ? (
+                    <Pressable
+                      onPress={() => {
+                        setRemindersModalOpen(false);
+                        void handleWhatsAppReminder(rem);
+                      }}
+                      style={[styles.actionBtn, { backgroundColor: colors.successBg }]}
+                    >
+                      <MessageCircle size={13} color={colors.success} />
+                      <Text style={[styles.actionText, { color: colors.success }]}>تذكير واتساب</Text>
+                    </Pressable>
+                  ) : null}
+                  <Pressable
+                    onPress={() => {
+                      setRemindersModalOpen(false);
+                      handleDeliverCollect(rem);
+                    }}
+                    style={[styles.actionBtn, { backgroundColor: colors.primary }]}
+                  >
+                    <CheckCircle2 size={13} color={colors.textInverse} />
+                    <Text style={[styles.actionText, { color: colors.textInverse }]}>تحصيل المتبقي</Text>
+                  </Pressable>
+                </View>
+              </View>
+            );
+          })
+        )}
       </AppModal>
     </SafeAreaView>
   );

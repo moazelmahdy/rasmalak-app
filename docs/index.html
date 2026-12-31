@@ -263,6 +263,7 @@
             status: 'shipping', paymentType: 'deposit', paymentMethod: 'wallet',
             subtotal: 520, discount: 0, shippingFee: 60, totalAmount: 580, paidAmount: 200, remainingAmount: 380, totalCost: 225,
             createdAt: curD2.toISOString(),
+            paymentDueDate: now.toISOString().slice(0, 10),
             items: [
               { productId: 1, itemName: 'عطر عود ملكي 100مل', itemType: 'product', quantity: 1, unitPrice: 390, unitCost: 180 },
               { productId: 3, itemName: 'شمعة صويا فانيليا', itemType: 'product', quantity: 1, unitPrice: 130, unitCost: 45 },
@@ -293,12 +294,17 @@
       receiptTemplate: 'whatsapp_card',
       profitYear: nowDate.getFullYear(),
       profitMonth: nowDate.getMonth() + 1,
+      profitMulti: false,
+      profitMonths: [nowDate.getMonth() + 1],
       showPeriodExpenses: false,
       showYearlyBreakdown: false,
+      yearlySort: 'chronological',
       showProductPerf: false,
       perfSort: 'highest_margin',
       orderYear: nowDate.getFullYear(),
       orderMonth: nowDate.getMonth() + 1,
+      orderMulti: false,
+      orderMonths: [nowDate.getMonth() + 1],
       orderFilter: 'all',
       orderSearch: '',
       invFilter: 'all',
@@ -306,7 +312,7 @@
       custFilter: 'all',
       custSearch: '',
       expForm: { cat: 'ads', customName: '' },
-      draft: { isQuote: false, customerId: null, customerName: '', customerPhone: '', cart: [], paymentType: 'full', paymentMethod: 'cash', deposit: '', shipping: '0', discount: '0', quoteValidity: false, quoteValidDays: '7' },
+      draft: { isQuote: false, customerId: null, customerName: '', customerPhone: '', cart: [], paymentType: 'full', paymentMethod: 'cash', deposit: '', shipping: '0', discount: '0', quoteValidity: false, quoteValidDays: '7', paymentDueDate: '' },
       calc: { unitCost: '50', extra: '15', salePrice: '120', fixed: '1000' },
       campaign: { segment: 'all', message: CAMPAIGN_TEMPLATES[0].body, queueMode: false, index: 0, sent: 0 },
     };
@@ -353,10 +359,11 @@
       return Number.isFinite(n) ? n : 0;
     }
     function getLimits() { return PLAN_LIMITS[state.settings.planTier] || PLAN_LIMITS.free; }
-    function matchesPeriod(iso, year, month) {
+    function matchesPeriod(iso, year, monthOrMonths) {
       const d = new Date(iso);
       if (d.getFullYear() !== year) return false;
-      return month === null ? true : (d.getMonth() + 1) === month;
+      if (Array.isArray(monthOrMonths)) return monthOrMonths.includes(d.getMonth() + 1);
+      return monthOrMonths === null ? true : (d.getMonth() + 1) === monthOrMonths;
     }
 
     let toastTimer = null;
@@ -564,6 +571,8 @@
 
     function renderMonthPicker(target, year, month, allowFullYear, restrictToCurrent) {
       const curY = nowDate.getFullYear(), curM = nowDate.getMonth() + 1;
+      const isMulti = target === 'profits' ? ui.profitMulti : ui.orderMulti;
+      const selMonths = target === 'profits' ? ui.profitMonths : ui.orderMonths;
       return `
         <div class="border-b pb-2.5 pt-2" style="background:var(--rm-card);border-color:var(--rm-border)">
           <div class="px-4 flex items-center justify-between gap-2 mb-2">
@@ -572,17 +581,25 @@
               <span class="text-sm font-extrabold px-1 tabular-nums">${year}</span>
               <button onclick="pickYear('${target}', ${year + 1}, ${month === null ? 'null' : month}, ${Boolean(restrictToCurrent)})" class="w-7 h-7 rounded-full rm-well text-xs font-bold">‹</button>
             </div>
-            ${allowFullYear ? `
-              <button onclick="pickFullYear('${target}', ${year}, ${month === null ? curM : 'null'}, ${Boolean(restrictToCurrent)})"
-                class="px-3 py-1 rounded-full text-xs font-bold border"
-                style="${month === null ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">
-                ${restrictToCurrent ? '🔒 ' : ''}السنة بالكامل
-              </button>` : ''}
+            <div class="flex items-center gap-1.5">
+              ${!restrictToCurrent ? `
+                <button type="button" onclick="toggleMultiMonth('${target}')"
+                  class="px-2.5 py-1 rounded-full text-xs font-bold border"
+                  style="${isMulti ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">
+                  تحديد متعدد
+                </button>` : ''}
+              ${allowFullYear ? `
+                <button onclick="pickFullYear('${target}', ${year}, ${month === null && !isMulti ? curM : 'null'}, ${Boolean(restrictToCurrent)})"
+                  class="px-3 py-1 rounded-full text-xs font-bold border"
+                  style="${month === null && !isMulti ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">
+                  ${restrictToCurrent ? '🔒 ' : ''}السنة بالكامل
+                </button>` : ''}
+            </div>
           </div>
           <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar px-4">
             ${ARABIC_MONTHS.map((name, idx) => {
               const m = idx + 1;
-              const active = month === m;
+              const active = isMulti ? selMonths.includes(m) : month === m;
               const locked = restrictToCurrent && (year !== curY || m !== curM);
               return `<button onclick="pickMonth('${target}', ${year}, ${m}, ${Boolean(locked)})" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0" style="${active ? 'background:var(--rm-primary);color:#FFFFFF' : 'background:var(--rm-well);color:var(--rm-text-sec)'};${locked ? 'opacity:0.5' : ''}">${locked ? '🔒 ' : ''}${name}</button>`;
             }).join('')}
@@ -591,9 +608,32 @@
       `;
     }
 
+    function toggleMultiMonth(target) {
+      const curM = nowDate.getMonth() + 1;
+      if (target === 'profits') {
+        ui.profitMulti = !ui.profitMulti;
+        if (ui.profitMulti) ui.profitMonths = ui.profitMonth !== null ? [ui.profitMonth] : [curM];
+        else ui.profitMonth = ui.profitMonths[0] || curM;
+      } else {
+        ui.orderMulti = !ui.orderMulti;
+        if (ui.orderMulti) ui.orderMonths = ui.orderMonth !== null ? [ui.orderMonth] : [curM];
+        else ui.orderMonth = ui.orderMonths[0] || curM;
+      }
+      render();
+    }
     function pickMonth(target, y, m, locked) {
       if (locked) return showToast('الباقة المجانية تعرض الشهر الحالي فقط — فعّل Pro لكل الشهور');
-      if (target === 'profits') { ui.profitYear = y; ui.profitMonth = m; } else { ui.orderYear = y; ui.orderMonth = m; }
+      if (target === 'profits') {
+        if (ui.profitMulti) {
+          const ex = ui.profitMonths.includes(m);
+          ui.profitMonths = ex ? (ui.profitMonths.length > 1 ? ui.profitMonths.filter(x => x !== m) : ui.profitMonths) : [...ui.profitMonths, m].sort((a, b) => a - b);
+        } else { ui.profitYear = y; ui.profitMonth = m; }
+      } else {
+        if (ui.orderMulti) {
+          const ex = ui.orderMonths.includes(m);
+          ui.orderMonths = ex ? (ui.orderMonths.length > 1 ? ui.orderMonths.filter(x => x !== m) : ui.orderMonths) : [...ui.orderMonths, m].sort((a, b) => a - b);
+        } else { ui.orderYear = y; ui.orderMonth = m; }
+      }
       render();
     }
     function pickYear(target, y, m, locked) {
@@ -603,23 +643,45 @@
     }
     function pickFullYear(target, y, nextM, locked) {
       if (locked) return showToast('عرض السنة بالكامل متاح في باقة Pro أو التجربة');
-      if (target === 'profits') { ui.profitYear = y; ui.profitMonth = nextM; } else { ui.orderYear = y; ui.orderMonth = nextM; }
+      if (target === 'profits') { ui.profitMulti = false; ui.profitYear = y; ui.profitMonth = nextM; } else { ui.orderMulti = false; ui.orderYear = y; ui.orderMonth = nextM; }
       render();
     }
 
     // TAB 1: PROFITS (no duplicate expense button + custom expense category)
     function renderProfits() {
       const restrict = !getLimits().fullHistoryProfits;
-      const summary = getProfitSummary(ui.profitYear, ui.profitMonth);
+      const activeMonthParam = ui.profitMulti ? ui.profitMonths : ui.profitMonth;
+      const summary = getProfitSummary(ui.profitYear, activeMonthParam);
       const capital = getTotalCapital();
-      const periodExpenses = state.expenses.filter(e => matchesPeriod(e.expenseDate, ui.profitYear, ui.profitMonth)).sort((a, b) => new Date(b.expenseDate) - new Date(a.expenseDate));
-      const periodLabel = ui.profitMonth !== null ? `${ARABIC_MONTHS[ui.profitMonth - 1]} ${ui.profitYear}` : `سنة ${ui.profitYear} بالكامل`;
+      const periodExpenses = state.expenses.filter(e => matchesPeriod(e.expenseDate, ui.profitYear, activeMonthParam)).sort((a, b) => new Date(b.expenseDate) - new Date(a.expenseDate));
+      const periodLabel = ui.profitMulti
+        ? `${ui.profitMonths.map(m => ARABIC_MONTHS[m - 1]).join(' + ')} ${ui.profitYear}`
+        : ui.profitMonth !== null
+          ? `${ARABIC_MONTHS[ui.profitMonth - 1]} ${ui.profitYear}`
+          : `سنة ${ui.profitYear} بالكامل`;
       const isPos = summary.netProfit >= 0;
 
       let yearlySection = '';
-      if (ui.profitMonth === null) {
-        const rows = ARABIC_MONTHS.map((name, i) => ({ m: i + 1, name, ...computePeriodRaw(ui.profitYear, i + 1) }));
-        const maxVal = Math.max(1, ...rows.map(r => Math.max(Math.abs(r.netProfit), r.collectedSales)));
+      if (ui.profitMonth === null && !ui.profitMulti) {
+        const rawRows = ARABIC_MONTHS.map((name, i) => ({ m: i + 1, name, ...computePeriodRaw(ui.profitYear, i + 1) }));
+        const yTabs = [['chronological', 'ترتيب الشهور'], ['most_sales', 'الأكثر مبيعاً'], ['least_sales', 'الأقل مبيعاً'], ['highest_profit', 'أعلى صافي ربح']];
+        const rows = [...rawRows].sort((a, b) => {
+          if (ui.yearlySort === 'most_sales') return b.collectedSales - a.collectedSales || b.ordersCount - a.ordersCount;
+          if (ui.yearlySort === 'least_sales') return a.collectedSales - b.collectedSales || a.ordersCount - b.ordersCount;
+          if (ui.yearlySort === 'highest_profit') return b.netProfit - a.netProfit;
+          return a.m - b.m;
+        });
+        const topSalesM = [...rawRows].sort((a, b) => b.collectedSales - a.collectedSales)[0];
+        const lowSalesM = [...rawRows].sort((a, b) => a.collectedSales - b.collectedSales)[0];
+        const topProfitM = [...rawRows].sort((a, b) => b.netProfit - a.netProfit)[0];
+        const lowProfitM = [...rawRows].sort((a, b) => a.netProfit - b.netProfit)[0];
+        const mCards = [
+          ['🏆 أكثر شهر مبيعاً', topSalesM.name, fmtMoney(topSalesM.collectedSales)],
+          ['📉 أقل شهر مبيعاً', lowSalesM.name, fmtMoney(lowSalesM.collectedSales)],
+          ['📈 أعلى شهر ربحاً', topProfitM.name, fmtMoney(topProfitM.netProfit)],
+          ['⚠️ أقل شهر ربحاً', lowProfitM.name, fmtMoney(lowProfitM.netProfit)],
+        ];
+        const maxVal = Math.max(1, ...rawRows.map(r => Math.max(Math.abs(r.netProfit), r.collectedSales)));
         yearlySection = `
           <div class="rm-card rounded-2xl p-4 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
@@ -633,14 +695,20 @@
               </button>
             </div>
             ${ui.showYearlyBreakdown ? `
-              <div class="space-y-2 pt-2 border-t" style="border-color:var(--rm-border)">
+              <div class="space-y-2.5 pt-2 border-t" style="border-color:var(--rm-border)">
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                  ${yTabs.map(([k, l]) => `<button type="button" onclick="ui.yearlySort='${k}';render()" class="px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 border" style="${ui.yearlySort === k ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${l}</button>`).join('')}
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                  ${mCards.map(([t, n, sub]) => `<div class="rm-well rounded-xl p-2"><div class="text-[10px] font-bold" style="color:var(--rm-muted)">${t}</div><div class="text-xs font-extrabold">${n}</div><div class="text-[11px] font-bold" style="color:var(--rm-primary)">${sub}</div></div>`).join('')}
+                </div>
                 ${rows.map(r => {
                   const pct = Math.min(100, Math.round((Math.abs(r.netProfit) / maxVal) * 100));
                   return `
                     <button onclick="pickMonth('profits', ${ui.profitYear}, ${r.m}, false)" class="w-full text-right space-y-1 py-1">
                       <div class="flex items-center justify-between text-xs">
                         <span class="font-bold w-14">${r.name}</span>
-                        <span style="color:var(--rm-muted)">${r.ordersCount} طلب</span>
+                        <span style="color:var(--rm-muted)">${r.ordersCount} طلب • ${fmtMoney(r.collectedSales)}</span>
                         <span class="font-extrabold tabular-nums" style="color:${r.netProfit >= 0 ? 'var(--rm-success)' : 'var(--rm-danger)'}">${fmtMoney(r.netProfit)}</span>
                       </div>
                       <div class="h-2 rounded-full overflow-hidden" style="background:var(--rm-well)">
@@ -812,17 +880,32 @@
     }
 
     // TAB 2: ORDERS
+    function getDueRemindersList() {
+      const todayStr = new Date().toISOString().slice(0, 10);
+      return state.orders
+        .filter(o => (o.status === 'shipping' || o.status === 'delivered') && o.remainingAmount > 0 && o.paymentDueDate)
+        .map(o => ({ ...o, isDue: String(o.paymentDueDate).slice(0, 10) <= todayStr }))
+        .sort((a, b) => String(a.paymentDueDate).localeCompare(String(b.paymentDueDate)));
+    }
     function renderOrders() {
       const filters = [
         { k: 'all', l: 'الكل' }, { k: 'shipping', l: 'مع الشحن' }, { k: 'credit_deposit', l: 'آجل / عربون' },
         { k: 'delivered', l: 'مُسلّم' }, { k: 'returned', l: 'مرتجع' }, { k: 'quote', l: 'عروض أسعار' },
       ];
+      const rems = getDueRemindersList();
+      const dueCount = rems.filter(r => r.isDue).length;
       return `
         ${renderMonthPicker('orders', ui.orderYear, ui.orderMonth, true, false)}
         <div class="p-4 space-y-3">
-          <div class="rm-card rounded-xl px-3 py-2 flex items-center gap-2">
-            <span style="color:var(--rm-muted)">${ICONS.search}</span>
-            <input type="text" value="${esc(ui.orderSearch)}" oninput="ui.orderSearch=this.value;renderOrdersListOnly()" placeholder="بحث باسم العميل أو التليفون أو رقم الطلب..." class="flex-1 bg-transparent outline-none" style="color:var(--rm-text)" />
+          <div class="flex items-center gap-2">
+            <div class="rm-card rounded-xl px-3 py-2 flex-1 flex items-center gap-2">
+              <span style="color:var(--rm-muted)">${ICONS.search}</span>
+              <input type="text" value="${esc(ui.orderSearch)}" oninput="ui.orderSearch=this.value;renderOrdersListOnly()" placeholder="بحث باسم العميل أو التليفون أو رقم الطلب..." class="flex-1 bg-transparent outline-none" style="color:var(--rm-text)" />
+            </div>
+            <button type="button" onclick="openRemindersModal()" aria-label="تذكيرات السداد" class="relative w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 text-base" style="background:${dueCount > 0 ? 'var(--rm-danger-bg)' : 'var(--rm-card)'};border-color:${dueCount > 0 ? 'var(--rm-danger)' : 'var(--rm-border)'}">
+              <span>🔔</span>
+              ${dueCount > 0 ? `<span class="absolute -top-1.5 -left-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-black text-white flex items-center justify-center" style="background:var(--rm-danger)">${dueCount}</span>` : ''}
+            </button>
           </div>
           <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             ${filters.map(f => `<button onclick="ui.orderFilter='${f.k}';render()" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 border" style="${ui.orderFilter === f.k ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-card);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${f.l}</button>`).join('')}
@@ -834,8 +917,9 @@
     function getOrdersCardsHtml() {
       const toneMap = { quote: 'purple', shipping: 'info', delivered: 'success', returned: 'danger' };
       const q = ui.orderSearch.trim().toLowerCase();
+      const activeOrderPeriod = ui.orderMulti ? ui.orderMonths : ui.orderMonth;
       const filtered = state.orders.filter(o => {
-        if (!matchesPeriod(o.createdAt, ui.orderYear, ui.orderMonth)) return false;
+        if (!matchesPeriod(o.createdAt, ui.orderYear, activeOrderPeriod)) return false;
         if (ui.orderFilter === 'shipping' && o.status !== 'shipping') return false;
         if (ui.orderFilter === 'credit_deposit' && !((o.status === 'shipping' || o.status === 'delivered') && o.remainingAmount > 0)) return false;
         if (ui.orderFilter === 'delivered' && o.status !== 'delivered') return false;
@@ -1049,6 +1133,19 @@
               <div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">الشحن</label><input type="text" inputmode="decimal" value="${esc(d.shipping)}" oninput="ui.draft.shipping=this.value;updateDraftSummary()" class="rm-input w-full rounded-xl px-3 py-2 outline-none" /></div>
               <div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">خصم</label><input type="text" inputmode="decimal" value="${esc(d.discount)}" oninput="ui.draft.discount=this.value;updateDraftSummary()" class="rm-input w-full rounded-xl px-3 py-2 outline-none" /></div>
             </div>
+            ${!d.isQuote && (d.paymentType === 'deposit' || d.paymentType === 'cod') ? `
+              <div class="rounded-xl p-3 border space-y-2" style="background:${d.paymentDueDate ? 'var(--rm-primary-soft)' : 'var(--rm-well)'};border-color:${d.paymentDueDate ? 'var(--rm-primary-light)' : 'var(--rm-border)'}">
+                <div class="text-xs font-extrabold">🔔 تذكير موعد سداد المتبقي (اختياري)</div>
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                  ${[['اليوم',0],['بعد 3 أيام',3],['بعد أسبوع',7],['بعد أسبوعين',14],['بعد شهر',30]].map(([lbl, days]) => {
+                    const dt = new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
+                    const act = d.paymentDueDate === dt;
+                    return `<button type="button" onclick="ui.draft.paymentDueDate=ui.draft.paymentDueDate==='${dt}'?'':'${dt}';render()" class="px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap shrink-0 border" style="${act ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-card);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${lbl}</button>`;
+                  }).join('')}
+                </div>
+                <input type="date" value="${esc(d.paymentDueDate)}" oninput="ui.draft.paymentDueDate=this.value" class="rm-input w-full rounded-xl px-3 py-2 outline-none" />
+              </div>
+            ` : ''}
             ${d.isQuote ? `
               <div class="rounded-xl p-3 border space-y-2" style="background:${d.quoteValidity ? 'var(--rm-primary-soft)' : 'var(--rm-well)'};border-color:${d.quoteValidity ? 'var(--rm-primary-light)' : 'var(--rm-border)'}">
                 <button type="button" onclick="ui.draft.quoteValidity=!ui.draft.quoteValidity;render()" class="w-full flex items-center justify-between text-xs font-extrabold">
@@ -1090,7 +1187,8 @@
       const num = `RM-${String(nowDate.getFullYear()).slice(-2)}${String(nowDate.getMonth() + 1).padStart(2, '0')}-${String(state.orders.length + 1).padStart(3, '0')}`;
       const items = d.cart.map(l => { const p = state.products.find(x => x.id === l.productId); return { productId: p.id, itemName: p.name, itemType: p.type, quantity: l.qty, unitPrice: p.salePrice, unitCost: p.costPrice }; });
       const quoteValidDays = d.isQuote && d.quoteValidity ? Math.max(1, Math.floor(parseNum(d.quoteValidDays) || 7)) : null;
-      const o = { id: state.nextIds.order++, orderNumber: num, customerId: c.id, customerName: d.customerName.trim(), customerPhone: d.customerPhone.trim(), status: d.isQuote ? 'quote' : 'shipping', paymentType: d.paymentType, paymentMethod: d.paymentMethod, subtotal: t.subtotal, discount: t.discount, shippingFee: t.shipping, totalAmount: t.totalAmount, paidAmount: t.paidAmount, remainingAmount: t.remainingAmount, totalCost: t.totalCost, quoteValidDays, createdAt: new Date().toISOString(), items };
+      const paymentDueDate = !d.isQuote && t.remainingAmount > 0 && d.paymentDueDate ? d.paymentDueDate : null;
+      const o = { id: state.nextIds.order++, orderNumber: num, customerId: c.id, customerName: d.customerName.trim(), customerPhone: d.customerPhone.trim(), status: d.isQuote ? 'quote' : 'shipping', paymentType: d.paymentType, paymentMethod: d.paymentMethod, subtotal: t.subtotal, discount: t.discount, shippingFee: t.shipping, totalAmount: t.totalAmount, paidAmount: t.paidAmount, remainingAmount: t.remainingAmount, totalCost: t.totalCost, quoteValidDays, paymentDueDate, createdAt: new Date().toISOString(), items };
       state.orders.push(o);
       if (!d.isQuote) {
         for (const it of items) if (it.itemType === 'product') {
@@ -1098,7 +1196,7 @@
           if (p) { p.stockQty = Math.max(0, p.stockQty - it.quantity); state.stockMovements.push({ id: state.nextIds.movement++, productId: p.id, productName: p.name, movementType: 'sale', quantityDelta: -it.quantity, unitCost: it.unitCost, note: `طلب #${num}`, createdAt: o.createdAt }); }
         }
       }
-      ui.draft = { isQuote: false, customerId: null, customerName: '', customerPhone: '', cart: [], paymentType: 'full', paymentMethod: 'cash', deposit: '', shipping: '0', discount: '0', quoteValidity: false, quoteValidDays: '7' };
+      ui.draft = { isQuote: false, customerId: null, customerName: '', customerPhone: '', cart: [], paymentType: 'full', paymentMethod: 'cash', deposit: '', shipping: '0', discount: '0', quoteValidity: false, quoteValidDays: '7', paymentDueDate: '' };
       showToast(`تم حفظ السجل #${num}`);
       openOrderDetail(o.id);
     }
@@ -1553,26 +1651,70 @@
         </div>`);
     }
     function openYearlyPdfModal() {
-      const rows = ARABIC_MONTHS.map((name, i) => ({ m: i + 1, name, ...computePeriodRaw(ui.profitYear, i + 1) }));
+      const rawRows = ARABIC_MONTHS.map((name, i) => ({ m: i + 1, name, ...computePeriodRaw(ui.profitYear, i + 1) }));
+      const sortLabels = { chronological: 'ترتيب الشهور', most_sales: 'الأكثر مبيعاً', least_sales: 'الأقل مبيعاً', highest_profit: 'أعلى صافي ربح' };
+      const rows = [...rawRows].sort((a, b) => {
+        if (ui.yearlySort === 'most_sales') return b.collectedSales - a.collectedSales || b.ordersCount - a.ordersCount;
+        if (ui.yearlySort === 'least_sales') return a.collectedSales - b.collectedSales || a.ordersCount - b.ordersCount;
+        if (ui.yearlySort === 'highest_profit') return b.netProfit - a.netProfit;
+        return a.m - b.m;
+      });
+      const topSalesM = [...rawRows].sort((a, b) => b.collectedSales - a.collectedSales)[0];
+      const lowSalesM = [...rawRows].sort((a, b) => a.collectedSales - b.collectedSales)[0];
+      const topProfitM = [...rawRows].sort((a, b) => b.netProfit - a.netProfit)[0];
+      const lowProfitM = [...rawRows].sort((a, b) => a.netProfit - b.netProfit)[0];
+      const totalOrders = rows.reduce((s, r) => s + r.ordersCount, 0);
+      const totalSales = rows.reduce((s, r) => s + r.collectedSales, 0);
       const totalProfit = rows.reduce((s, r) => s + r.netProfit, 0);
       const trs = rows.map(r => `<tr class="border-b border-slate-200"><td class="py-1.5 px-2 text-xs font-bold">${r.name}</td><td class="py-1.5 px-2 text-xs text-center">${r.ordersCount}</td><td class="py-1.5 px-2 text-xs tabular-nums">${fmtMoney(r.collectedSales)}</td><td class="py-1.5 px-2 text-xs font-extrabold text-left tabular-nums ${r.netProfit >= 0 ? 'text-emerald-700' : 'text-red-700'}">${fmtMoney(r.netProfit)}</td></tr>`).join('');
       openModal(`تقرير السنة — ${ui.profitYear}`, `
         <div class="space-y-3">
           <div class="bg-white text-slate-900 rounded-xl border border-slate-200 overflow-hidden">
             <div class="bg-slate-900 text-white px-3.5 py-2.5 flex justify-between items-center">
-              <div><div class="text-xs font-extrabold">${esc(state.settings.storeName)}</div><div class="text-[11px] text-slate-300">السنة كاملة ${ui.profitYear}</div></div>
+              <div><div class="text-xs font-extrabold">${esc(state.settings.storeName)}</div><div class="text-[11px] text-slate-300">السنة كاملة ${ui.profitYear} • ${sortLabels[ui.yearlySort]}</div></div>
               <span class="text-[11px] text-slate-300">راس مالك</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 p-2.5 bg-slate-50 border-b border-slate-200 text-[11px]">
+              <div class="bg-white border border-slate-200 rounded-lg p-1.5"><div class="text-slate-500">🏆 أكثر شهر مبيعاً</div><div class="font-extrabold">${topSalesM.name}</div><div class="text-teal-700 font-bold">${fmtMoney(topSalesM.collectedSales)}</div></div>
+              <div class="bg-white border border-slate-200 rounded-lg p-1.5"><div class="text-slate-500">📉 أقل شهر مبيعاً</div><div class="font-extrabold">${lowSalesM.name}</div><div class="text-teal-700 font-bold">${fmtMoney(lowSalesM.collectedSales)}</div></div>
+              <div class="bg-white border border-slate-200 rounded-lg p-1.5"><div class="text-slate-500">📈 أعلى شهر ربحاً</div><div class="font-extrabold">${topProfitM.name}</div><div class="text-teal-700 font-bold">${fmtMoney(topProfitM.netProfit)}</div></div>
+              <div class="bg-white border border-slate-200 rounded-lg p-1.5"><div class="text-slate-500">⚠️ أقل شهر ربحاً</div><div class="font-extrabold">${lowProfitM.name}</div><div class="text-teal-700 font-bold">${fmtMoney(lowProfitM.netProfit)}</div></div>
             </div>
             <table class="w-full text-right">
               <thead class="bg-slate-100 text-[11px] text-slate-600"><tr><th class="py-1.5 px-2">الشهر</th><th class="py-1.5 px-2 text-center">الطلبات</th><th class="py-1.5 px-2">المبيعات</th><th class="py-1.5 px-2 text-left">الربح</th></tr></thead>
-              <tbody>${trs}</tbody>
+              <tbody>
+                ${trs}
+                <tr class="bg-emerald-50 font-black border-t-2 border-emerald-300">
+                  <td class="py-2 px-2 text-xs">المجموع (التوتال)</td>
+                  <td class="py-2 px-2 text-xs text-center">${totalOrders}</td>
+                  <td class="py-2 px-2 text-xs tabular-nums">${fmtMoney(totalSales)}</td>
+                  <td class="py-2 px-2 text-xs text-left tabular-nums ${totalProfit >= 0 ? 'text-emerald-700' : 'text-red-700'}">${fmtMoney(totalProfit)}</td>
+                </tr>
+              </tbody>
             </table>
-            <div class="bg-emerald-50 px-3.5 py-2.5 flex justify-between items-center text-xs font-black text-emerald-800">
-              <span>إجمالي صافي ربح السنة</span>
-              <span class="tabular-nums">${fmtMoney(totalProfit)}</span>
-            </div>
           </div>
           <button type="button" onclick="window.print()" class="w-full py-3 rounded-xl text-white text-sm font-extrabold" style="background:var(--rm-primary)">طباعة / حفظ كـ PDF</button>
+        </div>`);
+    }
+    function openRemindersModal() {
+      const rems = getDueRemindersList();
+      if (!rems.length) {
+        return openModal('تذكيرات سداد المتبقي (0)', `<div class="py-6 text-center text-xs" style="color:var(--rm-muted)">لا توجد تذكيرات سداد مجدولة حالياً. يمكنك تحديد موعد سداد عند إنشاء طلب بعربون أو آجل.</div>`);
+      }
+      openModal(`تذكيرات سداد المتبقي (${rems.length})`, `
+        <div class="space-y-2.5">
+          ${rems.map(r => `
+            <div class="rounded-xl p-3 border space-y-1.5" style="background:${r.isDue ? 'var(--rm-danger-bg)' : 'var(--rm-well)'};border-color:${r.isDue ? 'var(--rm-danger)' : 'var(--rm-border)'}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-sm font-extrabold">${esc(r.customerName)}</span>
+                <span class="text-xs font-extrabold" style="color:${r.isDue ? 'var(--rm-danger)' : 'var(--rm-primary)'}">${r.isDue ? `🔔 مستحق (${esc(r.paymentDueDate)})` : `📅 ${esc(r.paymentDueDate)}`}</span>
+              </div>
+              <div class="text-xs" style="color:var(--rm-text-sec)">طلب #${esc(r.orderNumber)} • المتبقي: <strong>${fmtMoney(r.remainingAmount)}</strong></div>
+              <div class="flex gap-2 pt-1">
+                ${r.customerPhone ? `<button type="button" onclick="openWaReminderModal(${r.id})" class="px-3 py-1.5 rounded-lg text-xs font-bold" style="background:var(--rm-success-bg);color:var(--rm-success)">تذكير واتساب</button>` : ''}
+                <button type="button" onclick="deliverOrder(${r.id});closeModal()" class="px-3 py-1.5 rounded-lg text-xs font-bold text-white" style="background:var(--rm-primary)">تحصيل المتبقي</button>
+              </div>
+            </div>`).join('')}
         </div>`);
     }
     function openProductPerfPdfModal() {

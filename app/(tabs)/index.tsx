@@ -68,6 +68,8 @@ export default function ProfitsScreen() {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState<number | null>(now.getMonth() + 1);
+  const [multiSelect, setMultiSelect] = useState(false);
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([now.getMonth() + 1]);
   const [refreshing, setRefreshing] = useState(false);
 
   const [summary, setSummary] = useState<PeriodProfitSummary | null>(null);
@@ -86,6 +88,7 @@ export default function ProfitsScreen() {
   const [showExpensesList, setShowExpensesList] = useState(false);
   const [exportingExpensesPdf, setExportingExpensesPdf] = useState(false);
   const [showYearlyList, setShowYearlyList] = useState(false);
+  const [yearlySort, setYearlySort] = useState<'chronological' | 'most_sales' | 'least_sales' | 'highest_profit'>('chronological');
   const [exportingYearlyPdf, setExportingYearlyPdf] = useState(false);
   const [productPerfRows, setProductPerfRows] = useState<ProductPerformanceRow[]>([]);
   const [showProductPerf, setShowProductPerf] = useState(false);
@@ -93,12 +96,13 @@ export default function ProfitsScreen() {
   const [exportingPerfPdf, setExportingPerfPdf] = useState(false);
 
   const loadData = useCallback(async () => {
+    const activeMonths = multiSelect ? selectedMonths : undefined;
     const [pSummary, capSummary, expList, savedCustomCats, perfList] = await Promise.all([
-      getPeriodProfitSummary({ year, month }),
+      getPeriodProfitSummary({ year, month, months: activeMonths }),
       getTotalCapitalSummary(),
-      listExpenses({ year, month, limit: 25 }),
+      listExpenses({ year, month, months: activeMonths, limit: 25 }),
       listCustomExpenseCategories(),
-      getPeriodProductPerformance({ year, month }),
+      getPeriodProductPerformance({ year, month, months: activeMonths }),
     ]);
     setSummary(pSummary);
     setCapital(capSummary);
@@ -106,13 +110,13 @@ export default function ProfitsScreen() {
     setCustomCategories(savedCustomCats);
     setProductPerfRows(perfList);
 
-    if (month === null) {
+    if (month === null && !multiSelect) {
       const breakdown = await getYearlyMonthlyBreakdown(year);
       setYearlyRows(breakdown);
     } else {
       setYearlyRows([]);
     }
-  }, [year, month]);
+  }, [year, month, multiSelect, selectedMonths]);
 
   useEffect(() => {
     void loadData();
@@ -192,7 +196,11 @@ export default function ProfitsScreen() {
   };
 
   const restrictHistory = subscription ? !subscription.limits.fullHistoryProfits : false;
-  const periodLabel = month !== null ? `${ARABIC_MONTHS[month - 1]} ${year}` : `سنة ${year} بالكامل`;
+  const periodLabel = multiSelect
+    ? `${selectedMonths.map((m) => ARABIC_MONTHS[m - 1]).join(' + ')} ${year}`
+    : month !== null
+      ? `${ARABIC_MONTHS[month - 1]} ${year}`
+      : `سنة ${year} بالكامل`;
   const isProfitPositive = (summary?.netProfit ?? 0) >= 0;
 
   const cardStyle = [
@@ -216,6 +224,12 @@ export default function ProfitsScreen() {
           onChange={(y, m) => {
             setYear(y);
             setMonth(m);
+          }}
+          multiSelect={multiSelect}
+          selectedMonths={selectedMonths}
+          onMultiSelectChange={(multi, months) => {
+            setMultiSelect(multi);
+            setSelectedMonths(months);
           }}
           allowFullYear
           restrictToCurrentMonth={restrictHistory}
@@ -593,112 +607,189 @@ export default function ProfitsScreen() {
             );
           })()}
 
-          {/* مقارنة شهر بشهر عند عرض السنة بالكامل — مطوية افتراضياً مع أيقونة PDF */}
-          {month === null && yearlyRows.length > 0 ? (
-            <View style={cardStyle}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <Pressable
-                  onPress={() => setShowYearlyList((prev) => !prev)}
-                  style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 }}
-                >
-                  <TrendingUp size={17} color={colors.textSecondary} />
-                  <Text style={[styles.cardTitle, { color: colors.text, flexShrink: 1 }]}>
-                    تفاصيل أرباح الشهور ({year})
-                  </Text>
-                  {showYearlyList ? (
-                    <ChevronUp size={17} color={colors.textSecondary} />
-                  ) : (
-                    <ChevronDown size={17} color={colors.textSecondary} />
-                  )}
-                </Pressable>
+          {/* مقارنة شهر بشهر عند عرض السنة بالكامل — مطوية افتراضياً مع خيارات ترتيب وPDF */}
+          {month === null && !multiSelect && yearlyRows.length > 0 ? (() => {
+            const YEAR_TABS = [
+              { key: 'chronological' as const, label: 'ترتيب الشهور' },
+              { key: 'most_sales' as const, label: 'الأكثر مبيعاً' },
+              { key: 'least_sales' as const, label: 'الأقل مبيعاً' },
+              { key: 'highest_profit' as const, label: 'أعلى صافي ربح' },
+            ];
+            const sortedYearly = [...yearlyRows].sort((a, b) => {
+              if (yearlySort === 'most_sales') return b.collectedSales - a.collectedSales || b.ordersCount - a.ordersCount;
+              if (yearlySort === 'least_sales') return a.collectedSales - b.collectedSales || a.ordersCount - b.ordersCount;
+              if (yearlySort === 'highest_profit') return b.netProfit - a.netProfit;
+              return a.month - b.month;
+            });
+            const activeYearSortLabel = YEAR_TABS.find((t) => t.key === yearlySort)?.label ?? 'ترتيب الشهور';
+            const topSalesM = [...yearlyRows].sort((a, b) => b.collectedSales - a.collectedSales)[0];
+            const lowSalesM = [...yearlyRows].sort((a, b) => a.collectedSales - b.collectedSales)[0];
+            const topProfitM = [...yearlyRows].sort((a, b) => b.netProfit - a.netProfit)[0];
+            const lowProfitM = [...yearlyRows].sort((a, b) => a.netProfit - b.netProfit)[0];
+            const monthCards = [
+              { title: '🏆 أكثر شهر مبيعاً', name: ARABIC_MONTHS[topSalesM.month - 1], sub: formatMoney(topSalesM.collectedSales, currency) },
+              { title: '📉 أقل شهر مبيعاً', name: ARABIC_MONTHS[lowSalesM.month - 1], sub: formatMoney(lowSalesM.collectedSales, currency) },
+              { title: '📈 أعلى شهر ربحاً', name: ARABIC_MONTHS[topProfitM.month - 1], sub: formatMoney(topProfitM.netProfit, currency) },
+              { title: '⚠️ أقل شهر ربحاً', name: ARABIC_MONTHS[lowProfitM.month - 1], sub: formatMoney(lowProfitM.netProfit, currency) },
+            ];
+            return (
+              <View style={cardStyle}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                  <Pressable
+                    onPress={() => setShowYearlyList((prev) => !prev)}
+                    style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 }}
+                  >
+                    <TrendingUp size={17} color={colors.textSecondary} />
+                    <Text style={[styles.cardTitle, { color: colors.text, flexShrink: 1 }]}>
+                      تفاصيل أرباح الشهور ({year})
+                    </Text>
+                    {showYearlyList ? (
+                      <ChevronUp size={17} color={colors.textSecondary} />
+                    ) : (
+                      <ChevronDown size={17} color={colors.textSecondary} />
+                    )}
+                  </Pressable>
 
-                <Pressable
-                  onPress={async () => {
-                    if (!settings) return;
-                    setExportingYearlyPdf(true);
-                    try {
-                      await exportYearlyComparisonAsPdf({
-                        year,
-                        rows: yearlyRows,
-                        settings,
-                        monthNames: ARABIC_MONTHS,
-                      });
-                    } catch {
-                      Alert.alert('خطأ', 'تعذر تصدير تقرير السنة PDF.');
-                    } finally {
-                      setExportingYearlyPdf(false);
-                    }
-                  }}
-                  disabled={exportingYearlyPdf}
-                  accessibilityLabel="تصدير تقرير السنة PDF"
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 4,
-                    paddingHorizontal: 10,
-                    paddingVertical: 6,
-                    borderRadius: RADIUS.full,
-                    backgroundColor: colors.primarySoft,
-                    borderWidth: 1,
-                    borderColor: colors.primaryLight,
-                    opacity: exportingYearlyPdf ? 0.6 : 1,
-                  }}
-                >
-                  <FileText size={14} color={colors.primary} />
-                  <Text style={{ fontSize: 11, fontWeight: '900', color: colors.primary }}>
-                    {exportingYearlyPdf ? '...' : 'PDF'}
-                  </Text>
-                </Pressable>
-              </View>
-
-              {showYearlyList ? (
-                <View style={{ marginTop: 10, gap: 8, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 }}>
-                  {yearlyRows.map((row) => {
-                    const maxVal = Math.max(
-                      1,
-                      ...yearlyRows.map((r) => Math.max(Math.abs(r.netProfit), r.collectedSales))
-                    );
-                    const widthPct = Math.min(100, Math.round((Math.abs(row.netProfit) / maxVal) * 100));
-                    return (
-                      <Pressable
-                        key={row.month}
-                        onPress={() => setMonth(row.month)}
-                        style={styles.monthCompareRow}
-                      >
-                        <View style={styles.monthCompareTop}>
-                          <Text style={[styles.monthCompareName, { color: colors.text }]}>
-                            {ARABIC_MONTHS[row.month - 1]}
-                          </Text>
-                          <Text style={[styles.mutedSmall, { color: colors.textMuted }]}>
-                            {row.ordersCount} طلب
-                          </Text>
-                          <Text
-                            style={[
-                              styles.monthCompareProfit,
-                              { color: row.netProfit >= 0 ? colors.success : colors.danger },
-                            ]}
-                          >
-                            {formatMoney(row.netProfit, currency)}
-                          </Text>
-                        </View>
-                        <View style={[styles.barTrack, { backgroundColor: colors.surfaceAlt }]}>
-                          <View
-                            style={[
-                              styles.barFill,
-                              {
-                                width: `${widthPct}%`,
-                                backgroundColor: row.netProfit >= 0 ? colors.primary : colors.danger,
-                              },
-                            ]}
-                          />
-                        </View>
-                      </Pressable>
-                    );
-                  })}
+                  <Pressable
+                    onPress={async () => {
+                      if (!settings) return;
+                      setExportingYearlyPdf(true);
+                      try {
+                        await exportYearlyComparisonAsPdf({
+                          year,
+                          rows: sortedYearly,
+                          settings,
+                          monthNames: ARABIC_MONTHS,
+                          sortLabel: activeYearSortLabel,
+                        });
+                      } catch {
+                        Alert.alert('خطأ', 'تعذر تصدير تقرير السنة PDF.');
+                      } finally {
+                        setExportingYearlyPdf(false);
+                      }
+                    }}
+                    disabled={exportingYearlyPdf}
+                    accessibilityLabel="تصدير تقرير السنة PDF"
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 4,
+                      paddingHorizontal: 10,
+                      paddingVertical: 6,
+                      borderRadius: RADIUS.full,
+                      backgroundColor: colors.primarySoft,
+                      borderWidth: 1,
+                      borderColor: colors.primaryLight,
+                      opacity: exportingYearlyPdf ? 0.6 : 1,
+                    }}
+                  >
+                    <FileText size={14} color={colors.primary} />
+                    <Text style={{ fontSize: 11, fontWeight: '900', color: colors.primary }}>
+                      {exportingYearlyPdf ? '...' : 'PDF'}
+                    </Text>
+                  </Pressable>
                 </View>
-              ) : null}
-            </View>
-          ) : null}
+
+                {showYearlyList ? (
+                  <View style={{ marginTop: 10, gap: 10, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 }}>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                      {YEAR_TABS.map((t) => {
+                        const active = yearlySort === t.key;
+                        return (
+                          <Pressable
+                            key={t.key}
+                            onPress={() => setYearlySort(t.key)}
+                            style={{
+                              paddingHorizontal: 11,
+                              paddingVertical: 6,
+                              borderRadius: RADIUS.full,
+                              backgroundColor: active ? colors.primary : colors.surfaceAlt,
+                              borderWidth: 1,
+                              borderColor: active ? colors.primary : colors.border,
+                            }}
+                          >
+                            <Text
+                              style={{
+                                fontSize: 11,
+                                fontWeight: '800',
+                                color: active ? colors.textInverse : colors.textSecondary,
+                              }}
+                            >
+                              {t.label}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </ScrollView>
+
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                      {monthCards.map((c) => (
+                        <View
+                          key={c.title}
+                          style={{
+                            width: '48%',
+                            backgroundColor: colors.surfaceAlt,
+                            borderWidth: 1,
+                            borderColor: colors.border,
+                            borderRadius: RADIUS.md,
+                            padding: 8,
+                            gap: 2,
+                          }}
+                        >
+                          <Text style={{ fontSize: 10, fontWeight: '700', color: colors.textMuted }}>{c.title}</Text>
+                          <Text style={{ fontSize: 12, fontWeight: '800', color: colors.text }}>{c.name}</Text>
+                          <Text style={{ fontSize: 11, fontWeight: '700', color: colors.primary }}>{c.sub}</Text>
+                        </View>
+                      ))}
+                    </View>
+
+                    {sortedYearly.map((row) => {
+                      const maxVal = Math.max(
+                        1,
+                        ...yearlyRows.map((r) => Math.max(Math.abs(r.netProfit), r.collectedSales))
+                      );
+                      const widthPct = Math.min(100, Math.round((Math.abs(row.netProfit) / maxVal) * 100));
+                      return (
+                        <Pressable
+                          key={row.month}
+                          onPress={() => setMonth(row.month)}
+                          style={styles.monthCompareRow}
+                        >
+                          <View style={styles.monthCompareTop}>
+                            <Text style={[styles.monthCompareName, { color: colors.text }]}>
+                              {ARABIC_MONTHS[row.month - 1]}
+                            </Text>
+                            <Text style={[styles.mutedSmall, { color: colors.textMuted }]}>
+                              {row.ordersCount} طلب • {formatMoney(row.collectedSales, currency)}
+                            </Text>
+                            <Text
+                              style={[
+                                styles.monthCompareProfit,
+                                { color: row.netProfit >= 0 ? colors.success : colors.danger },
+                              ]}
+                            >
+                              {formatMoney(row.netProfit, currency)}
+                            </Text>
+                          </View>
+                          <View style={[styles.barTrack, { backgroundColor: colors.surfaceAlt }]}>
+                            <View
+                              style={[
+                                styles.barFill,
+                                {
+                                  width: `${widthPct}%`,
+                                  backgroundColor: row.netProfit >= 0 ? colors.primary : colors.danger,
+                                },
+                              ]}
+                            />
+                          </View>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                ) : null}
+              </View>
+            );
+          })() : null}
 
           {/* سجل المصاريف للفترة — مطوي افتراضياً مع زر عرض وتصدير PDF */}
           <View style={cardStyle}>

@@ -11,6 +11,9 @@ interface MonthYearPickerProps {
   onChange: (year: number, month: number | null) => void;
   allowFullYear?: boolean;
   restrictToCurrentMonth?: boolean;
+  multiSelect?: boolean;
+  selectedMonths?: number[];
+  onMultiSelectChange?: (multi: boolean, months: number[]) => void;
 }
 
 export function MonthYearPicker({
@@ -19,6 +22,9 @@ export function MonthYearPicker({
   onChange,
   allowFullYear = true,
   restrictToCurrentMonth = false,
+  multiSelect = false,
+  selectedMonths = [],
+  onMultiSelectChange,
 }: MonthYearPickerProps) {
   const { colors } = useApp();
   const now = new Date();
@@ -34,6 +40,25 @@ export function MonthYearPicker({
         'ميزة Pro',
         'الباقة المجانية تعرض الشهر الحالي فقط. فعّل باقة Pro لمتابعة كل الشهور ومقارنة السنة بالكامل.'
       );
+      return;
+    }
+    if (multiSelect && onMultiSelectChange) {
+      if (nextMonth === null) {
+        onMultiSelectChange(false, []);
+        onChange(nextYear, null);
+        return;
+      }
+      if (nextYear !== year) {
+        onChange(nextYear, nextMonth);
+        return;
+      }
+      const exists = selectedMonths.includes(nextMonth);
+      const next = exists
+        ? selectedMonths.length > 1
+          ? selectedMonths.filter((m) => m !== nextMonth)
+          : selectedMonths
+        : [...selectedMonths, nextMonth].sort((a, b) => a - b);
+      onMultiSelectChange(true, next);
       return;
     }
     onChange(nextYear, nextMonth);
@@ -68,30 +93,62 @@ export function MonthYearPicker({
           </Pressable>
         </View>
 
-        {allowFullYear ? (
-          <Pressable
-            onPress={() => handleSelect(year, month === null ? currentMonth : null)}
-            style={[
-              styles.fullYearBtn,
-              {
-                borderColor: month === null ? colors.primary : colors.border,
-                backgroundColor: month === null ? colors.primary : colors.surfaceAlt,
-              },
-            ]}
-          >
-            {restrictToCurrentMonth ? (
-              <Lock size={12} color={colors.textMuted} />
-            ) : null}
-            <Text
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          {onMultiSelectChange && !restrictToCurrentMonth ? (
+            <Pressable
+              onPress={() => {
+                if (multiSelect) {
+                  onMultiSelectChange(false, []);
+                  onChange(year, selectedMonths[0] ?? currentMonth);
+                } else {
+                  const seed = month !== null ? [month] : [currentMonth];
+                  onMultiSelectChange(true, seed);
+                }
+              }}
               style={[
-                styles.fullYearText,
-                { color: month === null ? colors.textInverse : colors.textSecondary },
+                styles.fullYearBtn,
+                {
+                  borderColor: multiSelect ? colors.primary : colors.border,
+                  backgroundColor: multiSelect ? colors.primary : colors.surfaceAlt,
+                },
               ]}
             >
-              السنة بالكامل
-            </Text>
-          </Pressable>
-        ) : null}
+              <Text
+                style={[
+                  styles.fullYearText,
+                  { color: multiSelect ? colors.textInverse : colors.textSecondary },
+                ]}
+              >
+                تحديد متعدد
+              </Text>
+            </Pressable>
+          ) : null}
+
+          {allowFullYear ? (
+            <Pressable
+              onPress={() => handleSelect(year, month === null && !multiSelect ? currentMonth : null)}
+              style={[
+                styles.fullYearBtn,
+                {
+                  borderColor: month === null && !multiSelect ? colors.primary : colors.border,
+                  backgroundColor: month === null && !multiSelect ? colors.primary : colors.surfaceAlt,
+                },
+              ]}
+            >
+              {restrictToCurrentMonth ? (
+                <Lock size={12} color={colors.textMuted} />
+              ) : null}
+              <Text
+                style={[
+                  styles.fullYearText,
+                  { color: month === null && !multiSelect ? colors.textInverse : colors.textSecondary },
+                ]}
+              >
+                السنة بالكامل
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
       </View>
 
       <ScrollView
@@ -101,7 +158,7 @@ export function MonthYearPicker({
       >
         {ARABIC_MONTHS.map((name, idx) => {
           const m = idx + 1;
-          const active = month === m;
+          const active = multiSelect ? selectedMonths.includes(m) : month === m;
           const locked =
             restrictToCurrentMonth && (year !== currentYear || m !== currentMonth);
           return (

@@ -338,12 +338,24 @@ export async function exportYearlyComparisonAsPdf(params: {
   }>;
   settings: StoreSettings;
   monthNames: readonly string[];
+  sortLabel?: string;
 }): Promise<string> {
-  const { year, rows, settings, monthNames } = params;
+  const { year, rows, settings, monthNames, sortLabel = 'ترتيب الشهور' } = params;
   const currency = settings.currency;
+  const totalOrders = rows.reduce((s, r) => s + r.ordersCount, 0);
   const totalSales = rows.reduce((s, r) => s + r.collectedSales, 0);
   const totalExpenses = rows.reduce((s, r) => s + r.expenses, 0);
   const totalProfit = rows.reduce((s, r) => s + r.netProfit, 0);
+
+  const bySalesDesc = [...rows].sort((a, b) => b.collectedSales - a.collectedSales || b.ordersCount - a.ordersCount);
+  const bySalesAsc = [...rows].sort((a, b) => a.collectedSales - b.collectedSales || a.ordersCount - b.ordersCount);
+  const byProfitDesc = [...rows].sort((a, b) => b.netProfit - a.netProfit);
+  const byProfitAsc = [...rows].sort((a, b) => a.netProfit - b.netProfit);
+
+  const topSales = bySalesDesc[0];
+  const lowSales = bySalesAsc[0];
+  const topProfit = byProfitDesc[0];
+  const lowProfit = byProfitAsc[0];
 
   const tableRows = rows
     .map((r) => `
@@ -366,10 +378,13 @@ export async function exportYearlyComparisonAsPdf(params: {
     .head { background: #0F172A; color: #fff; padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; }
     .head h1 { margin: 0; font-size: 18px; }
     .head p { margin: 4px 0 0; font-size: 12px; color: #CBD5E1; }
+    .insights { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px 18px; background: #F8FAFC; border-bottom: 1px solid #E2E8F0; }
+    .insight { background: #fff; border: 1px solid #E2E8F0; border-radius: 10px; padding: 8px 12px; font-size: 12px; }
+    .insight span { color: #64748B; display: block; font-size: 11px; margin-bottom: 2px; }
     table { width: 100%; border-collapse: collapse; }
     th { background: #F1F5F9; padding: 10px 12px; font-size: 12px; color: #475569; text-align: right; border-bottom: 1px solid #CBD5E1; }
     td { padding: 9px 12px; font-size: 13px; border-bottom: 1px solid #E2E8F0; }
-    .foot { padding: 14px 22px; background: #F0FDF4; display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 14px; color: #0F172A; }
+    .total-row td { background: #F0FDF4; font-weight: 900; border-top: 2px solid #86EFAC; border-bottom: none; }
   </style>
 </head>
 <body>
@@ -377,10 +392,17 @@ export async function exportYearlyComparisonAsPdf(params: {
     <div class="head">
       <div>
         <h1>تقرير السنة كاملة — ${year}</h1>
-        <p>${escapeHtml(settings.storeName)}</p>
+        <p>${escapeHtml(settings.storeName)} • الترتيب: ${escapeHtml(sortLabel)}</p>
       </div>
       <div style="font-size:12px;color:#CBD5E1;">راس مالك</div>
     </div>
+    ${rows.length > 0 ? `
+    <div class="insights">
+      <div class="insight"><span>🏆 أكثر شهر مبيعاً</span><strong>${escapeHtml(monthNames[topSales.month - 1] ?? '')}</strong> (${escapeHtml(formatMoney(topSales.collectedSales, currency))})</div>
+      <div class="insight"><span>📉 أقل شهر مبيعاً</span><strong>${escapeHtml(monthNames[lowSales.month - 1] ?? '')}</strong> (${escapeHtml(formatMoney(lowSales.collectedSales, currency))})</div>
+      <div class="insight"><span>📈 أعلى شهر ربحاً</span><strong>${escapeHtml(monthNames[topProfit.month - 1] ?? '')}</strong> (${escapeHtml(formatMoney(topProfit.netProfit, currency))})</div>
+      <div class="insight"><span>⚠️ أقل شهر ربحاً</span><strong>${escapeHtml(monthNames[lowProfit.month - 1] ?? '')}</strong> (${escapeHtml(formatMoney(lowProfit.netProfit, currency))})</div>
+    </div>` : ''}
     <table>
       <thead>
         <tr>
@@ -391,12 +413,17 @@ export async function exportYearlyComparisonAsPdf(params: {
           <th style="text-align:left;">صافي الربح</th>
         </tr>
       </thead>
-      <tbody>${tableRows}</tbody>
+      <tbody>
+        ${tableRows}
+        <tr class="total-row">
+          <td>المجموع (التوتال)</td>
+          <td style="text-align:center;">${totalOrders}</td>
+          <td>${escapeHtml(formatMoney(totalSales, currency))}</td>
+          <td style="color:#B91C1C;">${escapeHtml(formatMoney(totalExpenses, currency))}</td>
+          <td style="text-align:left;color:${totalProfit >= 0 ? '#15803D' : '#B91C1C'};">${escapeHtml(formatMoney(totalProfit, currency))}</td>
+        </tr>
+      </tbody>
     </table>
-    <div class="foot">
-      <span>الإجمالي: مبيعات ${escapeHtml(formatMoney(totalSales, currency))} • مصاريف ${escapeHtml(formatMoney(totalExpenses, currency))}</span>
-      <span style="color:${totalProfit >= 0 ? '#15803D' : '#B91C1C'};">صافي الربح: ${escapeHtml(formatMoney(totalProfit, currency))}</span>
-    </div>
   </div>
 </body>
 </html>`.trim();

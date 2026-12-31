@@ -41,6 +41,9 @@ async function ensureOrdersColumns(db: SQLite.SQLiteDatabase): Promise<void> {
   if (!names.has('quote_valid_days')) {
     await db.execAsync('ALTER TABLE orders ADD COLUMN quote_valid_days INTEGER;');
   }
+  if (!names.has('payment_due_date')) {
+    await db.execAsync('ALTER TABLE orders ADD COLUMN payment_due_date TEXT;');
+  }
 }
 
 async function ensureProductsColumns(db: SQLite.SQLiteDatabase): Promise<void> {

@@ -28,6 +28,7 @@ interface OrderRow {
   total_cost: number;
   notes: string | null;
   quote_valid_days?: number | null;
+  payment_due_date?: string | null;
   is_deleted: number;
   created_at: string;
   updated_at: string;
@@ -64,6 +65,7 @@ function mapOrder(row: OrderRow, items?: OrderItem[]): Order {
     totalCost: row.total_cost,
     notes: row.notes,
     quoteValidDays: row.quote_valid_days ?? null,
+    paymentDueDate: row.payment_due_date ?? null,
     isDeleted: Boolean(row.is_deleted),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -101,6 +103,7 @@ export async function countMonthlyOrders(year: number, month: number): Promise<n
 export async function listOrders(params: {
   year: number;
   month: number | null; // null = full year
+  months?: number[];
   filter?: OrderListFilter;
   search?: string;
 }): Promise<Order[]> {
@@ -108,7 +111,11 @@ export async function listOrders(params: {
   const clauses: string[] = ['is_deleted = 0'];
   const args: (string | number)[] = [];
 
-  if (params.month !== null) {
+  if (params.months && params.months.length > 0) {
+    const prefixes = params.months.map((m) => toYearMonthPrefix(params.year, m));
+    clauses.push(`substr(created_at, 1, 7) IN (${prefixes.map(() => '?').join(',')})`);
+    args.push(...prefixes);
+  } else if (params.month !== null) {
     clauses.push('substr(created_at, 1, 7) = ?');
     args.push(toYearMonthPrefix(params.year, params.month));
   } else {
@@ -182,6 +189,7 @@ export interface CreateOrderInput {
   shippingFee?: number;
   notes?: string;
   quoteValidDays?: number | null;
+  paymentDueDate?: string | null;
   items: CreateOrderItemInput[];
   createdAt?: string;
 }
@@ -260,14 +268,18 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
       input.isQuote && input.quoteValidDays && input.quoteValidDays > 0
         ? Math.floor(input.quoteValidDays)
         : null;
+    const paymentDueDate =
+      !input.isQuote && remainingAmount > 0 && input.paymentDueDate?.trim()
+        ? input.paymentDueDate.trim()
+        : null;
 
     const res = await db.runAsync(
       `INSERT INTO orders (
         order_number, customer_id, customer_name, customer_phone,
         status, payment_type, payment_method,
         subtotal, discount, shipping_fee, total_amount, paid_amount, remaining_amount, total_cost,
-        notes, quote_valid_days, is_deleted, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+        notes, quote_valid_days, payment_due_date, is_deleted, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
       [
         orderNumber,
         customerId,
@@ -285,6 +297,7 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
         totalCost,
         input.notes?.trim() || null,
         quoteValidDays,
+        paymentDueDate,
         now,
         now,
       ]
@@ -522,4 +535,18 @@ export async function softDeleteOrder(orderId: number): Promise<void> {
     new Date().toISOString(),
     orderId,
   ]);
+}
+
+export async function listPaymentReminders(): Promise<Order[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<OrderRow>(
+    `SELECT * FROM orders
+     WHERE is_deleted = 0
+       AND status IN ('shipping', 'delivered')
+       AND remaining_amount > 0
+       AND payment_due_date IS NOT NULL
+       AND trim(payment_due_date) != ''
+     ORDER BY payment_due_date ASC, id DESC`
+  );
+  return rows.map((row) => mapOrder(row));
 }

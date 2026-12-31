@@ -110,6 +110,7 @@ export interface Order {
   totalCost: number;
   notes: string | null;
   quoteValidDays?: number | null;
+  paymentDueDate?: string | null;
   isDeleted: boolean;
   createdAt: string;
   updatedAt: string;
