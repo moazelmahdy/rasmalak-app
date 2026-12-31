@@ -643,9 +643,9 @@ export default function CreateOrderScreen() {
                 <TextInput
                   value={paymentDueDate}
                   onChangeText={setPaymentDueDate}
-                  placeholder="أو اكتب التاريخ: YYYY-MM-DD"
+                  placeholder="📅 اضغط هنا لاختيار تاريخ مخصص (YYYY-MM-DD)"
                   placeholderTextColor={colors.textMuted}
-                  style={[inputStyle, { paddingVertical: 8 }]}
+                  style={[inputStyle, { paddingVertical: 8, textAlign: 'center', width: '90%', alignSelf: 'center' }]}
                 />
               </View>
             ) : null}

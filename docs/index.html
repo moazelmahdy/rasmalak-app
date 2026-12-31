@@ -1146,7 +1146,13 @@
                     return `<button type="button" onclick="ui.draft.paymentDueDate=ui.draft.paymentDueDate==='${dt}'?'':'${dt}';render()" class="px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap shrink-0 border" style="${act ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-card);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${lbl}</button>`;
                   }).join('')}
                 </div>
-                <input type="date" value="${esc(d.paymentDueDate)}" oninput="ui.draft.paymentDueDate=this.value;render()" class="rm-input w-full box-border rounded-xl px-3 py-2 outline-none text-xs" />
+                <div class="relative mx-auto max-w-[260px] w-full">
+                  <div class="rm-input rounded-xl px-3 py-2 text-xs font-bold flex items-center justify-center gap-1.5 text-center" style="color:${d.paymentDueDate ? 'var(--rm-text)' : 'var(--rm-muted)'}">
+                    <span>📅</span>
+                    <span>${d.paymentDueDate ? `موعد السداد: ${esc(d.paymentDueDate)}` : 'اضغط هنا لاختيار تاريخ مخصص'}</span>
+                  </div>
+                  <input type="date" value="${esc(d.paymentDueDate)}" onchange="ui.draft.paymentDueDate=this.value;render()" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" aria-label="اختر موعد السداد" />
+                </div>
               </div>
             ` : ''}
             ${d.isQuote ? `
