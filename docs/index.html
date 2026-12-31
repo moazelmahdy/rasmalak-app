@@ -1289,7 +1289,7 @@
         return `<div class="rm-card rounded-2xl p-3.5 space-y-2.5">
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-center flex-wrap gap-1.5"><span class="text-sm font-extrabold">${esc(p.name)}</span>${badgeHtml(p.customTypeLabel || (isProd ? 'منتج' : 'خدمة'), isProd ? 'info' : 'purple')}${isLow ? badgeHtml('أوشك على النفاد', 'warning') : ''}</div>
-            <button onclick="state.products=state.products.filter(x=>x.id!==${p.id});render()" style="color:var(--rm-muted)">${ICONS.trash}</button>
+            <button type="button" onclick="confirmDeleteProduct(${p.id})" style="color:var(--rm-muted)">${ICONS.trash}</button>
           </div>
           <div class="rm-well grid grid-cols-4 gap-1 rounded-xl p-2 text-center text-xs">
             <div><div style="color:var(--rm-muted)">تكلفة</div><div class="font-extrabold tabular-nums">${fmtMoney(p.costPrice)}</div></div>
@@ -1300,6 +1300,19 @@
           ${isProd ? `<div class="flex items-center justify-between pt-2 border-t" style="border-color:var(--rm-border)"><span class="text-xs font-bold" style="color:var(--rm-muted)">القيمة: ${fmtMoney(p.stockQty * p.costPrice)}</span><button type="button" onclick="openRestockModal(${p.id})" class="px-3 py-1 rounded-full text-xs font-extrabold border" style="background:var(--rm-primary-soft);color:var(--rm-primary);border-color:var(--rm-primary-light)">+ إضافة كمية</button></div>` : ''}
         </div>`;
       }).join('');
+    }
+    function confirmDeleteProduct(id) {
+      const p = state.products.find(x => x.id === id);
+      if (!p) return;
+      openModal('تأكيد حذف الصنف', `
+        <div class="space-y-3">
+          <p class="text-sm leading-relaxed">هل أنت متأكد من حذف <strong>"${esc(p.name)}"</strong> من المخزون؟</p>
+          <p class="text-xs" style="color:var(--rm-muted)">الفواتير والطلبات السابقة ستظل محفوظة كما هي.</p>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button type="button" onclick="closeModal()" class="py-2.5 rounded-xl text-xs font-extrabold border" style="background:var(--rm-well);border-color:var(--rm-border)">إلغاء</button>
+            <button type="button" onclick="state.products=state.products.filter(x=>x.id!==${id});closeModal();showToast('تم حذف الصنف');render()" class="py-2.5 rounded-xl text-xs font-extrabold text-white" style="background:var(--rm-danger)">نعم، احذف</button>
+          </div>
+        </div>`);
     }
     function renderInventoryListOnly() { const b = document.getElementById('inventoryListContainer'); if (b) b.innerHTML = getInventoryCardsHtml(); }
     function renderInventory() {
