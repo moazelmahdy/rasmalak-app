@@ -215,6 +215,35 @@ export default function SettingsScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        {/* كارت الباقة والتجربة */}
+        <View style={[styles.planCard, { backgroundColor: colors.heroCapitalBg }]}>
+          <View style={styles.planHeader}>
+            <Crown size={20} color="#FBBF24" />
+            <Text style={styles.planTitle}>
+              {subscription?.tier === 'pro'
+                ? 'أنت على باقة Pro (مفعّلة)'
+                : subscription?.isTrialActive
+                  ? `تجربة Pro مجانية — متبقي ${subscription.trialDaysRemaining} يوم`
+                  : 'الباقة المجانية'}
+            </Text>
+          </View>
+          <Text style={styles.planDesc}>
+            المجاني: {PLAN_CONFIG.limits.free.maxMonthlyInvoices} فواتير/شهر (المحذوفة لا تُخصم) •{' '}
+            {PLAN_CONFIG.limits.free.maxCatalogItems} منتجات/خدمات • قالب واحد بعلامة مائية • أرباح الشهر الحالي.
+          </Text>
+          <Text style={styles.planDesc}>
+            Pro: كل المميزات بلا حدود • 3 قوالب بدون علامة مائية • لوجو ولون المتجر • كل الشهور والسنين • حملات واتساب سريعة • نسخ سحابي.
+          </Text>
+
+          <Pressable
+            onPress={handleRestore}
+            style={[styles.restoreBtn, { backgroundColor: 'rgba(20, 184, 166, 0.2)' }]}
+          >
+            <RefreshCw size={15} color="#99F6E4" />
+            <Text style={styles.restoreBtnText}>استعادة اشتراك المتجر (RevenueCat)</Text>
+          </Pressable>
+        </View>
+
         {/* كارت مظهر التطبيق (نهاري / ليلي) */}
         <View style={cardStyle}>
           <Text style={[styles.cardTitle, { color: colors.text }]}>مظهر التطبيق (نهاري / ليلي)</Text>
@@ -286,35 +315,6 @@ export default function SettingsScreen() {
           </View>
           <ChevronLeft size={18} color={colors.textMuted} />
         </Pressable>
-
-        {/* كارت الباقة والتجربة */}
-        <View style={[styles.planCard, { backgroundColor: colors.heroCapitalBg }]}>
-          <View style={styles.planHeader}>
-            <Crown size={20} color="#FBBF24" />
-            <Text style={styles.planTitle}>
-              {subscription?.tier === 'pro'
-                ? 'أنت على باقة Pro (مفعّلة)'
-                : subscription?.isTrialActive
-                  ? `تجربة Pro مجانية — متبقي ${subscription.trialDaysRemaining} يوم`
-                  : 'الباقة المجانية'}
-            </Text>
-          </View>
-          <Text style={styles.planDesc}>
-            المجاني: {PLAN_CONFIG.limits.free.maxMonthlyInvoices} فواتير/شهر (المحذوفة لا تُخصم) •{' '}
-            {PLAN_CONFIG.limits.free.maxCatalogItems} منتجات/خدمات • قالب واحد بعلامة مائية • أرباح الشهر الحالي.
-          </Text>
-          <Text style={styles.planDesc}>
-            Pro: كل المميزات بلا حدود • 3 قوالب بدون علامة مائية • لوجو ولون المتجر • كل الشهور والسنين • حملات واتساب سريعة • نسخ سحابي.
-          </Text>
-
-          <Pressable
-            onPress={handleRestore}
-            style={[styles.restoreBtn, { backgroundColor: 'rgba(20, 184, 166, 0.2)' }]}
-          >
-            <RefreshCw size={15} color="#99F6E4" />
-            <Text style={styles.restoreBtnText}>استعادة اشتراك المتجر (RevenueCat)</Text>
-          </Pressable>
-        </View>
 
         {/* بيانات المتجر واللوجو والعملة */}
         <View style={cardStyle}>

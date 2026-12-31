@@ -1421,6 +1421,15 @@
       const isDark = s.themeMode === 'dark';
       return `
         <div class="p-4 space-y-3.5">
+          <!-- Plan Preview Switcher -->
+          <div class="rounded-2xl p-4 text-white space-y-2.5" style="background:var(--rm-hero-cap)">
+            <div class="flex items-center gap-2 text-amber-400">${ICONS.crown}<h2 class="text-sm font-black text-white">${s.planTier !== 'free' ? `تجربة Pro مجانية — متبقي ${s.trialDaysRemaining} يوم` : 'الباقة المجانية'}</h2></div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="state.settings.planTier='trial';render()" class="py-2 rounded-xl text-xs font-extrabold" style="${s.planTier !== 'free' ? 'background:#F59E0B;color:#0F172A' : 'background:rgba(255,255,255,0.1);color:#FFFFFF'}">معاينة تجربة Pro</button>
+              <button onclick="state.settings.planTier='free';render()" class="py-2 rounded-xl text-xs font-extrabold" style="${s.planTier === 'free' ? 'background:#FFFFFF;color:#0F172A' : 'background:rgba(255,255,255,0.1);color:#FFFFFF'}">معاينة المجاني</button>
+            </div>
+          </div>
+
           <!-- Theme Toggle Card -->
           <div class="rm-card rounded-2xl p-4 space-y-2.5">
             <h2 class="text-sm font-extrabold">مظهر التطبيق (نهاري / ليلي)</h2>
@@ -1439,15 +1448,6 @@
             </div>
             <span style="color:var(--rm-muted)">‹</span>
           </button>
-
-          <!-- Plan Preview Switcher -->
-          <div class="rounded-2xl p-4 text-white space-y-2.5" style="background:var(--rm-hero-cap)">
-            <div class="flex items-center gap-2 text-amber-400">${ICONS.crown}<h2 class="text-sm font-black text-white">${s.planTier !== 'free' ? `تجربة Pro مجانية — متبقي ${s.trialDaysRemaining} يوم` : 'الباقة المجانية'}</h2></div>
-            <div class="grid grid-cols-2 gap-2">
-              <button onclick="state.settings.planTier='trial';render()" class="py-2 rounded-xl text-xs font-extrabold" style="${s.planTier !== 'free' ? 'background:#F59E0B;color:#0F172A' : 'background:rgba(255,255,255,0.1);color:#FFFFFF'}">معاينة تجربة Pro</button>
-              <button onclick="state.settings.planTier='free';render()" class="py-2 rounded-xl text-xs font-extrabold" style="${s.planTier === 'free' ? 'background:#FFFFFF;color:#0F172A' : 'background:rgba(255,255,255,0.1);color:#FFFFFF'}">معاينة المجاني</button>
-            </div>
-          </div>
 
           <!-- Store Details, Logo & Currency -->
           <div class="rm-card rounded-2xl p-4 space-y-3">
