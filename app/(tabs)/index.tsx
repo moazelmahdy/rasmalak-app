@@ -27,15 +27,21 @@ import { MonthYearPicker } from '@/components/MonthYearPicker';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { CARD_ELEVATION, RADIUS, SPACING } from '@/config/theme';
 import { useApp } from '@/context/AppContext';
-import { exportExpensesReportAsPdf, exportYearlyComparisonAsPdf } from '@/services/invoiceExport';
+import {
+  exportExpensesReportAsPdf,
+  exportProductPerformanceAsPdf,
+  exportYearlyComparisonAsPdf,
+} from '@/services/invoiceExport';
 import {
   createExpense,
   deleteExpense,
+  getPeriodProductPerformance,
   getPeriodProfitSummary,
   getTotalCapitalSummary,
   getYearlyMonthlyBreakdown,
   listCustomExpenseCategories,
   listExpenses,
+  type ProductPerformanceRow,
 } from '@/db/repositories/analyticsRepo';
 import type {
   Expense,
@@ -81,18 +87,24 @@ export default function ProfitsScreen() {
   const [exportingExpensesPdf, setExportingExpensesPdf] = useState(false);
   const [showYearlyList, setShowYearlyList] = useState(false);
   const [exportingYearlyPdf, setExportingYearlyPdf] = useState(false);
+  const [productPerfRows, setProductPerfRows] = useState<ProductPerformanceRow[]>([]);
+  const [showProductPerf, setShowProductPerf] = useState(false);
+  const [perfSort, setPerfSort] = useState<'highest_margin' | 'lowest_margin' | 'most_sold' | 'least_sold'>('highest_margin');
+  const [exportingPerfPdf, setExportingPerfPdf] = useState(false);
 
   const loadData = useCallback(async () => {
-    const [pSummary, capSummary, expList, savedCustomCats] = await Promise.all([
+    const [pSummary, capSummary, expList, savedCustomCats, perfList] = await Promise.all([
       getPeriodProfitSummary({ year, month }),
       getTotalCapitalSummary(),
       listExpenses({ year, month, limit: 25 }),
       listCustomExpenseCategories(),
+      getPeriodProductPerformance({ year, month }),
     ]);
     setSummary(pSummary);
     setCapital(capSummary);
     setExpenses(expList);
     setCustomCategories(savedCustomCats);
+    setProductPerfRows(perfList);
 
     if (month === null) {
       const breakdown = await getYearlyMonthlyBreakdown(year);
@@ -333,48 +345,183 @@ export default function ProfitsScreen() {
             </View>
           </View>
 
-          {/* أكثر منتج مربح + الزر الوحيد لتسجيل مصروف سريع */}
-          <View style={styles.rowCards}>
-            <View style={[cardStyle, { flex: 1 }]}>
-              <View style={styles.cardTitleRow}>
-                <Award size={17} color={colors.accent} />
-                <Text style={[styles.cardTitle, { color: colors.text }]}>أكثر منتج مربح</Text>
-              </View>
-              {summary?.topProduct ? (
-                <View style={{ marginTop: 8, gap: 4 }}>
-                  <Text style={[styles.topProductName, { color: colors.text }]} numberOfLines={2}>
-                    {summary.topProduct.name}
-                  </Text>
-                  <Text style={[styles.topProductProfit, { color: colors.success }]}>
-                    مكسب: {formatMoney(summary.topProduct.grossProfit, currency)}
-                  </Text>
-                  <Text style={[styles.mutedSmall, { color: colors.textMuted }]}>
-                    مبيعات {summary.topProduct.unitsSold} قطعة •{' '}
-                    {formatMoney(summary.topProduct.revenue, currency)}
-                  </Text>
-                </View>
-              ) : (
-                <Text style={[styles.mutedSmall, { color: colors.textMuted, marginTop: 8 }]}>
-                  لا توجد مبيعات في هذه الفترة بعد.
-                </Text>
-              )}
+          {/* الزر الوحيد لتسجيل مصروف سريع */}
+          <Pressable
+            onPress={openExpenseModal}
+            style={[
+              styles.quickExpenseBtn,
+              CARD_ELEVATION,
+              {
+                width: '100%',
+                flexDirection: 'row',
+                justifyContent: 'center',
+                gap: 10,
+                backgroundColor: colors.heroCapitalBg,
+                shadowColor: colors.shadowColor,
+              },
+            ]}
+          >
+            <View style={[styles.quickExpIcon, { backgroundColor: colors.primary }]}>
+              <Plus size={20} color="#FFFFFF" />
             </View>
+            <View>
+              <Text style={[styles.quickExpTitle, { textAlign: 'right' }]}>تسجيل مصروف سريع</Text>
+              <Text style={[styles.quickExpSub, { textAlign: 'right' }]}>إعلانات • تغليف • مخصص</Text>
+            </View>
+          </Pressable>
 
-            <Pressable
-              onPress={openExpenseModal}
-              style={[
-                styles.quickExpenseBtn,
-                CARD_ELEVATION,
-                { backgroundColor: colors.heroCapitalBg, shadowColor: colors.shadowColor },
-              ]}
-            >
-              <View style={[styles.quickExpIcon, { backgroundColor: colors.primary }]}>
-                <Plus size={22} color="#FFFFFF" />
+          {/* تحليل أداء المنتجات — مطوي افتراضياً مع 4 فلاتر وتصدير PDF */}
+          {(() => {
+            const PERF_TABS = [
+              { key: 'highest_margin' as const, label: 'أكثر هامش ربح' },
+              { key: 'lowest_margin' as const, label: 'أقل هامش ربح' },
+              { key: 'most_sold' as const, label: 'الأكثر مبيعاً' },
+              { key: 'least_sold' as const, label: 'الأقل مبيعاً' },
+            ];
+            const sortedPerf = [...productPerfRows].sort((a, b) => {
+              if (perfSort === 'highest_margin') return b.marginPercent - a.marginPercent || b.grossProfit - a.grossProfit;
+              if (perfSort === 'lowest_margin') return a.marginPercent - b.marginPercent || a.grossProfit - b.grossProfit;
+              if (perfSort === 'most_sold') return b.unitsSold - a.unitsSold || b.revenue - a.revenue;
+              return a.unitsSold - b.unitsSold || a.revenue - b.revenue;
+            });
+            const activeSortLabel = PERF_TABS.find((t) => t.key === perfSort)?.label ?? 'أكثر هامش ربح';
+            return (
+              <View style={cardStyle}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                  <Pressable
+                    onPress={() => setShowProductPerf((prev) => !prev)}
+                    style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 }}
+                  >
+                    <Award size={17} color={colors.accent} />
+                    <Text style={[styles.cardTitle, { color: colors.text, flexShrink: 1 }]}>
+                      تحليل أداء المنتجات ({productPerfRows.length})
+                    </Text>
+                    {showProductPerf ? (
+                      <ChevronUp size={17} color={colors.textSecondary} />
+                    ) : (
+                      <ChevronDown size={17} color={colors.textSecondary} />
+                    )}
+                  </Pressable>
+
+                  <Pressable
+                    onPress={async () => {
+                      if (!settings) return;
+                      if (sortedPerf.length === 0) {
+                        Alert.alert('تنبيه', `لا توجد مبيعات في ${periodLabel} لتصديرها.`);
+                        return;
+                      }
+                      setExportingPerfPdf(true);
+                      try {
+                        await exportProductPerformanceAsPdf({
+                          rows: sortedPerf,
+                          periodLabel,
+                          sortLabel: activeSortLabel,
+                          settings,
+                        });
+                      } catch {
+                        Alert.alert('خطأ', 'تعذر تصدير تقرير أداء المنتجات PDF.');
+                      } finally {
+                        setExportingPerfPdf(false);
+                      }
+                    }}
+                    disabled={exportingPerfPdf}
+                    accessibilityLabel="تصدير أداء المنتجات PDF"
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 4,
+                      paddingHorizontal: 10,
+                      paddingVertical: 6,
+                      borderRadius: RADIUS.full,
+                      backgroundColor: colors.primarySoft,
+                      borderWidth: 1,
+                      borderColor: colors.primaryLight,
+                      opacity: exportingPerfPdf ? 0.6 : 1,
+                    }}
+                  >
+                    <FileText size={14} color={colors.primary} />
+                    <Text style={{ fontSize: 11, fontWeight: '900', color: colors.primary }}>
+                      {exportingPerfPdf ? '...' : 'PDF'}
+                    </Text>
+                  </Pressable>
+                </View>
+
+                {showProductPerf ? (
+                  <View style={{ marginTop: 10, gap: 10, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 }}>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                      {PERF_TABS.map((t) => {
+                        const active = perfSort === t.key;
+                        return (
+                          <Pressable
+                            key={t.key}
+                            onPress={() => setPerfSort(t.key)}
+                            style={{
+                              paddingHorizontal: 11,
+                              paddingVertical: 6,
+                              borderRadius: RADIUS.full,
+                              backgroundColor: active ? colors.primary : colors.surfaceAlt,
+                              borderWidth: 1,
+                              borderColor: active ? colors.primary : colors.border,
+                            }}
+                          >
+                            <Text
+                              style={{
+                                fontSize: 11,
+                                fontWeight: '800',
+                                color: active ? colors.textInverse : colors.textSecondary,
+                              }}
+                            >
+                              {t.label}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </ScrollView>
+
+                    {sortedPerf.length === 0 ? (
+                      <Text style={[styles.mutedSmall, { color: colors.textMuted }]}>
+                        لا توجد مبيعات في {periodLabel} بعد.
+                      </Text>
+                    ) : (
+                      sortedPerf.map((row, idx) => (
+                        <View
+                          key={row.name}
+                          style={[
+                            styles.expenseRow,
+                            idx < sortedPerf.length - 1 && {
+                              borderBottomWidth: 1,
+                              borderBottomColor: colors.border,
+                            },
+                          ]}
+                        >
+                          <View style={{ flex: 1 }}>
+                            <Text style={[styles.expenseCat, { color: colors.text }]}>{row.name}</Text>
+                            <Text style={[styles.mutedSmall, { color: colors.textMuted }]}>
+                              مباع {row.unitsSold} قطعة • مبيعات {formatMoney(row.revenue, currency)}
+                            </Text>
+                          </View>
+                          <View style={{ alignItems: 'flex-start' }}>
+                            <Text
+                              style={{
+                                fontSize: 12,
+                                fontWeight: '800',
+                                color: row.grossProfit >= 0 ? colors.success : colors.danger,
+                              }}
+                            >
+                              {formatMoney(row.grossProfit, currency)}
+                            </Text>
+                            <Text style={[styles.mutedSmall, { color: colors.textSecondary }]}>
+                              هامش {row.marginPercent.toFixed(1)}%
+                            </Text>
+                          </View>
+                        </View>
+                      ))
+                    )}
+                  </View>
+                ) : null}
               </View>
-              <Text style={styles.quickExpTitle}>تسجيل مصروف سريع</Text>
-              <Text style={styles.quickExpSub}>إعلانات • تغليف • مخصص</Text>
-            </Pressable>
-          </View>
+            );
+          })()}
 
           {/* مقارنة شهر بشهر عند عرض السنة بالكامل — مطوية افتراضياً مع أيقونة PDF */}
           {month === null && yearlyRows.length > 0 ? (

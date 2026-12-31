@@ -308,3 +308,46 @@ export async function deleteExpense(expenseId: number): Promise<void> {
   const db = await getDb();
   await db.runAsync('DELETE FROM expenses WHERE id = ?', [expenseId]);
 }
+
+export interface ProductPerformanceRow {
+  name: string;
+  unitsSold: number;
+  grossProfit: number;
+  revenue: number;
+  marginPercent: number;
+}
+
+export async function getPeriodProductPerformance(params: {
+  year: number;
+  month: number | null;
+}): Promise<ProductPerformanceRow[]> {
+  const db = await getDb();
+  const orderFilter = getDateFilterSql('o.created_at', params.year, params.month);
+  const rows = await db.getAllAsync<{
+    item_name: string;
+    units_sold: number;
+    gross_profit: number;
+    revenue: number;
+  }>(
+    `SELECT
+      oi.item_name,
+      SUM(oi.quantity) AS units_sold,
+      SUM((oi.unit_price - oi.unit_cost) * oi.quantity) AS gross_profit,
+      SUM(oi.unit_price * oi.quantity) AS revenue
+    FROM order_items oi
+    INNER JOIN orders o ON o.id = oi.order_id
+    WHERE o.is_deleted = 0
+      AND o.status IN ('shipping', 'delivered')
+      AND ${orderFilter.clause}
+    GROUP BY oi.item_name`,
+    [orderFilter.param]
+  );
+
+  return rows.map((r) => ({
+    name: r.item_name,
+    unitsSold: r.units_sold,
+    grossProfit: r.gross_profit,
+    revenue: r.revenue,
+    marginPercent: r.revenue > 0 ? (r.gross_profit / r.revenue) * 100 : 0,
+  }));
+}

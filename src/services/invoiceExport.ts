@@ -412,3 +412,82 @@ export async function exportYearlyComparisonAsPdf(params: {
   }
   return uri;
 }
+
+export async function exportProductPerformanceAsPdf(params: {
+  rows: Array<{
+    name: string;
+    unitsSold: number;
+    grossProfit: number;
+    revenue: number;
+    marginPercent: number;
+  }>;
+  periodLabel: string;
+  sortLabel: string;
+  settings: StoreSettings;
+}): Promise<string> {
+  const { rows, periodLabel, sortLabel, settings } = params;
+  const currency = settings.currency;
+  const tableRows = rows
+    .map((r, idx) => `
+      <tr>
+        <td>${idx + 1}</td>
+        <td><strong>${escapeHtml(r.name)}</strong></td>
+        <td style="text-align:center;">${r.unitsSold}</td>
+        <td>${escapeHtml(formatMoney(r.revenue, currency))}</td>
+        <td style="color:${r.grossProfit >= 0 ? '#15803D' : '#B91C1C'};font-weight:700;">${escapeHtml(formatMoney(r.grossProfit, currency))}</td>
+        <td style="text-align:left;font-weight:800;">${r.marginPercent.toFixed(1)}%</td>
+      </tr>`)
+    .join('');
+
+  const html = `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <style>
+    body { font-family: 'Arial', sans-serif; color: #0F172A; margin: 0; padding: 24px; background: #fff; }
+    .box { max-width: 720px; margin: 0 auto; border: 1.5px solid #CBD5E1; border-radius: 14px; overflow: hidden; }
+    .head { background: #0F172A; color: #fff; padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; }
+    .head h1 { margin: 0; font-size: 18px; }
+    .head p { margin: 4px 0 0; font-size: 12px; color: #CBD5E1; }
+    table { width: 100%; border-collapse: collapse; }
+    th { background: #F1F5F9; padding: 10px 12px; font-size: 12px; color: #475569; text-align: right; border-bottom: 1px solid #CBD5E1; }
+    td { padding: 9px 12px; font-size: 13px; border-bottom: 1px solid #E2E8F0; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="head">
+      <div>
+        <h1>تحليل أداء المنتجات — ${escapeHtml(periodLabel)}</h1>
+        <p>${escapeHtml(settings.storeName)} • الترتيب: ${escapeHtml(sortLabel)}</p>
+      </div>
+      <div style="font-size:12px;color:#CBD5E1;">راس مالك</div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:36px;">#</th>
+          <th>المنتج / الخدمة</th>
+          <th style="text-align:center;">المباع</th>
+          <th>المبيعات</th>
+          <th>الربح</th>
+          <th style="text-align:left;">الهامش</th>
+        </tr>
+      </thead>
+      <tbody>${tableRows}</tbody>
+    </table>
+  </div>
+</body>
+</html>`.trim();
+
+  const { uri } = await Print.printToFileAsync({ html });
+  const canShare = await Sharing.isAvailableAsync();
+  if (canShare) {
+    await Sharing.shareAsync(uri, {
+      mimeType: 'application/pdf',
+      dialogTitle: `أداء المنتجات — ${periodLabel}`,
+      UTI: 'com.adobe.pdf',
+    });
+  }
+  return uri;
+}

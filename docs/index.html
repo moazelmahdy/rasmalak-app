@@ -295,6 +295,8 @@
       profitMonth: nowDate.getMonth() + 1,
       showPeriodExpenses: false,
       showYearlyBreakdown: false,
+      showProductPerf: false,
+      perfSort: 'highest_margin',
       orderYear: nowDate.getFullYear(),
       orderMonth: nowDate.getMonth() + 1,
       orderFilter: 'all',
@@ -445,9 +447,10 @@
           }
         }
       }
-      const topProduct = [...prodMap.values()].sort((a, b) => b.grossProfit - a.grossProfit)[0] || null;
+      const productPerf = [...prodMap.values()].map(p => ({ ...p, marginPercent: p.revenue > 0 ? (p.grossProfit / p.revenue) * 100 : 0 }));
+      const topProduct = [...productPerf].sort((a, b) => b.grossProfit - a.grossProfit)[0] || null;
       const marginPercent = cur.collectedSales > 0 ? (cur.netProfit / cur.collectedSales) * 100 : 0;
-      return { ...cur, marginPercent, profitDelta, profitDeltaPercent, topProduct };
+      return { ...cur, marginPercent, profitDelta, profitDeltaPercent, topProduct, productPerf };
     }
 
     function getTotalCapital() {
@@ -685,23 +688,64 @@
             </div>
           </div>
 
-          <!-- Top Product + THE SINGLE Quick Expense Tile -->
-          <div class="grid grid-cols-12 gap-2.5">
-            <div class="col-span-7 rm-card rounded-2xl p-3.5 space-y-1.5">
-              <div class="flex items-center gap-1.5 text-amber-500">${ICONS.award}<span class="text-xs font-extrabold" style="color:var(--rm-text)">أكثر منتج مربح</span></div>
-              ${summary.topProduct ? `
-                <div class="text-sm font-extrabold leading-snug">${esc(summary.topProduct.name)}</div>
-                <div class="text-xs font-bold" style="color:var(--rm-success)">مكسب: ${fmtMoney(summary.topProduct.grossProfit)}</div>
-                <div class="text-xs" style="color:var(--rm-muted)">${summary.topProduct.unitsSold} قطعة • ${fmtMoney(summary.topProduct.revenue)}</div>
-              ` : `<div class="text-xs pt-1" style="color:var(--rm-muted)">لا توجد مبيعات في هذه الفترة بعد.</div>`}
+          <!-- THE SINGLE Quick Expense Tile -->
+          <button onclick="openAddExpenseModal()" class="w-full rounded-2xl p-3.5 text-white flex items-center justify-center gap-3 shadow-md" style="background:var(--rm-hero-cap)">
+            <span class="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style="background:var(--rm-primary)">${ICONS.plus}</span>
+            <div class="text-right">
+              <div class="text-xs font-extrabold leading-tight">تسجيل مصروف سريع</div>
+              <div class="text-xs text-slate-300">إعلانات • تغليف • مخصص</div>
             </div>
+          </button>
 
-            <button onclick="openAddExpenseModal()" class="col-span-5 rounded-2xl p-3.5 text-white flex flex-col items-center justify-center gap-1.5 text-center shadow-md" style="background:var(--rm-hero-cap)">
-              <span class="w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--rm-primary)">${ICONS.plus}</span>
-              <span class="text-xs font-extrabold leading-tight">تسجيل مصروف سريع</span>
-              <span class="text-xs text-slate-300">إعلانات • تغليف • مخصص</span>
-            </button>
-          </div>
+          <!-- Collapsible Product Performance Card + PDF -->
+          ${(() => {
+            const tabs = [
+              ['highest_margin', 'أكثر هامش ربح'],
+              ['lowest_margin', 'أقل هامش ربح'],
+              ['most_sold', 'الأكثر مبيعاً'],
+              ['least_sold', 'الأقل مبيعاً'],
+            ];
+            const sorted = [...summary.productPerf].sort((a, b) => {
+              if (ui.perfSort === 'highest_margin') return b.marginPercent - a.marginPercent || b.grossProfit - a.grossProfit;
+              if (ui.perfSort === 'lowest_margin') return a.marginPercent - b.marginPercent || a.grossProfit - b.grossProfit;
+              if (ui.perfSort === 'most_sold') return b.unitsSold - a.unitsSold || b.revenue - a.revenue;
+              return a.unitsSold - b.unitsSold || a.revenue - b.revenue;
+            });
+            return `
+              <div class="rm-card rounded-2xl p-4 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <button type="button" onclick="ui.showProductPerf=!ui.showProductPerf;render()" class="flex-1 flex items-center gap-1.5 text-right py-0.5">
+                    <span class="text-amber-500">${ICONS.award}</span>
+                    <span class="text-sm font-extrabold">تحليل أداء المنتجات (${sorted.length})</span>
+                    <span class="text-xs font-black" style="color:var(--rm-muted)">${ui.showProductPerf ? '▴' : '▾'}</span>
+                  </button>
+                  <button type="button" onclick="openProductPerfPdfModal()" aria-label="تصدير PDF" class="px-2.5 py-1.5 rounded-full text-xs font-black border shrink-0 flex items-center gap-1" style="background:var(--rm-primary-soft);color:var(--rm-primary);border-color:var(--rm-primary-light)">
+                    <span>📄</span>
+                    <span>PDF</span>
+                  </button>
+                </div>
+                ${ui.showProductPerf ? `
+                  <div class="space-y-2.5 pt-2 border-t" style="border-color:var(--rm-border)">
+                    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                      ${tabs.map(([k, l]) => `<button type="button" onclick="ui.perfSort='${k}';render()" class="px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 border" style="${ui.perfSort === k ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${l}</button>`).join('')}
+                    </div>
+                    ${sorted.length === 0 ? `<p class="text-xs" style="color:var(--rm-muted)">لا توجد مبيعات في ${esc(periodLabel)} بعد.</p>` : `
+                      <div class="divide-y" style="border-color:var(--rm-border)">
+                        ${sorted.map(r => `
+                          <div class="py-2 flex items-center justify-between gap-2" style="border-color:var(--rm-border)">
+                            <div class="min-w-0">
+                              <div class="text-xs font-bold truncate">${esc(r.name)}</div>
+                              <div class="text-xs" style="color:var(--rm-muted)">مباع ${r.unitsSold} قطعة • ${fmtMoney(r.revenue)}</div>
+                            </div>
+                            <div class="text-left shrink-0">
+                              <div class="text-xs font-extrabold tabular-nums" style="color:${r.grossProfit >= 0 ? 'var(--rm-success)' : 'var(--rm-danger)'}">${fmtMoney(r.grossProfit)}</div>
+                              <div class="text-[11px] font-bold" style="color:var(--rm-muted)">هامش ${r.marginPercent.toFixed(1)}%</div>
+                            </div>
+                          </div>`).join('')}
+                      </div>`}
+                  </div>` : ''}
+              </div>`;
+          })()}
 
           ${yearlySection}
 
@@ -1498,6 +1542,33 @@
               <span>إجمالي صافي ربح السنة</span>
               <span class="tabular-nums">${fmtMoney(totalProfit)}</span>
             </div>
+          </div>
+          <button type="button" onclick="window.print()" class="w-full py-3 rounded-xl text-white text-sm font-extrabold" style="background:var(--rm-primary)">طباعة / حفظ كـ PDF</button>
+        </div>`);
+    }
+    function openProductPerfPdfModal() {
+      const summary = getProfitSummary(ui.profitYear, ui.profitMonth);
+      const periodLabel = ui.profitMonth ? `${ARABIC_MONTHS[ui.profitMonth - 1]} ${ui.profitYear}` : `السنة كاملة ${ui.profitYear}`;
+      const sortLabels = { highest_margin: 'أكثر هامش ربح', lowest_margin: 'أقل هامش ربح', most_sold: 'الأكثر مبيعاً', least_sold: 'الأقل مبيعاً' };
+      const sorted = [...summary.productPerf].sort((a, b) => {
+        if (ui.perfSort === 'highest_margin') return b.marginPercent - a.marginPercent || b.grossProfit - a.grossProfit;
+        if (ui.perfSort === 'lowest_margin') return a.marginPercent - b.marginPercent || a.grossProfit - b.grossProfit;
+        if (ui.perfSort === 'most_sold') return b.unitsSold - a.unitsSold || b.revenue - a.revenue;
+        return a.unitsSold - b.unitsSold || a.revenue - b.revenue;
+      });
+      if (!sorted.length) return showToast(`لا توجد مبيعات في ${periodLabel} لتصديرها`);
+      const trs = sorted.map((r, i) => `<tr class="border-b border-slate-200"><td class="py-1.5 px-2 text-xs">${i + 1}</td><td class="py-1.5 px-2 text-xs font-bold">${esc(r.name)}</td><td class="py-1.5 px-2 text-xs text-center">${r.unitsSold}</td><td class="py-1.5 px-2 text-xs font-extrabold tabular-nums ${r.grossProfit >= 0 ? 'text-emerald-700' : 'text-red-700'}">${fmtMoney(r.grossProfit)}</td><td class="py-1.5 px-2 text-xs font-extrabold text-left tabular-nums">${r.marginPercent.toFixed(1)}%</td></tr>`).join('');
+      openModal(`تحليل أداء المنتجات — ${esc(periodLabel)}`, `
+        <div class="space-y-3">
+          <div class="bg-white text-slate-900 rounded-xl border border-slate-200 overflow-hidden">
+            <div class="bg-slate-900 text-white px-3.5 py-2.5 flex justify-between items-center">
+              <div><div class="text-xs font-extrabold">${esc(state.settings.storeName)}</div><div class="text-[11px] text-slate-300">${esc(periodLabel)} • ${sortLabels[ui.perfSort]}</div></div>
+              <span class="text-[11px] text-slate-300">راس مالك</span>
+            </div>
+            <table class="w-full text-right">
+              <thead class="bg-slate-100 text-[11px] text-slate-600"><tr><th class="py-1.5 px-2">#</th><th class="py-1.5 px-2">المنتج</th><th class="py-1.5 px-2 text-center">مباع</th><th class="py-1.5 px-2">الربح</th><th class="py-1.5 px-2 text-left">الهامش</th></tr></thead>
+              <tbody>${trs}</tbody>
+            </table>
           </div>
           <button type="button" onclick="window.print()" class="w-full py-3 rounded-xl text-white text-sm font-extrabold" style="background:var(--rm-primary)">طباعة / حفظ كـ PDF</button>
         </div>`);
