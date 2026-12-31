@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ArrowRightLeft,
   Bell,
@@ -68,6 +68,7 @@ const STATUS_TONE: Record<OrderStatus, BadgeTone> = {
 
 export default function OrdersScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ openReminders?: string }>();
   const { settings, colors, refreshTick, triggerRefresh } = useApp();
   const currency = settings?.currency ?? 'EGP';
 
@@ -83,6 +84,12 @@ export default function OrdersScreen() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [reminders, setReminders] = useState<Order[]>([]);
   const [remindersModalOpen, setRemindersModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (params.openReminders === '1') {
+      setRemindersModalOpen(true);
+    }
+  }, [params.openReminders]);
 
   // Return modal state
   const [returnTarget, setReturnTarget] = useState<Order | null>(null);

@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Crown, Settings } from 'lucide-react-native';
+import { Bell, Crown, Settings } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { RADIUS, SPACING } from '@/config/theme';
 import { useApp } from '@/context/AppContext';
+import { listPaymentReminders } from '@/db/repositories/ordersRepo';
 
 interface ScreenHeaderProps {
   title: string;
@@ -13,7 +14,24 @@ interface ScreenHeaderProps {
 
 export function ScreenHeader({ title, subtitle, rightSlot }: ScreenHeaderProps) {
   const router = useRouter();
-  const { subscription, colors } = useApp();
+  const { subscription, colors, refreshTick } = useApp();
+  const [dueRemindersCount, setDueRemindersCount] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    listPaymentReminders()
+      .then((rows) => {
+        if (!active) return;
+        const today = new Date().toISOString().slice(0, 10);
+        setDueRemindersCount(
+          rows.filter((r) => (r.paymentDueDate ?? '').slice(0, 10) <= today).length
+        );
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [refreshTick]);
 
   return (
     <View
@@ -69,6 +87,36 @@ export function ScreenHeader({ title, subtitle, rightSlot }: ScreenHeaderProps) 
             </Text>
           </Pressable>
         ) : null}
+
+        <Pressable
+          onPress={() =>
+            router.push({ pathname: '/(tabs)/orders', params: { openReminders: '1' } })
+          }
+          style={[styles.iconBtn, { backgroundColor: colors.headerControlBg }]}
+          accessibilityLabel="تذكيرات السداد"
+        >
+          <Bell size={17} color={colors.headerText} />
+          {dueRemindersCount > 0 ? (
+            <View
+              style={{
+                position: 'absolute',
+                top: -4,
+                left: -4,
+                minWidth: 16,
+                height: 16,
+                paddingHorizontal: 3,
+                borderRadius: 99,
+                backgroundColor: colors.danger,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '900' }}>
+                {dueRemindersCount}
+              </Text>
+            </View>
+          ) : null}
+        </Pressable>
 
         <Pressable
           onPress={() => router.push('/settings')}
