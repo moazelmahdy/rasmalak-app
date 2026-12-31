@@ -318,7 +318,7 @@ export default function CreateOrderScreen() {
             ? Math.max(1, Math.floor(parseAmount(quoteValidDaysInput) || 7))
             : null,
         paymentDueDate:
-          !isQuote && paymentType !== 'full' && paymentDueDate.trim()
+          !isQuote && paymentType === 'deposit' && paymentDueDate.trim()
             ? paymentDueDate.trim()
             : null,
         refundPolicyText: resolvedRefundPolicy,
@@ -683,7 +683,7 @@ export default function CreateOrderScreen() {
               })}
             </View>
 
-            {!isQuote && (paymentType === 'deposit' || paymentType === 'cod') ? (
+            {!isQuote && paymentType === 'deposit' ? (
               <View
                 style={{
                   borderWidth: 1,

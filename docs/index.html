@@ -1209,7 +1209,7 @@
                 </div>
               </div>`;
             })() : ''}
-            ${!d.isQuote && (d.paymentType === 'deposit' || d.paymentType === 'cod') ? `
+            ${!d.isQuote && d.paymentType === 'deposit' ? `
               <div class="rounded-xl p-3 border space-y-2 overflow-hidden" style="background:${d.paymentDueDate ? 'var(--rm-primary-soft)' : 'var(--rm-well)'};border-color:${d.paymentDueDate ? 'var(--rm-primary-light)' : 'var(--rm-border)'}">
                 <div class="flex items-center justify-between gap-2">
                   <div class="text-xs font-extrabold">🔔 تذكير موعد سداد المتبقي (اختياري)</div>
