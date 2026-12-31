@@ -49,7 +49,6 @@ const FILTERS: { key: InventoryFilter; label: string }[] = [
   { key: 'product', label: 'منتجات بمخزون' },
   { key: 'service', label: 'خدمات' },
   { key: 'low_stock', label: 'أوشك على النفاد' },
-  { key: 'other', label: 'أخرى' },
 ];
 
 const MOVEMENT_LABELS: Record<StockMovement['movementType'], string> = {
@@ -553,36 +552,7 @@ export default function InventoryScreen() {
               خدمة
             </Text>
           </Pressable>
-          <Pressable
-            onPress={() => setItemMode('other')}
-            style={[
-              styles.segmentBtn,
-              { backgroundColor: itemMode === 'other' ? colors.primary : colors.surfaceAlt },
-            ]}
-          >
-            <Text
-              style={[
-                styles.segmentText,
-                { color: itemMode === 'other' ? colors.textInverse : colors.textSecondary },
-              ]}
-            >
-              أخرى (تخصيص)
-            </Text>
-          </Pressable>
         </View>
-
-        {itemMode === 'other' ? (
-          <View style={styles.field}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>التصنيف المخصص *</Text>
-            <TextInput
-              value={customTypeLabel}
-              onChangeText={setCustomTypeLabel}
-              placeholder="مثال: باقة هدايا، صيانة، تغليف..."
-              placeholderTextColor={colors.textMuted}
-              style={inputStyle}
-            />
-          </View>
-        ) : null}
 
         <View style={styles.field}>
           <Text style={[styles.label, { color: colors.textSecondary }]}>الاسم *</Text>
