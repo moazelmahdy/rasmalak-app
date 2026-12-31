@@ -317,6 +317,7 @@
       invSearch: '',
       custFilter: 'all',
       custSearch: '',
+      loyaltyEditing: false,
       expForm: { cat: 'ads', customName: '' },
       draft: { isQuote: false, customerId: null, customerName: '', customerPhone: '', cart: [], paymentType: 'full', paymentMethod: 'cash', deposit: '', shipping: '0', discount: '0', quoteValidity: false, quoteValidDays: '7', paymentDueDate: '' },
       calc: { unitCost: '50', extra: '15', salePrice: '120', fixed: '1000' },
@@ -1464,11 +1465,11 @@
                 <h2 class="text-sm font-extrabold">⭐ برنامج نقاط الولاء والفاوتشر</h2>
                 <p class="text-xs mt-0.5" style="color:var(--rm-muted)">اختياري: شغّله لو حابب تكافئ عملاءك بنقاط تتحول لفاوتشر خصم.</p>
               </div>
-              <button type="button" onclick="state.settings.loyaltyEnabled=!state.settings.loyaltyEnabled;render();showToast(state.settings.loyaltyEnabled?'تم تشغيل برنامج الولاء':'تم إيقاف برنامج الولاء')" class="px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0 transition" style="${s.loyaltyEnabled ? 'background:var(--rm-primary);color:#FFFFFF' : 'background:var(--rm-well);color:var(--rm-muted)'}">
+              <button type="button" onclick="state.settings.loyaltyEnabled=!state.settings.loyaltyEnabled;ui.loyaltyEditing=state.settings.loyaltyEnabled;render();showToast(state.settings.loyaltyEnabled?'تم تشغيل برنامج الولاء':'تم إيقاف برنامج الولاء')" class="px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0 transition" style="${s.loyaltyEnabled ? 'background:var(--rm-primary);color:#FFFFFF' : 'background:var(--rm-well);color:var(--rm-muted)'}">
                 ${s.loyaltyEnabled ? 'تشغيل ✓' : 'مُطفأ'}
               </button>
             </div>
-            ${s.loyaltyEnabled ? `
+            ${s.loyaltyEnabled ? (ui.loyaltyEditing ? `
               <div class="space-y-2.5 pt-2 border-t" style="border-color:var(--rm-border)">
                 <div>
                   <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">كل كام مبلغ مشتريات = 1 نقطة؟</label>
@@ -1489,7 +1490,17 @@
                   <input type="number" min="1" value="${s.loyaltyVoucherDays}" oninput="state.settings.loyaltyVoucherDays=Math.max(1,Math.floor(parseNum(this.value)||30))" class="rm-input w-full rounded-xl px-3 py-2 outline-none" />
                 </div>
               </div>
-            ` : ''}
+            ` : `
+              <div class="rounded-xl p-3 border space-y-1.5" style="background:var(--rm-primary-soft);border-color:var(--rm-primary-light)">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-extrabold" style="color:var(--rm-primary)">✓ الإعدادات مثبتة ومفعّلة</span>
+                  <button type="button" onclick="ui.loyaltyEditing=true;render()" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold border" style="background:var(--rm-card);color:var(--rm-primary);border-color:var(--rm-primary-light)">✏️ تعديل</button>
+                </div>
+                <div class="text-xs font-bold">• كل ${fmtMoney(s.loyaltyEarnAmount)} مشتريات = 1 نقطة</div>
+                <div class="text-xs font-bold">• كل ${s.loyaltyRedeemPoints} نقطة = ${fmtMoney(s.loyaltyRedeemValue)} خصم</div>
+                <div class="text-xs font-bold">• مدة صلاحية الفاوتشر: ${s.loyaltyVoucherDays} يوم</div>
+              </div>
+            `) : ''}
           </div>
 
           <button onclick="saveSettingsForm()" class="w-full py-3 rounded-xl text-white text-sm font-extrabold" style="background:var(--rm-primary)">حفظ الإعدادات</button>
@@ -1519,6 +1530,7 @@
       if (nameEl && nameEl.value.trim()) state.settings.storeName = nameEl.value.trim();
       if (linkEl) state.settings.storeLink = linkEl.value.trim();
       if (labelEl) state.settings.qrLabel = labelEl.value.trim() || 'امسح للتواصل مع المتجر';
+      ui.loyaltyEditing = false;
       showToast('تم حفظ الإعدادات');
       render();
     }

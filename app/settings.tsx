@@ -71,6 +71,7 @@ export default function SettingsScreen() {
   const [loyaltyVoucherDays, setLoyaltyVoucherDays] = useState(
     String(settings?.loyaltyVoucherDays ?? 30)
   );
+  const [loyaltyEditing, setLoyaltyEditing] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const handlePickLogo = async () => {
@@ -150,6 +151,7 @@ export default function SettingsScreen() {
         loyaltyRedeemValue: Math.max(1, parseAmount(loyaltyRedeemValue) || 20),
         loyaltyVoucherDays: Math.max(1, Math.floor(parseAmount(loyaltyVoucherDays) || 30)),
       });
+      setLoyaltyEditing(false);
       Alert.alert('تم الحفظ', 'تم تحديث إعدادات متجرك بنجاح.');
     } catch {
       Alert.alert('خطأ', 'تعذر حفظ الإعدادات.');
@@ -613,6 +615,7 @@ export default function SettingsScreen() {
               value={loyaltyEnabled}
               onValueChange={async (val) => {
                 setLoyaltyEnabled(val);
+                setLoyaltyEditing(val);
                 await saveSettings({ loyaltyEnabled: val });
               }}
               trackColor={{ false: colors.borderStrong, true: colors.primary }}
@@ -621,60 +624,103 @@ export default function SettingsScreen() {
           </View>
 
           {loyaltyEnabled ? (
-            <View style={{ gap: 10, paddingTop: 6 }}>
-              <View style={styles.field}>
-                <Text style={[styles.label, { color: colors.textSecondary }]}>
-                  كل كام مبلغ مشتريات = 1 نقطة؟
-                </Text>
-                <TextInput
-                  value={loyaltyEarnAmount}
-                  onChangeText={setLoyaltyEarnAmount}
-                  keyboardType="decimal-pad"
-                  placeholder="10"
-                  placeholderTextColor={colors.textMuted}
-                  style={inputStyle}
-                />
-              </View>
-
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <View style={[styles.field, { flex: 1 }]}>
-                  <Text style={[styles.label, { color: colors.textSecondary }]}>كل كم نقطة؟</Text>
+            loyaltyEditing ? (
+              <View style={{ gap: 10, paddingTop: 6 }}>
+                <View style={styles.field}>
+                  <Text style={[styles.label, { color: colors.textSecondary }]}>
+                    كل كام مبلغ مشتريات = 1 نقطة؟
+                  </Text>
                   <TextInput
-                    value={loyaltyRedeemPoints}
-                    onChangeText={setLoyaltyRedeemPoints}
-                    keyboardType="number-pad"
-                    placeholder="100"
-                    placeholderTextColor={colors.textMuted}
-                    style={inputStyle}
-                  />
-                </View>
-                <View style={[styles.field, { flex: 1 }]}>
-                  <Text style={[styles.label, { color: colors.textSecondary }]}>تعمل كم فلوس؟</Text>
-                  <TextInput
-                    value={loyaltyRedeemValue}
-                    onChangeText={setLoyaltyRedeemValue}
+                    value={loyaltyEarnAmount}
+                    onChangeText={setLoyaltyEarnAmount}
                     keyboardType="decimal-pad"
-                    placeholder="20"
+                    placeholder="10"
+                    placeholderTextColor={colors.textMuted}
+                    style={inputStyle}
+                  />
+                </View>
+
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <View style={[styles.field, { flex: 1 }]}>
+                    <Text style={[styles.label, { color: colors.textSecondary }]}>كل كم نقطة؟</Text>
+                    <TextInput
+                      value={loyaltyRedeemPoints}
+                      onChangeText={setLoyaltyRedeemPoints}
+                      keyboardType="number-pad"
+                      placeholder="100"
+                      placeholderTextColor={colors.textMuted}
+                      style={inputStyle}
+                    />
+                  </View>
+                  <View style={[styles.field, { flex: 1 }]}>
+                    <Text style={[styles.label, { color: colors.textSecondary }]}>تعمل كم فلوس؟</Text>
+                    <TextInput
+                      value={loyaltyRedeemValue}
+                      onChangeText={setLoyaltyRedeemValue}
+                      keyboardType="decimal-pad"
+                      placeholder="20"
+                      placeholderTextColor={colors.textMuted}
+                      style={inputStyle}
+                    />
+                  </View>
+                </View>
+
+                <View style={styles.field}>
+                  <Text style={[styles.label, { color: colors.textSecondary }]}>
+                    مدة صلاحية الفاوتشر (بالأيام)
+                  </Text>
+                  <TextInput
+                    value={loyaltyVoucherDays}
+                    onChangeText={setLoyaltyVoucherDays}
+                    keyboardType="number-pad"
+                    placeholder="30"
                     placeholderTextColor={colors.textMuted}
                     style={inputStyle}
                   />
                 </View>
               </View>
-
-              <View style={styles.field}>
-                <Text style={[styles.label, { color: colors.textSecondary }]}>
-                  مدة صلاحية الفاوتشر (بالأيام)
+            ) : (
+              <View
+                style={{
+                  borderRadius: RADIUS.md,
+                  borderWidth: 1,
+                  borderColor: colors.primaryLight,
+                  backgroundColor: colors.primarySoft,
+                  padding: 12,
+                  gap: 6,
+                }}
+              >
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary }}>
+                    ✓ الإعدادات مثبتة ومفعّلة
+                  </Text>
+                  <Pressable
+                    onPress={() => setLoyaltyEditing(true)}
+                    style={{
+                      backgroundColor: colors.surface,
+                      borderWidth: 1,
+                      borderColor: colors.primaryLight,
+                      paddingHorizontal: 10,
+                      paddingVertical: 4,
+                      borderRadius: RADIUS.full,
+                    }}
+                  >
+                    <Text style={{ fontSize: 11, fontWeight: '800', color: colors.primary }}>
+                      ✏️ تعديل
+                    </Text>
+                  </Pressable>
+                </View>
+                <Text style={{ fontSize: 12, color: colors.text, fontWeight: '700' }}>
+                  • كل {loyaltyEarnAmount || 10} مشتريات = 1 نقطة
                 </Text>
-                <TextInput
-                  value={loyaltyVoucherDays}
-                  onChangeText={setLoyaltyVoucherDays}
-                  keyboardType="number-pad"
-                  placeholder="30"
-                  placeholderTextColor={colors.textMuted}
-                  style={inputStyle}
-                />
+                <Text style={{ fontSize: 12, color: colors.text, fontWeight: '700' }}>
+                  • كل {loyaltyRedeemPoints || 100} نقطة = {loyaltyRedeemValue || 20} خصم
+                </Text>
+                <Text style={{ fontSize: 12, color: colors.text, fontWeight: '700' }}>
+                  • مدة صلاحية الفاوتشر: {loyaltyVoucherDays || 30} يوم
+                </Text>
               </View>
-            </View>
+            )
           ) : null}
         </View>
 
