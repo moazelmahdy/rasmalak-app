@@ -344,14 +344,14 @@ export default function InventoryScreen() {
               style={[
                 styles.searchBox,
                 {
-                  backgroundColor: colors.dangerBg,
-                  borderColor: colors.danger,
+                  backgroundColor: colors.primarySoft,
+                  borderColor: colors.primaryLight,
                   paddingHorizontal: 12,
                 },
               ]}
             >
-              <FileText size={16} color={colors.danger} />
-              <Text style={{ fontSize: 12, fontWeight: '900', color: colors.danger }}>PDF</Text>
+              <FileText size={16} color={colors.primary} />
+              <Text style={{ fontSize: 12, fontWeight: '900', color: colors.primary }}>PDF</Text>
             </Pressable>
           </View>
 
