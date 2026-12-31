@@ -32,7 +32,7 @@ const SEGMENTS: { key: CustomerSegmentFilter; label: string }[] = [
   { key: 'vip', label: 'VIP (متكرر)' },
   { key: 'dormant', label: 'غايبين +45 يوم' },
   { key: 'returns', label: 'مرتجعات' },
-  { key: 'credit', label: 'عليهم آجل' },
+  { key: 'credit', label: 'باقي حساب' },
 ];
 
 export default function CustomersScreen() {

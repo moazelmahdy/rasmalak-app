@@ -1101,7 +1101,7 @@
           </button>
 
           <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            ${[['all','الكل'],['vip','VIP'],['dormant','غايبين +45ي'],['returns','مرتجعات'],['credit','عليهم آجل']].map(([k,l]) => `<button onclick="ui.custFilter='${k}';render()" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 border" style="${ui.custFilter === k ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-card);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${l}</button>`).join('')}
+            ${[['all','الكل'],['vip','VIP'],['dormant','غايبين +45ي'],['returns','مرتجعات'],['credit','باقي حساب']].map(([k,l]) => `<button onclick="ui.custFilter='${k}';render()" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 border" style="${ui.custFilter === k ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-card);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${l}</button>`).join('')}
           </div>
 
           <div class="space-y-2.5">
