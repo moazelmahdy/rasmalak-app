@@ -566,14 +566,6 @@ export default function InventoryScreen() {
           <TextInput
             value={name}
             onChangeText={setName}
-            placeholder={
-              itemMode === 'product'
-                ? 'مثال: عطر عود 100مل'
-                : itemMode === 'other'
-                  ? 'مثال: باقة تغليف فاخرة'
-                  : 'مثال: تصميم شعار أو تغليف'
-            }
-            placeholderTextColor={colors.textMuted}
             style={inputStyle}
           />
         </View>
@@ -704,8 +696,6 @@ export default function InventoryScreen() {
           <TextInput
             value={sku}
             onChangeText={setSku}
-            placeholder="مثال: OUD-100"
-            placeholderTextColor={colors.textMuted}
             style={inputStyle}
           />
         </View>

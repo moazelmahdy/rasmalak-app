@@ -1062,8 +1062,6 @@ export default function CreateOrderScreen() {
           <TextInput
             value={qaName}
             onChangeText={setQaName}
-            placeholder={qaType === 'product' ? 'مثال: عطر مسك 50مل' : 'مثال: تغليف خاص'}
-            placeholderTextColor={colors.textMuted}
             style={inputStyle}
           />
         </View>
