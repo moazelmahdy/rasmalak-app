@@ -32,12 +32,14 @@ import { openWhatsAppMessage } from '@/services/whatsapp';
 import type { CustomerVoucher, CustomerWithMetrics, Order, OrderStatus } from '@/types/models';
 import { formatDateTime, formatMoney, formatPercent, ORDER_STATUS_LABELS } from '@/utils/format';
 
-const SEGMENTS: { key: CustomerSegmentFilter; label: string }[] = [
-  { key: 'all', label: 'الكل' },
-  { key: 'vip', label: 'VIP (متكرر)' },
-  { key: 'dormant', label: 'غايبين +45 يوم' },
-  { key: 'returns', label: 'مرتجعات' },
-  { key: 'credit', label: 'باقي حساب' },
+import { tr } from '@/utils/i18n';
+
+const SEGMENTS: { key: CustomerSegmentFilter; label: string; labelEn: string }[] = [
+  { key: 'all', label: 'الكل', labelEn: 'All' },
+  { key: 'vip', label: 'VIP (متكرر)', labelEn: 'VIP (Repeat)' },
+  { key: 'dormant', label: 'غايبين +45 يوم', labelEn: 'Inactive 45d+' },
+  { key: 'returns', label: 'مرتجعات', labelEn: 'Returns' },
+  { key: 'credit', label: 'باقي حساب', labelEn: 'Balance Due' },
 ];
 
 const ORDER_STATUS_TONE: Record<OrderStatus, 'info' | 'warning' | 'success' | 'danger' | 'neutral'> = {
@@ -50,7 +52,7 @@ const ORDER_STATUS_TONE: Record<OrderStatus, 'info' | 'warning' | 'success' | 'd
 export default function CustomersScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ customerId?: string }>();
-  const { settings, subscription, colors, refreshTick } = useApp();
+  const { settings, subscription, colors, refreshTick, language } = useApp();
   const currency = settings?.currency ?? 'EGP';
 
   const [filter, setFilter] = useState<CustomerSegmentFilter>('all');
@@ -163,8 +165,8 @@ export default function CustomersScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.headerBg }]} edges={['top']}>
       <View style={[styles.bodyWrap, { backgroundColor: colors.bg }]}>
         <ScreenHeader
-          title="العملاء"
-          subtitle={`عدد العملاء: ${retention?.totalCustomers ?? 0}`}
+          title={tr(language, 'العملاء', 'Customers')}
+          subtitle={tr(language, `عدد العملاء: ${retention?.totalCustomers ?? 0}`, `Total customers: ${retention?.totalCustomers ?? 0}`)}
         />
 
         <ScrollView
@@ -181,7 +183,7 @@ export default function CustomersScreen() {
             <TextInput
               value={search}
               onChangeText={setSearch}
-              placeholder="بحث باسم العميل أو رقم التليفون..."
+              placeholder={tr(language, 'بحث باسم العميل أو رقم التليفون...', 'Search by name or phone...')}
               placeholderTextColor={colors.textMuted}
               style={[styles.searchInput, { color: colors.text }]}
             />
@@ -212,7 +214,7 @@ export default function CustomersScreen() {
                       { color: active ? colors.textInverse : colors.textSecondary },
                     ]}
                   >
-                    {seg.label}
+                    {language === 'en' ? seg.labelEn : seg.label}
                   </Text>
                 </Pressable>
               );
@@ -229,9 +231,11 @@ export default function CustomersScreen() {
           >
             <Send size={18} color="#99F6E4" />
             <View style={{ flex: 1 }}>
-              <Text style={styles.campaignTitle}>حملة واتساب سريعة</Text>
+              <Text style={styles.campaignTitle}>
+                {tr(language, 'حملة واتساب سريعة', 'Quick WhatsApp Campaign')}
+              </Text>
               <Text style={styles.campaignSub}>
-                ابعت رسالة واحدة فيها {'{الاسم}'} لشريحة كاملة واحد ورا التاني
+                {tr(language, 'ابعت رسالة واحدة فيها {الاسم} لشريحة كاملة واحد ورا التاني', 'Send one personalized message to a full segment')}
               </Text>
             </View>
           </Pressable>
@@ -239,8 +243,8 @@ export default function CustomersScreen() {
           {customers.length === 0 ? (
             <EmptyState
               icon={<Users size={28} color={colors.primary} />}
-              title="لا يوجد عملاء في هذه الشريحة"
-              description="بيتم حفظ العملاء تلقائياً مع كل طلب تسجله في التطبيق."
+              title={tr(language, 'لا يوجد عملاء في هذه الشريحة', 'No customers in this segment')}
+              description={tr(language, 'بيتم حفظ العملاء تلقائياً مع كل طلب تسجله في التطبيق.', 'Customers are saved automatically with every order.')}
             />
           ) : (
             customers.map((c) => (
@@ -259,17 +263,25 @@ export default function CustomersScreen() {
                       <Text style={[styles.name, { color: colors.text }]}>{c.name}</Text>
                       {c.orderCount >= 2 ? <StatusBadge label="VIP" tone="success" /> : null}
                       {settings?.loyaltyEnabled ? (
-                        <StatusBadge label={`⭐ ${c.pointsBalance} نقطة`} tone="info" />
+                        <StatusBadge
+                          label={tr(language, `⭐ ${c.pointsBalance} نقطة`, `⭐ ${c.pointsBalance} pts`)}
+                          tone="info"
+                        />
                       ) : null}
                       {c.returnCount >= 2 ? (
-                        <StatusBadge label={`تحذير: ${c.returnCount} مرتجع`} tone="danger" />
+                        <StatusBadge
+                          label={tr(language, `تحذير: ${c.returnCount} مرتجع`, `Alert: ${c.returnCount} returns`)}
+                          tone="danger"
+                        />
                       ) : c.returnCount === 1 ? (
-                        <StatusBadge label="1 مرتجع" tone="warning" />
+                        <StatusBadge label={tr(language, '1 مرتجع', '1 return')} tone="warning" />
                       ) : null}
                     </View>
                     <Text style={[styles.meta, { color: colors.textMuted }]}>
-                      {c.phone || 'بدون رقم'} • {c.orderCount} طلب
-                      {c.avgCycleDays !== null ? ` • يشتري كل ${c.avgCycleDays} يوم` : ''}
+                      {c.phone || tr(language, 'بدون رقم', 'No phone')} • {c.orderCount} {tr(language, 'طلب', 'orders')}
+                      {c.avgCycleDays !== null
+                        ? tr(language, ` • يشتري كل ${c.avgCycleDays} يوم`, ` • buys every ${c.avgCycleDays}d`)
+                        : ''}
                     </Text>
                   </View>
 
@@ -278,7 +290,11 @@ export default function CustomersScreen() {
                       onPress={() =>
                         openWhatsAppMessage({
                           phone: c.phone,
-                          message: `أهلاً ${c.name}، يسعدنا تواصلك مع ${settings?.storeName ?? 'متجرنا'}.`,
+                          message: tr(
+                            language,
+                            `أهلاً ${c.name}، يسعدنا تواصلك مع ${settings?.storeName ?? 'متجرنا'}.`,
+                            `Hello ${c.name}, thank you for shopping with ${settings?.storeName ?? 'our store'}.`
+                          ),
                           currency,
                         })
                       }
@@ -291,13 +307,13 @@ export default function CustomersScreen() {
 
                 <View style={[styles.statsRow, { borderTopColor: colors.border }]}>
                   <Text style={[styles.statItem, { color: colors.textSecondary }]}>
-                    المشتريات:{' '}
+                    {tr(language, 'المشتريات:', 'Total Spent:')}{' '}
                     <Text style={[styles.statStrong, { color: colors.text }]}>
                       {formatMoney(c.totalSpent, currency)}
                     </Text>
                   </Text>
                   <Text style={[styles.statItem, { color: colors.textSecondary }]}>
-                    المتبقي عليه:{' '}
+                    {tr(language, 'المتبقي عليه:', 'Balance Due:')}{' '}
                     <Text
                       style={[
                         styles.statStrong,
@@ -316,7 +332,7 @@ export default function CustomersScreen() {
                   >
                     <FileText size={13} color={colors.primary} />
                     <Text style={[styles.cardActionText, { color: colors.primary }]}>
-                      سجل الطلبات ({c.orderCount})
+                      {tr(language, `سجل الطلبات (${c.orderCount})`, `Order History (${c.orderCount})`)}
                     </Text>
                   </Pressable>
                   <Pressable
@@ -326,7 +342,9 @@ export default function CustomersScreen() {
                     style={[styles.cardActionBtn, { backgroundColor: colors.primarySoft }]}
                   >
                     <Plus size={13} color={colors.primary} />
-                    <Text style={[styles.cardActionText, { color: colors.primary }]}>طلب جديد</Text>
+                    <Text style={[styles.cardActionText, { color: colors.primary }]}>
+                      {tr(language, 'طلب جديد', 'New Order')}
+                    </Text>
                   </Pressable>
                 </View>
               </Pressable>

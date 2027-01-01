@@ -36,9 +36,10 @@ import {
 } from '@/services/backupService';
 import { isSupabaseConfigured } from '@/services/supabase';
 import { formatDateTime } from '@/utils/format';
+import { tr } from '@/utils/i18n';
 
 export default function AccountScreen() {
-  const { settings, subscription, colors, saveSettings, triggerRefresh } = useApp();
+  const { settings, subscription, colors, saveSettings, triggerRefresh, language } = useApp();
   const configured = isSupabaseConfigured();
 
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
@@ -59,9 +60,15 @@ export default function AccountScreen() {
         await saveSettings({ accountUserId: res.userId, accountEmail: res.email ?? email.trim() });
         setPassword('');
       }
-      Alert.alert(res.success ? 'تمام' : 'تنبيه', res.message);
+      Alert.alert(
+        res.success ? tr(language, 'تمام', 'Success') : tr(language, 'تنبيه', 'Notice'),
+        res.message
+      );
     } catch (err) {
-      Alert.alert('خطأ', err instanceof Error ? err.message : 'تعذر إتمام العملية.');
+      Alert.alert(
+        tr(language, 'خطأ', 'Error'),
+        err instanceof Error ? err.message : tr(language, 'تعذر إتمام العملية.', 'Operation failed.')
+      );
     } finally {
       setBusy(false);
     }
@@ -74,9 +81,15 @@ export default function AccountScreen() {
       if (res.success && res.userId) {
         await saveSettings({ accountUserId: res.userId, accountEmail: res.email ?? null });
       }
-      Alert.alert(res.success ? 'تم تسجيل الدخول' : 'تنبيه', res.message);
+      Alert.alert(
+        res.success ? tr(language, 'تم تسجيل الدخول', 'Signed In') : tr(language, 'تنبيه', 'Notice'),
+        res.message
+      );
     } catch (err) {
-      Alert.alert('خطأ', err instanceof Error ? err.message : 'تعذر تسجيل الدخول.');
+      Alert.alert(
+        tr(language, 'خطأ', 'Error'),
+        err instanceof Error ? err.message : tr(language, 'تعذر تسجيل الدخول.', 'Sign-in failed.')
+      );
     } finally {
       setBusy(false);
     }
@@ -85,8 +98,12 @@ export default function AccountScreen() {
   const handleCloudUpload = async () => {
     if (!subscription?.limits.cloudBackup) {
       Alert.alert(
-        'ميزة Pro',
-        'النسخ الاحتياطي السحابي التلقائي متاح في باقة Pro أو خلال فترة التجربة المجانية. تقدر تصدّر نسخة محلية (JSON) مجاناً من الأسفل.'
+        tr(language, 'ميزة Pro', 'Pro Feature'),
+        tr(
+          language,
+          'النسخ الاحتياطي السحابي التلقائي متاح في باقة Pro أو خلال فترة التجربة المجانية. تقدر تصدّر نسخة محلية مجاناً من الأسفل.',
+          'Cloud backup is available on Pro or during the free trial. You can export a local backup file below for free.'
+        )
       );
       return;
     }
@@ -94,9 +111,15 @@ export default function AccountScreen() {
     try {
       const { backupAt } = await uploadCloudBackup();
       await saveSettings({ lastBackupAt: backupAt });
-      Alert.alert('تم الحفظ', 'تم رفع نسخة احتياطية كاملة من بيانات متجرك على السحابة بنجاح.');
+      Alert.alert(
+        tr(language, 'تم الحفظ', 'Saved'),
+        tr(language, 'تم رفع نسخة احتياطية كاملة من بيانات متجرك على السحابة بنجاح.', 'Your store backup was uploaded to the cloud.')
+      );
     } catch (err) {
-      Alert.alert('تنبيه', err instanceof Error ? err.message : 'تعذر رفع النسخة الاحتياطية.');
+      Alert.alert(
+        tr(language, 'تنبيه', 'Notice'),
+        err instanceof Error ? err.message : tr(language, 'تعذر رفع النسخة الاحتياطية.', 'Could not upload backup.')
+      );
     } finally {
       setBusy(false);
     }
@@ -104,21 +127,31 @@ export default function AccountScreen() {
 
   const handleCloudRestore = () => {
     Alert.alert(
-      'استرجاع النسخة السحابية',
-      'سيتم استبدال البيانات الحالية على الجهاز بآخر نسخة محفوظة على حسابك السحابي. متأكد؟',
+      tr(language, 'استرجاع النسخة السحابية', 'Restore Cloud Backup'),
+      tr(
+        language,
+        'سيتم استبدال البيانات الحالية على الجهاز بآخر نسخة محفوظة على حسابك السحابي. متأكد؟',
+        'Current device data will be replaced with your latest cloud backup. Continue?'
+      ),
       [
-        { text: 'إلغاء', style: 'cancel' },
+        { text: tr(language, 'إلغاء', 'Cancel'), style: 'cancel' },
         {
-          text: 'استرجاع الآن',
+          text: tr(language, 'استرجاع الآن', 'Restore Now'),
           onPress: async () => {
             setBusy(true);
             try {
               const { backupAt } = await restoreCloudBackup();
               await saveSettings({ lastBackupAt: backupAt });
               triggerRefresh();
-              Alert.alert('تم الاسترجاع', 'رجّعنا كل بيانات متجرك بنجاح.');
+              Alert.alert(
+                tr(language, 'تم الاسترجاع', 'Restored'),
+                tr(language, 'رجّعنا كل بيانات متجرك بنجاح.', 'Your store data has been restored.')
+              );
             } catch (err) {
-              Alert.alert('تنبيه', err instanceof Error ? err.message : 'تعذر الاسترجاع.');
+              Alert.alert(
+                tr(language, 'تنبيه', 'Notice'),
+                err instanceof Error ? err.message : tr(language, 'تعذر الاسترجاع.', 'Could not restore backup.')
+              );
             } finally {
               setBusy(false);
             }
@@ -130,12 +163,16 @@ export default function AccountScreen() {
 
   const handleSignOut = () => {
     Alert.alert(
-      'تسجيل الخروج',
-      'بيانات متجرك هتفضل محفوظة بأمان على جهازك أوفلاين، بس هنفصل ربط الحساب مؤقتاً.',
+      tr(language, 'تسجيل الخروج', 'Sign Out'),
+      tr(
+        language,
+        'بيانات متجرك هتفضل محفوظة بأمان على جهازك أوفلاين، بس هنفصل ربط الحساب مؤقتاً.',
+        'Your store data stays safely on this device offline; we will only unlink your account.'
+      ),
       [
-        { text: 'إلغاء', style: 'cancel' },
+        { text: tr(language, 'إلغاء', 'Cancel'), style: 'cancel' },
         {
-          text: 'خروج',
+          text: tr(language, 'خروج', 'Sign Out'),
           style: 'destructive',
           onPress: async () => {
             await signOutMerchant();
@@ -151,7 +188,10 @@ export default function AccountScreen() {
     try {
       await shareLocalBackupJson();
     } catch (err) {
-      Alert.alert('خطأ', err instanceof Error ? err.message : 'تعذر تصدير الملف.');
+      Alert.alert(
+        tr(language, 'خطأ', 'Error'),
+        err instanceof Error ? err.message : tr(language, 'تعذر تصدير الملف.', 'Could not export file.')
+      );
     } finally {
       setBusy(false);
     }
@@ -181,7 +221,11 @@ export default function AccountScreen() {
         >
           <ShieldCheck size={20} color={colors.primary} />
           <Text style={[styles.infoText, { color: colors.text }]}>
-            التطبيق شغال أوفلاين 100% بدون ما يجبرك تسجّل دخول. ربط حسابك اختياري لحفظ نسخة احتياطية سحابية ونقل اشتراك Pro لو غيّرت موبايلك.
+            {tr(
+              language,
+              'التطبيق شغال أوفلاين بدون ما يجبرك تسجّل دخول. ربط حسابك اختياري لحفظ نسخة احتياطية سحابية ونقل اشتراك Pro لو غيّرت موبايلك.',
+              'The app works offline without forcing sign-in. Linking an account is optional for cloud backup and keeping your Pro plan across devices.'
+            )}
           </Text>
         </View>
 
@@ -189,7 +233,11 @@ export default function AccountScreen() {
           <View style={[styles.configNotice, { backgroundColor: colors.warningBg }]}>
             <Cloud size={17} color={colors.warning} />
             <Text style={[styles.configNoticeText, { color: colors.warning }]}>
-              مفاتيح Supabase غير مضافة بعد في ملف البيئة. تقدر تحفظ نسخة احتياطية محلية (JSON) دلوقتي، وبعد ربط المفاتيح هيشتغل الدخول بجوجل وآبل والإيميل فوراً.
+              {tr(
+                language,
+                'خدمة الحساب السحابي غير مفعّلة حالياً في هذه النسخة. تقدر تحفظ نسخة احتياطية محلية مجاناً من الأسفل.',
+                'Cloud account sync is not configured in this build. You can still export a local backup below.'
+              )}
             </Text>
           </View>
         ) : null}
@@ -201,17 +249,21 @@ export default function AccountScreen() {
                 <UserCheck size={22} color={colors.primary} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.signedTitle, { color: colors.text }]}>الحساب مربوط بنجاح</Text>
+                <Text style={[styles.signedTitle, { color: colors.text }]}>
+                  {tr(language, 'الحساب مربوط بنجاح', 'Account Connected')}
+                </Text>
                 <Text style={[styles.signedEmail, { color: colors.textSecondary }]}>
-                  {settings?.accountEmail || 'حساب تاجر'}
+                  {settings?.accountEmail || tr(language, 'حساب تاجر', 'Merchant Account')}
                 </Text>
               </View>
             </View>
 
             <View style={[styles.backupMeta, { backgroundColor: colors.surfaceAlt }]}>
               <Text style={[styles.backupMetaText, { color: colors.textSecondary }]}>
-                آخر نسخة سحابية:{' '}
-                {settings?.lastBackupAt ? formatDateTime(settings.lastBackupAt) : 'لم يتم الرفع بعد'}
+                {tr(language, 'آخر نسخة سحابية:', 'Last cloud backup:')}{' '}
+                {settings?.lastBackupAt
+                  ? formatDateTime(settings.lastBackupAt, language)
+                  : tr(language, 'لم يتم الرفع بعد', 'Not uploaded yet')}
               </Text>
             </View>
 
@@ -222,7 +274,7 @@ export default function AccountScreen() {
             >
               <CloudUpload size={17} color={colors.textInverse} />
               <Text style={[styles.primaryBtnText, { color: colors.textInverse }]}>
-                رفع نسخة احتياطية سحابية الآن
+                {tr(language, 'رفع نسخة احتياطية سحابية الآن', 'Back Up to Cloud Now')}
               </Text>
             </Pressable>
 
@@ -237,7 +289,7 @@ export default function AccountScreen() {
             >
               <CloudDownload size={17} color={colors.primary} />
               <Text style={[styles.secondaryBtnText, { color: colors.primary }]}>
-                استرجاع آخر نسخة من السحابة
+                {tr(language, 'استرجاع آخر نسخة من السحابة', 'Restore Latest Cloud Backup')}
               </Text>
             </Pressable>
 
@@ -248,13 +300,16 @@ export default function AccountScreen() {
                   const res = await syncCloudProStatus();
                   triggerRefresh();
                   if (!res.synced) {
-                    Alert.alert('تنبيه', 'تأكد من ربط مفاتيح Supabase والاتصال بالإنترنت أولاً.');
+                    Alert.alert(
+                      tr(language, 'تنبيه', 'Notice'),
+                      tr(language, 'تأكد من الاتصال بالإنترنت أولاً.', 'Please check your internet connection first.')
+                    );
                   } else {
                     Alert.alert(
-                      'حالة الباقة',
+                      tr(language, 'حالة الباقة', 'Plan Status'),
                       res.isPro
-                        ? 'اشتراك Pro مفعّل على حسابك السحابي بنجاح.'
-                        : 'الحساب حالياً على الباقة المجانية.'
+                        ? tr(language, 'اشتراك Pro مفعّل على حسابك بنجاح.', 'Pro subscription is active on your account.')
+                        : tr(language, 'الحساب حالياً على الباقة المجانية.', 'Your account is currently on the Free plan.')
                     );
                   }
                 } finally {
@@ -270,20 +325,22 @@ export default function AccountScreen() {
             >
               <RefreshCw size={16} color={colors.textSecondary} />
               <Text style={[styles.secondaryBtnText, { color: colors.text }]}>
-                تحديث حالة اشتراك Pro من السحابة
+                {tr(language, 'تحديث حالة اشتراك Pro', 'Refresh Pro Status')}
               </Text>
             </Pressable>
 
             <Pressable onPress={handleSignOut} style={styles.logoutBtn}>
               <LogOut size={16} color={colors.danger} />
               <Text style={[styles.logoutText, { color: colors.danger }]}>
-                تسجيل الخروج (البيانات المحلية هتفضل موجودة)
+                {tr(language, 'تسجيل الخروج (البيانات المحلية هتفضل موجودة)', 'Sign Out (local data stays safe)')}
               </Text>
             </Pressable>
           </View>
         ) : (
           <View style={cardStyle}>
-            <Text style={[styles.cardTitle, { color: colors.text }]}>ربط حساب التاجر</Text>
+            <Text style={[styles.cardTitle, { color: colors.text }]}>
+              {tr(language, 'ربط حساب التاجر', 'Link Merchant Account')}
+            </Text>
 
             <View style={styles.oauthRow}>
               <Pressable
@@ -294,7 +351,9 @@ export default function AccountScreen() {
                   { backgroundColor: colors.surfaceAlt, borderColor: colors.borderStrong },
                 ]}
               >
-                <Text style={[styles.oauthText, { color: colors.text }]}>متابعة بحساب Google</Text>
+                <Text style={[styles.oauthText, { color: colors.text }]}>
+                  {tr(language, 'متابعة بحساب Google', 'Continue with Google')}
+                </Text>
               </Pressable>
               <Pressable
                 onPress={() => handleOAuth('apple')}
@@ -304,13 +363,17 @@ export default function AccountScreen() {
                   { backgroundColor: colors.heroCapitalBg, borderColor: colors.headerBorder },
                 ]}
               >
-                <Text style={[styles.oauthText, { color: '#FFFFFF' }]}>متابعة بحساب Apple</Text>
+                <Text style={[styles.oauthText, { color: '#FFFFFF' }]}>
+                  {tr(language, 'متابعة بحساب Apple', 'Continue with Apple')}
+                </Text>
               </Pressable>
             </View>
 
             <View style={styles.dividerRow}>
               <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
-              <Text style={[styles.dividerText, { color: colors.textMuted }]}>أو بالإيميل</Text>
+              <Text style={[styles.dividerText, { color: colors.textMuted }]}>
+                {tr(language, 'أو بالإيميل', 'Or with email')}
+              </Text>
               <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
             </View>
 
@@ -328,7 +391,7 @@ export default function AccountScreen() {
                     { color: mode === 'signin' ? colors.textInverse : colors.textSecondary },
                   ]}
                 >
-                  تسجيل دخول
+                  {tr(language, 'تسجيل دخول', 'Sign In')}
                 </Text>
               </Pressable>
               <Pressable
@@ -344,13 +407,15 @@ export default function AccountScreen() {
                     { color: mode === 'signup' ? colors.textInverse : colors.textSecondary },
                   ]}
                 >
-                  حساب جديد
+                  {tr(language, 'حساب جديد', 'Create Account')}
                 </Text>
               </Pressable>
             </View>
 
             <View style={styles.field}>
-              <Text style={[styles.label, { color: colors.textSecondary }]}>البريد الإلكتروني</Text>
+              <Text style={[styles.label, { color: colors.textSecondary }]}>
+                {tr(language, 'البريد الإلكتروني', 'Email')}
+              </Text>
               <TextInput
                 value={email}
                 onChangeText={setEmail}
@@ -363,7 +428,9 @@ export default function AccountScreen() {
             </View>
 
             <View style={styles.field}>
-              <Text style={[styles.label, { color: colors.textSecondary }]}>كلمة السر</Text>
+              <Text style={[styles.label, { color: colors.textSecondary }]}>
+                {tr(language, 'كلمة السر', 'Password')}
+              </Text>
               <TextInput
                 value={password}
                 onChangeText={setPassword}
@@ -381,19 +448,25 @@ export default function AccountScreen() {
             >
               <Text style={[styles.primaryBtnText, { color: colors.textInverse }]}>
                 {busy
-                  ? 'جاري التنفيذ...'
+                  ? tr(language, 'جاري التنفيذ...', 'Working...')
                   : mode === 'signin'
-                    ? 'دخول وربط الحساب'
-                    : 'إنشاء حساب تاجر جديد'}
+                    ? tr(language, 'دخول وربط الحساب', 'Sign In & Link Account')
+                    : tr(language, 'إنشاء حساب تاجر جديد', 'Create Merchant Account')}
               </Text>
             </Pressable>
           </View>
         )}
 
         <View style={cardStyle}>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>نسخة احتياطية محلية (أوفلاين 100%)</Text>
+          <Text style={[styles.cardTitle, { color: colors.text }]}>
+            {tr(language, 'نسخة احتياطية محلية (أوفلاين)', 'Local Offline Backup')}
+          </Text>
           <Text style={[styles.muted, { color: colors.textMuted }]}>
-            تقدر تحفظ ملف JSON بكل فواتيرك ومخزونك وعملاءك ومصاريفك على موبايلك أو تبعته لنفسك على واتساب/درايف.
+            {tr(
+              language,
+              'تقدر تحفظ ملف نسخة احتياطية بكل فواتيرك ومخزونك وعملاءك ومصاريفك على موبايلك أو تبعته لنفسك.',
+              'Export a complete local backup of your invoices, stock, customers, and expenses to your device.'
+            )}
           </Text>
           <Pressable
             onPress={handleLocalExport}
@@ -405,7 +478,7 @@ export default function AccountScreen() {
           >
             <FileJson size={17} color={colors.primary} />
             <Text style={[styles.secondaryBtnText, { color: colors.primary }]}>
-              تصدير نسخة احتياطية محلية (JSON)
+              {tr(language, 'تصدير نسخة احتياطية محلية', 'Export Local Backup')}
             </Text>
           </Pressable>
         </View>

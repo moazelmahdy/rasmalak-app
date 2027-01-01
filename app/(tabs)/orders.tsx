@@ -44,19 +44,23 @@ import type { Order, OrderStatus } from '@/types/models';
 import {
   formatDateTime,
   formatMoney,
+  getOrderStatusLabel,
+  getPaymentMethodLabel,
+  getPaymentTypeLabel,
   ORDER_STATUS_LABELS,
   PAYMENT_METHOD_LABELS,
   PAYMENT_TYPE_LABELS,
   parseAmount,
 } from '@/utils/format';
+import { tr } from '@/utils/i18n';
 
-const STATUS_FILTERS: { key: OrderListFilter; label: string }[] = [
-  { key: 'all', label: 'الكل' },
-  { key: 'shipping', label: 'مع الشحن' },
-  { key: 'credit_deposit', label: 'آجل / عربون' },
-  { key: 'delivered', label: 'مُسلّم' },
-  { key: 'returned', label: 'مرتجع' },
-  { key: 'quote', label: 'عروض أسعار' },
+const STATUS_FILTERS: { key: OrderListFilter; label: string; labelEn: string }[] = [
+  { key: 'all', label: 'الكل', labelEn: 'All' },
+  { key: 'shipping', label: 'مع الشحن', labelEn: 'Shipping' },
+  { key: 'credit_deposit', label: 'آجل / عربون', labelEn: 'Credit / Deposit' },
+  { key: 'delivered', label: 'مُسلّم', labelEn: 'Delivered' },
+  { key: 'returned', label: 'مرتجع', labelEn: 'Returned' },
+  { key: 'quote', label: 'عروض أسعار', labelEn: 'Quotes' },
 ];
 
 const STATUS_TONE: Record<OrderStatus, BadgeTone> = {
@@ -69,7 +73,7 @@ const STATUS_TONE: Record<OrderStatus, BadgeTone> = {
 export default function OrdersScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ openReminders?: string; filter?: string }>();
-  const { settings, colors, refreshTick, triggerRefresh } = useApp();
+  const { settings, colors, refreshTick, triggerRefresh, language } = useApp();
   const currency = settings?.currency ?? 'EGP';
 
   const now = new Date();
@@ -226,8 +230,8 @@ export default function OrdersScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.headerBg }]} edges={['top']}>
       <View style={[styles.bodyWrap, { backgroundColor: colors.bg }]}>
         <ScreenHeader
-          title="الطلبات وعروض الأسعار"
-          subtitle={`${orders.length} سجل في الفترة المختارة`}
+          title={tr(language, 'الطلبات وعروض الأسعار', 'Orders & Quotes')}
+          subtitle={tr(language, `${orders.length} سجل في الفترة المختارة`, `${orders.length} records in selected period`)}
         />
 
         <MonthYearPicker
@@ -258,14 +262,14 @@ export default function OrdersScreen() {
               <TextInput
                 value={search}
                 onChangeText={setSearch}
-                placeholder="بحث باسم العميل أو التليفون أو رقم الطلب..."
+                placeholder={tr(language, 'بحث باسم العميل أو التليفون أو رقم الطلب...', 'Search by customer, phone, or order #...')}
                 placeholderTextColor={colors.textMuted}
                 style={[styles.searchInput, { color: colors.text }]}
               />
             </View>
             <Pressable
               onPress={() => setRemindersModalOpen(true)}
-              accessibilityLabel="تذكيرات السداد"
+              accessibilityLabel={tr(language, 'تذكيرات السداد', 'Payment reminders')}
               style={{
                 width: 44,
                 height: 44,
@@ -326,7 +330,7 @@ export default function OrdersScreen() {
                       { color: active ? colors.textInverse : colors.textSecondary },
                     ]}
                   >
-                    {f.label}
+                    {language === 'en' ? f.labelEn : f.label}
                   </Text>
                 </Pressable>
               );
@@ -341,9 +345,9 @@ export default function OrdersScreen() {
           {orders.length === 0 ? (
             <EmptyState
               icon={<ClipboardList size={28} color={colors.primary} />}
-              title="لا توجد طلبات هنا"
-              description="اعمل أول طلب أو عرض سعر من تبويب «جديد» وهيتابع المخزون والأرباح تلقائياً."
-              actionLabel="+ إنشاء طلب جديد"
+              title={tr(language, 'لا توجد طلبات هنا', 'No orders found')}
+              description={tr(language, 'اعمل أول طلب أو عرض سعر من تبويب «جديد» وهيتابع المخزون والأرباح تلقائياً.', 'Create your first order or quote from the New tab.')}
+              actionLabel={tr(language, '+ إنشاء طلب جديد', '+ New Order')}
               onAction={() => router.push('/(tabs)/create')}
             />
           ) : (
@@ -392,12 +396,12 @@ export default function OrdersScreen() {
                           </Text>
                         </Pressable>
                         <StatusBadge
-                          label={ORDER_STATUS_LABELS[order.status]}
+                          label={getOrderStatusLabel(order.status, language)}
                           tone={STATUS_TONE[order.status]}
                         />
                       </View>
                       <Text style={[styles.metaText, { color: colors.textMuted }]}>
-                        #{order.orderNumber} • {formatDateTime(order.createdAt)}
+                        #{order.orderNumber} • {formatDateTime(order.createdAt, language)}
                         {order.customerPhone ? ` • ${order.customerPhone}` : ''}
                       </Text>
                     </View>
@@ -406,19 +410,25 @@ export default function OrdersScreen() {
 
                   <View style={[styles.moneyRow, { backgroundColor: colors.surfaceAlt }]}>
                     <View style={styles.moneyCell}>
-                      <Text style={[styles.moneyLabel, { color: colors.textMuted }]}>الإجمالي</Text>
+                      <Text style={[styles.moneyLabel, { color: colors.textMuted }]}>
+                        {tr(language, 'الإجمالي', 'Total')}
+                      </Text>
                       <Text style={[styles.moneyVal, { color: colors.text }]}>
                         {formatMoney(order.totalAmount, currency)}
                       </Text>
                     </View>
                     <View style={styles.moneyCell}>
-                      <Text style={[styles.moneyLabel, { color: colors.textMuted }]}>المدفوع</Text>
+                      <Text style={[styles.moneyLabel, { color: colors.textMuted }]}>
+                        {tr(language, 'المدفوع', 'Paid')}
+                      </Text>
                       <Text style={[styles.moneyVal, { color: colors.success }]}>
                         {formatMoney(order.paidAmount, currency)}
                       </Text>
                     </View>
                     <View style={styles.moneyCell}>
-                      <Text style={[styles.moneyLabel, { color: colors.textMuted }]}>المتبقي</Text>
+                      <Text style={[styles.moneyLabel, { color: colors.textMuted }]}>
+                        {tr(language, 'المتبقي', 'Remaining')}
+                      </Text>
                       <Text
                         style={[
                           styles.moneyVal,
@@ -431,7 +441,7 @@ export default function OrdersScreen() {
                   </View>
 
                   <Text style={[styles.paymentNote, { color: colors.textSecondary }]}>
-                    {PAYMENT_TYPE_LABELS[order.paymentType]} ({PAYMENT_METHOD_LABELS[order.paymentMethod]})
+                    {getPaymentTypeLabel(order.paymentType, language)} ({getPaymentMethodLabel(order.paymentMethod, language)})
                   </Text>
 
                   <View style={[styles.actionsWrap, { borderTopColor: colors.border }]}>
@@ -443,18 +453,18 @@ export default function OrdersScreen() {
                         >
                           <ArrowRightLeft size={14} color={colors.textInverse} />
                           <Text style={[styles.actionText, { color: colors.textInverse }]}>
-                            تحويل لطلب وخصم المخزون
+                            {tr(language, 'تحويل لطلب وخصم المخزون', 'Convert to Order')}
                           </Text>
                         </Pressable>
                         <Pressable
                           onPress={() => {
                             Alert.alert(
-                              'حذف عرض السعر',
-                              `هل تريد إلغاء وحذف عرض السعر #${order.orderNumber}؟`,
+                              tr(language, 'حذف عرض السعر', 'Delete Quote'),
+                              tr(language, `هل تريد إلغاء وحذف عرض السعر #${order.orderNumber}؟`, `Delete quote #${order.orderNumber}?`),
                               [
-                                { text: 'إلغاء', style: 'cancel' },
+                                { text: tr(language, 'إلغاء', 'Cancel'), style: 'cancel' },
                                 {
-                                  text: 'حذف',
+                                  text: tr(language, 'حذف', 'Delete'),
                                   style: 'destructive',
                                   onPress: async () => {
                                     await softDeleteOrder(order.id);
@@ -464,7 +474,7 @@ export default function OrdersScreen() {
                               ]
                             );
                           }}
-                          accessibilityLabel="حذف عرض السعر"
+                          accessibilityLabel={tr(language, 'حذف عرض السعر', 'Delete Quote')}
                           style={[styles.actionBtn, { backgroundColor: colors.dangerBg }]}
                         >
                           <Trash2 size={14} color={colors.danger} />
@@ -479,7 +489,9 @@ export default function OrdersScreen() {
                       >
                         <CheckCircle2 size={14} color={colors.success} />
                         <Text style={[styles.actionText, { color: colors.success }]}>
-                          {order.status === 'delivered' ? 'تحصيل المتبقي' : 'تسليم وتحصيل'}
+                          {order.status === 'delivered'
+                            ? tr(language, 'تحصيل المتبقي', 'Collect Balance')
+                            : tr(language, 'تسليم وتحصيل', 'Deliver & Collect')}
                         </Text>
                       </Pressable>
                     ) : null}
@@ -498,7 +510,7 @@ export default function OrdersScreen() {
                       >
                         <MessageCircle size={14} color={colors.success} />
                         <Text style={[styles.actionText, { color: colors.success }]}>
-                          تذكير واتساب
+                          {tr(language, 'تذكير واتساب', 'WhatsApp Reminder')}
                         </Text>
                       </Pressable>
                     ) : null}
