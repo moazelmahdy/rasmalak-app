@@ -4,6 +4,9 @@
     "slug": "rasmalak-app",
     "scheme": "rasmalak",
     "version": "1.0.0",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
