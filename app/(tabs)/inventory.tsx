@@ -97,12 +97,12 @@ export default function InventoryScreen() {
   const [sku, setSku] = useState('');
   const [costPrice, setCostPrice] = useState('');
   const [salePrice, setSalePrice] = useState('');
-  const [stockQty, setStockQty] = useState('1');
-  const [lowThreshold, setLowThreshold] = useState('3');
+  const [stockQty, setStockQty] = useState('');
+  const [lowThreshold, setLowThreshold] = useState('');
   const [savingAdd, setSavingAdd] = useState(false);
 
   // Restock form state
-  const [addQty, setAddQty] = useState('10');
+  const [addQty, setAddQty] = useState('');
   const [newCost, setNewCost] = useState('');
   const [restockNote, setRestockNote] = useState('');
   const [savingRestock, setSavingRestock] = useState(false);
@@ -113,7 +113,7 @@ export default function InventoryScreen() {
   const [editSku, setEditSku] = useState('');
   const [editCost, setEditCost] = useState('');
   const [editSale, setEditSale] = useState('');
-  const [editLowThreshold, setEditLowThreshold] = useState('3');
+  const [editLowThreshold, setEditLowThreshold] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
 
   const loadData = useCallback(async () => {
@@ -158,8 +158,8 @@ export default function InventoryScreen() {
     setSku('');
     setCostPrice('');
     setSalePrice('');
-    setStockQty('1');
-    setLowThreshold('3');
+    setStockQty('');
+    setLowThreshold('');
     setAddModalOpen(true);
   };
 
@@ -204,7 +204,7 @@ export default function InventoryScreen() {
 
   const openRestockModal = (product: Product) => {
     setRestockTarget(product);
-    setAddQty('10');
+    setAddQty('');
     setNewCost(String(product.costPrice));
     setRestockNote('');
   };
@@ -680,7 +680,7 @@ export default function InventoryScreen() {
                 value={stockQty}
                 onChangeText={setStockQty}
                 keyboardType="number-pad"
-                placeholder="1"
+                placeholder="0"
                 placeholderTextColor={colors.textMuted}
                 style={inputStyle}
               />
@@ -691,7 +691,7 @@ export default function InventoryScreen() {
                 value={lowThreshold}
                 onChangeText={setLowThreshold}
                 keyboardType="number-pad"
-                placeholder="3"
+                placeholder="0"
                 placeholderTextColor={colors.textMuted}
                 style={inputStyle}
               />
@@ -864,7 +864,7 @@ export default function InventoryScreen() {
               value={editLowThreshold}
               onChangeText={setEditLowThreshold}
               keyboardType="number-pad"
-              placeholder="3"
+              placeholder="0"
               placeholderTextColor={colors.textMuted}
               style={inputStyle}
             />
@@ -914,7 +914,7 @@ export default function InventoryScreen() {
               value={addQty}
               onChangeText={setAddQty}
               keyboardType="number-pad"
-              placeholder="10"
+              placeholder="0"
               placeholderTextColor={colors.textMuted}
               style={inputStyle}
             />

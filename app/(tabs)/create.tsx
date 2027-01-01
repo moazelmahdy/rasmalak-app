@@ -83,12 +83,12 @@ export default function CreateOrderScreen() {
   const [paymentType, setPaymentType] = useState<PaymentType>('full');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
   const [depositInput, setDepositInput] = useState('');
-  const [shippingInput, setShippingInput] = useState('0');
-  const [discountInput, setDiscountInput] = useState('0');
+  const [shippingInput, setShippingInput] = useState('');
+  const [discountInput, setDiscountInput] = useState('');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [quoteValidityEnabled, setQuoteValidityEnabled] = useState(false);
-  const [quoteValidDaysInput, setQuoteValidDaysInput] = useState('7');
+  const [quoteValidDaysInput, setQuoteValidDaysInput] = useState('');
   const [paymentDueDate, setPaymentDueDate] = useState('');
   const [refundPolicyType, setRefundPolicyType] = useState<
     'store' | 'refundable' | 'until_date' | 'exchange_only' | 'non_refundable' | 'deposit_non_refundable' | 'custom'
@@ -104,7 +104,7 @@ export default function CreateOrderScreen() {
   const [qaName, setQaName] = useState('');
   const [qaCost, setQaCost] = useState('');
   const [qaSale, setQaSale] = useState('');
-  const [qaStock, setQaStock] = useState('5');
+  const [qaStock, setQaStock] = useState('');
   const [qaSaving, setQaSaving] = useState(false);
   const [customerSearch, setCustomerSearch] = useState('');
   const [productSearch, setProductSearch] = useState('');
@@ -196,7 +196,7 @@ export default function CreateOrderScreen() {
     setQaName('');
     setQaCost('');
     setQaSale('');
-    setQaStock('5');
+    setQaStock('');
     setQuickAddOpen(true);
   };
 
@@ -347,8 +347,8 @@ export default function CreateOrderScreen() {
       setRefundUntilDate('');
       setRefundCustomText('');
       setDepositInput('');
-      setDiscountInput('0');
-      setShippingInput('0');
+      setDiscountInput('');
+      setShippingInput('');
       setNotes('');
       triggerRefresh();
 
@@ -870,7 +870,7 @@ export default function CreateOrderScreen() {
                       value={quoteValidDaysInput}
                       onChangeText={setQuoteValidDaysInput}
                       keyboardType="number-pad"
-                      placeholder="7"
+                      placeholder="0"
                       placeholderTextColor={colors.textMuted}
                       style={[inputStyle, { flex: 1, paddingVertical: 8 }]}
                     />
@@ -1102,7 +1102,7 @@ export default function CreateOrderScreen() {
               value={qaStock}
               onChangeText={setQaStock}
               keyboardType="number-pad"
-              placeholder="5"
+              placeholder="0"
               placeholderTextColor={colors.textMuted}
               style={inputStyle}
             />

@@ -18,10 +18,10 @@ export function PricingCalculatorModal({
   currency,
 }: PricingCalculatorModalProps) {
   const { colors } = useApp();
-  const [unitCost, setUnitCost] = useState('50');
-  const [variableExtras, setVariableExtras] = useState('15');
-  const [salePrice, setSalePrice] = useState('120');
-  const [fixedMonthly, setFixedMonthly] = useState('1000');
+  const [unitCost, setUnitCost] = useState('');
+  const [variableExtras, setVariableExtras] = useState('');
+  const [salePrice, setSalePrice] = useState('');
+  const [fixedMonthly, setFixedMonthly] = useState('');
 
   const calc = useMemo(() => {
     const cost = Math.max(0, parseAmount(unitCost));

@@ -58,7 +58,9 @@ export default function SettingsScreen() {
   const [currency, setCurrency] = useState<CurrencyCode>(settings?.currency ?? 'EGP');
   const [brandColor, setBrandColor] = useState(settings?.brandColor ?? colors.primary);
   const [logoUri, setLogoUri] = useState<string | null>(settings?.logoUri ?? null);
-  const [openingCash, setOpeningCash] = useState(String(settings?.openingCash ?? 0));
+  const [openingCash, setOpeningCash] = useState(
+    (settings?.openingCash ?? 0) > 0 ? String(settings?.openingCash) : ''
+  );
   const [returnPolicy, setReturnPolicy] = useState(settings?.returnPolicy ?? '');
   const [returnPolicyEnabled, setReturnPolicyEnabled] = useState(
     settings?.returnPolicyEnabled ?? true

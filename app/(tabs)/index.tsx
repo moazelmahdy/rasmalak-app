@@ -1434,7 +1434,7 @@ export default function ProfitsScreen() {
             value={expAmount}
             onChangeText={setExpAmount}
             keyboardType="decimal-pad"
-            placeholder="مثال: 150"
+            placeholder="0"
             placeholderTextColor={colors.textMuted}
             style={inputStyle}
           />
