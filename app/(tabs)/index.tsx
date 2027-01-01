@@ -65,11 +65,11 @@ import type {
   TotalCapitalSummary,
 } from '@/types/models';
 import {
-  ARABIC_MONTHS,
-  EXPENSE_CATEGORY_LABELS,
   formatMoney,
   formatPercent,
   formatShortDate,
+  getExpenseCategoryLabel,
+  getMonthNames,
   parseAmount,
 } from '@/utils/format';
 import { tr } from '@/utils/i18n';
@@ -224,11 +224,21 @@ export default function ProfitsScreen() {
   const handleSaveExpense = async () => {
     const amt = parseAmount(expAmount);
     if (amt <= 0) {
-      Alert.alert('تنبيه', 'اكتب مبلغ المصروف بشكل صحيح.');
+      Alert.alert(
+        tr(language, 'تنبيه', 'Notice'),
+        tr(language, 'اكتب مبلغ المصروف بشكل صحيح.', 'Enter a valid expense amount.')
+      );
       return;
     }
     if (expCategory === 'other' && !customCatName.trim()) {
-      Alert.alert('تنبيه', 'اكتب اسم نوع المصروف المخصص (مثال: إيجار، خامات، تصوير).');
+      Alert.alert(
+        tr(language, 'تنبيه', 'Notice'),
+        tr(
+          language,
+          'اكتب اسم نوع المصروف المخصص (مثال: إيجار، خامات، تصوير).',
+          'Enter a custom expense category (e.g. Rent, Materials, Photoshoot).'
+        )
+      );
       return;
     }
 
@@ -252,21 +262,30 @@ export default function ProfitsScreen() {
       setExpModalOpen(false);
       triggerRefresh();
     } catch (err) {
-      Alert.alert('خطأ', err instanceof Error ? err.message : 'تعذر تسجيل المصروف.');
+      Alert.alert(
+        tr(language, 'خطأ', 'Error'),
+        err instanceof Error
+          ? err.message
+          : tr(language, 'تعذر تسجيل المصروف.', 'Could not save expense.')
+      );
     } finally {
       setSavingExp(false);
     }
   };
 
   const handleDeleteExpense = (exp: Expense) => {
-    const label = exp.customCategory || EXPENSE_CATEGORY_LABELS[exp.category];
+    const label = exp.customCategory || getExpenseCategoryLabel(exp.category, language);
     Alert.alert(
-      'حذف المصروف',
-      `هل تريد حذف مصروف "${label}" بقيمة ${formatMoney(exp.amount, currency)}؟`,
+      tr(language, 'حذف المصروف', 'Delete Expense'),
+      tr(
+        language,
+        `هل تريد حذف مصروف "${label}" بقيمة ${formatMoney(exp.amount, currency)}؟`,
+        `Delete expense "${label}" of ${formatMoney(exp.amount, currency)}?`
+      ),
       [
-        { text: 'إلغاء', style: 'cancel' },
+        { text: tr(language, 'إلغاء', 'Cancel'), style: 'cancel' },
         {
-          text: 'حذف',
+          text: tr(language, 'حذف', 'Delete'),
           style: 'destructive',
           onPress: async () => {
             await deleteExpense(exp.id);
@@ -277,12 +296,13 @@ export default function ProfitsScreen() {
     );
   };
 
+  const monthNames = getMonthNames(language);
   const restrictHistory = subscription ? !subscription.limits.fullHistoryProfits : false;
   const periodLabel = multiSelect
-    ? `${selectedMonths.map((m) => ARABIC_MONTHS[m - 1]).join(' + ')} ${year}`
+    ? `${selectedMonths.map((m) => monthNames[m - 1]).join(' + ')} ${year}`
     : month !== null
-      ? `${ARABIC_MONTHS[month - 1]} ${year}`
-      : `سنة ${year} بالكامل`;
+      ? `${monthNames[month - 1]} ${year}`
+      : tr(language, `سنة ${year} بالكامل`, `Full Year ${year}`);
   const isProfitPositive = (summary?.netProfit ?? 0) >= 0;
   const isAccrual = profitMode === 'accrual';
   const collectedSales = summary?.collectedSales ?? 0;
@@ -339,7 +359,10 @@ export default function ProfitsScreen() {
                     settings,
                   });
                 } catch {
-                  Alert.alert('خطأ', 'تعذر تصدير التقرير الشامل PDF.');
+                  Alert.alert(
+                    tr(language, 'خطأ', 'Error'),
+                    tr(language, 'تعذر تصدير التقرير الشامل PDF.', 'Could not export full summary PDF.')
+                  );
                 } finally {
                   setExportingFullPdf(false);
                 }
@@ -802,10 +825,10 @@ export default function ProfitsScreen() {
           {/* تحليل أداء المنتجات — مطوي افتراضياً مع 4 فلاتر وتصدير PDF */}
           {(() => {
             const PERF_TABS = [
-              { key: 'highest_margin' as const, label: 'أكثر هامش ربح' },
-              { key: 'lowest_margin' as const, label: 'أقل هامش ربح' },
-              { key: 'most_sold' as const, label: 'الأكثر مبيعاً' },
-              { key: 'least_sold' as const, label: 'الأقل مبيعاً' },
+              { key: 'highest_margin' as const, label: tr(language, 'أكثر هامش ربح', 'Highest Margin') },
+              { key: 'lowest_margin' as const, label: tr(language, 'أقل هامش ربح', 'Lowest Margin') },
+              { key: 'most_sold' as const, label: tr(language, 'الأكثر مبيعاً', 'Most Sold') },
+              { key: 'least_sold' as const, label: tr(language, 'الأقل مبيعاً', 'Least Sold') },
             ];
             const sortedPerf = [...productPerfRows].sort((a, b) => {
               if (perfSort === 'highest_margin') return b.marginPercent - a.marginPercent || b.grossProfit - a.grossProfit;
@@ -813,7 +836,9 @@ export default function ProfitsScreen() {
               if (perfSort === 'most_sold') return b.unitsSold - a.unitsSold || b.revenue - a.revenue;
               return a.unitsSold - b.unitsSold || a.revenue - b.revenue;
             });
-            const activeSortLabel = PERF_TABS.find((t) => t.key === perfSort)?.label ?? 'أكثر هامش ربح';
+            const activeSortLabel =
+              PERF_TABS.find((t) => t.key === perfSort)?.label ??
+              tr(language, 'أكثر هامش ربح', 'Highest Margin');
             return (
               <View style={cardStyle}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -823,7 +848,11 @@ export default function ProfitsScreen() {
                   >
                     <Award size={17} color={colors.accent} />
                     <Text style={[styles.cardTitle, { color: colors.text, flexShrink: 1 }]}>
-                      تحليل أداء المنتجات ({productPerfRows.length})
+                      {tr(
+                        language,
+                        `تحليل أداء المنتجات (${productPerfRows.length})`,
+                        `Product Performance (${productPerfRows.length})`
+                      )}
                     </Text>
                     {showProductPerf ? (
                       <ChevronUp size={17} color={colors.textSecondary} />
@@ -836,7 +865,14 @@ export default function ProfitsScreen() {
                     onPress={async () => {
                       if (!settings) return;
                       if (sortedPerf.length === 0) {
-                        Alert.alert('تنبيه', `لا توجد مبيعات في ${periodLabel} لتصديرها.`);
+                        Alert.alert(
+                          tr(language, 'تنبيه', 'Notice'),
+                          tr(
+                            language,
+                            `لا توجد مبيعات في ${periodLabel} لتصديرها.`,
+                            `No sales in ${periodLabel} to export.`
+                          )
+                        );
                         return;
                       }
                       setExportingPerfPdf(true);
@@ -848,13 +884,20 @@ export default function ProfitsScreen() {
                           settings,
                         });
                       } catch {
-                        Alert.alert('خطأ', 'تعذر تصدير تقرير أداء المنتجات PDF.');
+                        Alert.alert(
+                          tr(language, 'خطأ', 'Error'),
+                          tr(
+                            language,
+                            'تعذر تصدير تقرير أداء المنتجات PDF.',
+                            'Could not export product performance PDF.'
+                          )
+                        );
                       } finally {
                         setExportingPerfPdf(false);
                       }
                     }}
                     disabled={exportingPerfPdf}
-                    accessibilityLabel="تصدير أداء المنتجات PDF"
+                    accessibilityLabel={tr(language, 'تصدير أداء المنتجات PDF', 'Export product performance PDF')}
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',
@@ -909,7 +952,11 @@ export default function ProfitsScreen() {
 
                     {sortedPerf.length === 0 ? (
                       <Text style={[styles.mutedSmall, { color: colors.textMuted }]}>
-                        لا توجد مبيعات في {periodLabel} بعد.
+                        {tr(
+                          language,
+                          `لا توجد مبيعات في ${periodLabel} بعد.`,
+                          `No sales in ${periodLabel} yet.`
+                        )}
                       </Text>
                     ) : (
                       <>
@@ -923,10 +970,10 @@ export default function ProfitsScreen() {
                           const totalProf = sortedPerf.reduce((s, r) => s + r.grossProfit, 0);
                           const avgMargin = totalRev > 0 ? (totalProf / totalRev) * 100 : 0;
                           const cards = [
-                            { title: '🏆 الأكثر مبيعاً', name: byUnitsDesc[0].name, sub: `${byUnitsDesc[0].unitsSold} قطعة` },
-                            { title: '📉 الأقل مبيعاً', name: byUnitsAsc[0].name, sub: `${byUnitsAsc[0].unitsSold} قطعة` },
-                            { title: '📈 أكثر هامش ربح', name: byMarginDesc[0].name, sub: `${byMarginDesc[0].marginPercent.toFixed(1)}%` },
-                            { title: '⚠️ أقل هامش ربح', name: byMarginAsc[0].name, sub: `${byMarginAsc[0].marginPercent.toFixed(1)}%` },
+                            { title: tr(language, '🏆 الأكثر مبيعاً', '🏆 Most Sold'), name: byUnitsDesc[0].name, sub: tr(language, `${byUnitsDesc[0].unitsSold} قطعة`, `${byUnitsDesc[0].unitsSold} pcs`) },
+                            { title: tr(language, '📉 الأقل مبيعاً', '📉 Least Sold'), name: byUnitsAsc[0].name, sub: tr(language, `${byUnitsAsc[0].unitsSold} قطعة`, `${byUnitsAsc[0].unitsSold} pcs`) },
+                            { title: tr(language, '📈 أكثر هامش ربح', '📈 Highest Margin'), name: byMarginDesc[0].name, sub: `${byMarginDesc[0].marginPercent.toFixed(1)}%` },
+                            { title: tr(language, '⚠️ أقل هامش ربح', '⚠️ Lowest Margin'), name: byMarginAsc[0].name, sub: `${byMarginAsc[0].marginPercent.toFixed(1)}%` },
                           ];
                           return (
                             <>
@@ -964,7 +1011,11 @@ export default function ProfitsScreen() {
                                   <View style={{ flex: 1 }}>
                                     <Text style={[styles.expenseCat, { color: colors.text }]}>{row.name}</Text>
                                     <Text style={[styles.mutedSmall, { color: colors.textMuted }]}>
-                                      مباع {row.unitsSold} قطعة • مبيعات {formatMoney(row.revenue, currency)}
+                                      {tr(
+                                        language,
+                                        `مباع ${row.unitsSold} قطعة • مبيعات ${formatMoney(row.revenue, currency)}`,
+                                        `Sold ${row.unitsSold} pcs • Sales ${formatMoney(row.revenue, currency)}`
+                                      )}
                                     </Text>
                                   </View>
                                   <View style={{ alignItems: 'flex-start' }}>
@@ -978,7 +1029,11 @@ export default function ProfitsScreen() {
                                       {formatMoney(row.grossProfit, currency)}
                                     </Text>
                                     <Text style={[styles.mutedSmall, { color: colors.textSecondary }]}>
-                                      هامش {row.marginPercent.toFixed(1)}%
+                                      {tr(
+                                        language,
+                                        `هامش ${row.marginPercent.toFixed(1)}%`,
+                                        `Margin ${row.marginPercent.toFixed(1)}%`
+                                      )}
                                     </Text>
                                   </View>
                                 </View>
@@ -996,10 +1051,14 @@ export default function ProfitsScreen() {
                               >
                                 <View>
                                   <Text style={{ fontSize: 12, fontWeight: '900', color: colors.text }}>
-                                    المجموع (التوتال)
+                                    {tr(language, 'المجموع (التوتال)', 'Total')}
                                   </Text>
                                   <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textSecondary }}>
-                                    {totalUnits} قطعة • مبيعات {formatMoney(totalRev, currency)}
+                                    {tr(
+                                      language,
+                                      `${totalUnits} قطعة • مبيعات ${formatMoney(totalRev, currency)}`,
+                                      `${totalUnits} pcs • Sales ${formatMoney(totalRev, currency)}`
+                                    )}
                                   </Text>
                                 </View>
                                 <View style={{ alignItems: 'flex-start' }}>
@@ -1007,7 +1066,11 @@ export default function ProfitsScreen() {
                                     {formatMoney(totalProf, currency)}
                                   </Text>
                                   <Text style={{ fontSize: 11, fontWeight: '800', color: colors.textSecondary }}>
-                                    هامش {avgMargin.toFixed(1)}%
+                                    {tr(
+                                      language,
+                                      `هامش ${avgMargin.toFixed(1)}%`,
+                                      `Margin ${avgMargin.toFixed(1)}%`
+                                    )}
                                   </Text>
                                 </View>
                               </View>
@@ -1025,10 +1088,10 @@ export default function ProfitsScreen() {
           {/* مقارنة شهر بشهر عند عرض السنة بالكامل — مطوية افتراضياً مع خيارات ترتيب وPDF */}
           {month === null && !multiSelect && yearlyRows.length > 0 ? (() => {
             const YEAR_TABS = [
-              { key: 'chronological' as const, label: 'ترتيب الشهور' },
-              { key: 'most_sales' as const, label: 'الأكثر مبيعاً' },
-              { key: 'least_sales' as const, label: 'الأقل مبيعاً' },
-              { key: 'highest_profit' as const, label: 'أعلى صافي ربح' },
+              { key: 'chronological' as const, label: tr(language, 'ترتيب الشهور', 'By Month') },
+              { key: 'most_sales' as const, label: tr(language, 'الأكثر مبيعاً', 'Highest Sales') },
+              { key: 'least_sales' as const, label: tr(language, 'الأقل مبيعاً', 'Lowest Sales') },
+              { key: 'highest_profit' as const, label: tr(language, 'أعلى صافي ربح', 'Highest Profit') },
             ];
             const sortedYearly = [...yearlyRows].sort((a, b) => {
               if (yearlySort === 'most_sales') return b.collectedSales - a.collectedSales || b.ordersCount - a.ordersCount;
@@ -1036,16 +1099,18 @@ export default function ProfitsScreen() {
               if (yearlySort === 'highest_profit') return b.netProfit - a.netProfit;
               return a.month - b.month;
             });
-            const activeYearSortLabel = YEAR_TABS.find((t) => t.key === yearlySort)?.label ?? 'ترتيب الشهور';
+            const activeYearSortLabel =
+              YEAR_TABS.find((t) => t.key === yearlySort)?.label ??
+              tr(language, 'ترتيب الشهور', 'By Month');
             const topSalesM = [...yearlyRows].sort((a, b) => b.collectedSales - a.collectedSales)[0];
             const lowSalesM = [...yearlyRows].sort((a, b) => a.collectedSales - b.collectedSales)[0];
             const topProfitM = [...yearlyRows].sort((a, b) => b.netProfit - a.netProfit)[0];
             const lowProfitM = [...yearlyRows].sort((a, b) => a.netProfit - b.netProfit)[0];
             const monthCards = [
-              { title: '🏆 أكثر شهر مبيعاً', name: ARABIC_MONTHS[topSalesM.month - 1], sub: formatMoney(topSalesM.collectedSales, currency) },
-              { title: '📉 أقل شهر مبيعاً', name: ARABIC_MONTHS[lowSalesM.month - 1], sub: formatMoney(lowSalesM.collectedSales, currency) },
-              { title: '📈 أعلى شهر ربحاً', name: ARABIC_MONTHS[topProfitM.month - 1], sub: formatMoney(topProfitM.netProfit, currency) },
-              { title: '⚠️ أقل شهر ربحاً', name: ARABIC_MONTHS[lowProfitM.month - 1], sub: formatMoney(lowProfitM.netProfit, currency) },
+              { title: tr(language, '🏆 أكثر شهر مبيعاً', '🏆 Best Sales Month'), name: monthNames[topSalesM.month - 1], sub: formatMoney(topSalesM.collectedSales, currency) },
+              { title: tr(language, '📉 أقل شهر مبيعاً', '📉 Lowest Sales Month'), name: monthNames[lowSalesM.month - 1], sub: formatMoney(lowSalesM.collectedSales, currency) },
+              { title: tr(language, '📈 أعلى شهر ربحاً', '📈 Most Profitable'), name: monthNames[topProfitM.month - 1], sub: formatMoney(topProfitM.netProfit, currency) },
+              { title: tr(language, '⚠️ أقل شهر ربحاً', '⚠️ Least Profitable'), name: monthNames[lowProfitM.month - 1], sub: formatMoney(lowProfitM.netProfit, currency) },
             ];
             return (
               <View style={cardStyle}>
@@ -1056,7 +1121,11 @@ export default function ProfitsScreen() {
                   >
                     <TrendingUp size={17} color={colors.textSecondary} />
                     <Text style={[styles.cardTitle, { color: colors.text, flexShrink: 1 }]}>
-                      تفاصيل أرباح الشهور ({year})
+                      {tr(
+                        language,
+                        `تفاصيل أرباح الشهور (${year})`,
+                        `Monthly Profit Breakdown (${year})`
+                      )}
                     </Text>
                     {showYearlyList ? (
                       <ChevronUp size={17} color={colors.textSecondary} />
@@ -1074,17 +1143,20 @@ export default function ProfitsScreen() {
                           year,
                           rows: sortedYearly,
                           settings,
-                          monthNames: ARABIC_MONTHS,
+                          monthNames,
                           sortLabel: activeYearSortLabel,
                         });
                       } catch {
-                        Alert.alert('خطأ', 'تعذر تصدير تقرير السنة PDF.');
+                        Alert.alert(
+                          tr(language, 'خطأ', 'Error'),
+                          tr(language, 'تعذر تصدير تقرير السنة PDF.', 'Could not export yearly report PDF.')
+                        );
                       } finally {
                         setExportingYearlyPdf(false);
                       }
                     }}
                     disabled={exportingYearlyPdf}
-                    accessibilityLabel="تصدير تقرير السنة PDF"
+                    accessibilityLabel={tr(language, 'تصدير تقرير السنة PDF', 'Export yearly report PDF')}
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',
@@ -1172,10 +1244,14 @@ export default function ProfitsScreen() {
                         >
                           <View style={styles.monthCompareTop}>
                             <Text style={[styles.monthCompareName, { color: colors.text }]}>
-                              {ARABIC_MONTHS[row.month - 1]}
+                              {monthNames[row.month - 1]}
                             </Text>
                             <Text style={[styles.mutedSmall, { color: colors.textMuted }]}>
-                              {row.ordersCount} طلب • {formatMoney(row.collectedSales, currency)}
+                              {tr(
+                                language,
+                                `${row.ordersCount} طلب • ${formatMoney(row.collectedSales, currency)}`,
+                                `${row.ordersCount} orders • ${formatMoney(row.collectedSales, currency)}`
+                              )}
                             </Text>
                             <Text
                               style={[
@@ -1215,7 +1291,11 @@ export default function ProfitsScreen() {
               >
                 <Receipt size={17} color={colors.textSecondary} />
                 <Text style={[styles.cardTitle, { color: colors.text, flexShrink: 1 }]}>
-                  عرض مصاريف الفترة المحددة ({expenses.length})
+                  {tr(
+                    language,
+                    `عرض مصاريف الفترة المحددة (${expenses.length})`,
+                    `Period Expenses (${expenses.length})`
+                  )}
                 </Text>
                 {showExpensesList ? (
                   <ChevronUp size={17} color={colors.textSecondary} />
@@ -1228,19 +1308,36 @@ export default function ProfitsScreen() {
                 onPress={async () => {
                   if (!settings) return;
                   if (expenses.length === 0) {
-                    Alert.alert('تنبيه', `لا توجد مصاريف مسجلة في ${periodLabel} لتصديرها.`);
+                    Alert.alert(
+                      tr(language, 'تنبيه', 'Notice'),
+                      tr(
+                        language,
+                        `لا توجد مصاريف مسجلة في ${periodLabel} لتصديرها.`,
+                        `No expenses recorded in ${periodLabel} to export.`
+                      )
+                    );
                     return;
                   }
                   setExportingExpensesPdf(true);
                   try {
+                    const localizedCatLabels = {
+                      ads: getExpenseCategoryLabel('ads', language),
+                      packaging: getExpenseCategoryLabel('packaging', language),
+                      shipping: getExpenseCategoryLabel('shipping', language),
+                      returns: getExpenseCategoryLabel('returns', language),
+                      other: getExpenseCategoryLabel('other', language),
+                    };
                     await exportExpensesReportAsPdf({
                       expenses,
                       periodLabel,
                       settings,
-                      categoryLabels: EXPENSE_CATEGORY_LABELS,
+                      categoryLabels: localizedCatLabels,
                     });
                   } catch {
-                    Alert.alert('خطأ', 'تعذر تصدير ملف PDF للمصاريف.');
+                    Alert.alert(
+                      tr(language, 'خطأ', 'Error'),
+                      tr(language, 'تعذر تصدير ملف PDF للمصاريف.', 'Could not export expenses PDF.')
+                    );
                   } finally {
                     setExportingExpensesPdf(false);
                   }
@@ -1269,13 +1366,17 @@ export default function ProfitsScreen() {
             {showExpensesList ? (
               expenses.length === 0 ? (
                 <Text style={[styles.mutedSmall, { color: colors.textMuted, marginTop: 10 }]}>
-                  لم تسجل مصاريف في {periodLabel}. استخدم زر «تسجيل مصروف سريع» بالأعلى.
+                  {tr(
+                    language,
+                    `لم تسجل مصاريف في ${periodLabel}. استخدم زر «تسجيل مصروف سريع» بالأعلى.`,
+                    `No expenses recorded in ${periodLabel}. Use "Quick Expense" above.`
+                  )}
                 </Text>
               ) : (
                 <View style={{ marginTop: 10, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 4 }}>
                   {expenses.map((exp, idx) => {
                     const displayCategory =
-                      exp.customCategory || EXPENSE_CATEGORY_LABELS[exp.category];
+                      exp.customCategory || getExpenseCategoryLabel(exp.category, language);
                     return (
                       <View
                         key={exp.id}
@@ -1293,7 +1394,7 @@ export default function ProfitsScreen() {
                             {exp.note ? ` — ${exp.note}` : ''}
                           </Text>
                           <Text style={[styles.mutedSmall, { color: colors.textMuted }]}>
-                            {formatShortDate(exp.expenseDate)}
+                            {formatShortDate(exp.expenseDate, language)}
                           </Text>
                         </View>
                         <Text style={[styles.expenseAmt, { color: colors.danger }]}>
@@ -1302,7 +1403,7 @@ export default function ProfitsScreen() {
                         <Pressable
                           onPress={() => handleDeleteExpense(exp)}
                           style={styles.deleteBtn}
-                          accessibilityLabel="حذف المصروف"
+                          accessibilityLabel={tr(language, 'حذف المصروف', 'Delete expense')}
                         >
                           <Trash2 size={15} color={colors.textMuted} />
                         </Pressable>
@@ -1319,10 +1420,12 @@ export default function ProfitsScreen() {
       {/* مودال تسجيل مصروف سريع مع تصنيفات مخصصة للتاجر */}
       <AppModal
         visible={expModalOpen}
-        title="تسجيل مصروف سريع"
+        title={tr(language, 'تسجيل مصروف سريع', 'Quick Expense')}
         onClose={() => setExpModalOpen(false)}
       >
-        <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>نوع المصروف</Text>
+        <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
+          {tr(language, 'نوع المصروف', 'Expense Category')}
+        </Text>
         <View style={styles.catGrid}>
           {BUILTIN_CATEGORIES.map((cat) => {
             const active = expCategory === cat;
@@ -1344,7 +1447,7 @@ export default function ProfitsScreen() {
                     { color: active ? colors.textInverse : colors.textSecondary },
                   ]}
                 >
-                  {EXPENSE_CATEGORY_LABELS[cat]}
+                  {getExpenseCategoryLabel(cat, language)}
                 </Text>
               </Pressable>
             );
@@ -1406,7 +1509,7 @@ export default function ProfitsScreen() {
                 },
               ]}
             >
-              + أخرى (تخصيص)
+              {tr(language, '+ أخرى (تخصيص)', '+ Other (Custom)')}
             </Text>
           </Pressable>
         </View>
@@ -1414,12 +1517,16 @@ export default function ProfitsScreen() {
         {expCategory === 'other' ? (
           <View style={styles.field}>
             <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
-              اسم نوع المصروف *
+              {tr(language, 'اسم نوع المصروف *', 'Category Name *')}
             </Text>
             <TextInput
               value={customCatName}
               onChangeText={setCustomCatName}
-              placeholder="مثال: إيجار، تصوير منتجات، خامات، إنترنت..."
+              placeholder={tr(
+                language,
+                'مثال: إيجار، تصوير منتجات، خامات، إنترنت...',
+                'e.g. Rent, Photoshoot, Materials, Internet...'
+              )}
               placeholderTextColor={colors.textMuted}
               style={inputStyle}
             />
@@ -1428,7 +1535,7 @@ export default function ProfitsScreen() {
 
         <View style={styles.field}>
           <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
-            المبلغ ({currency}) *
+            {tr(language, `المبلغ *`, 'Amount *')}
           </Text>
           <TextInput
             value={expAmount}
@@ -1442,12 +1549,12 @@ export default function ProfitsScreen() {
 
         <View style={styles.field}>
           <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
-            ملاحظة (اختياري)
+            {tr(language, 'ملاحظة (اختياري)', 'Note (optional)')}
           </Text>
           <TextInput
             value={expNote}
             onChangeText={setExpNote}
-            placeholder="تفاصيل إضافية عن المصروف"
+            placeholder={tr(language, 'تفاصيل إضافية عن المصروف', 'Extra details about this expense')}
             placeholderTextColor={colors.textMuted}
             style={inputStyle}
           />
@@ -1459,7 +1566,9 @@ export default function ProfitsScreen() {
           style={[styles.primaryBtn, { backgroundColor: colors.primary }, savingExp && { opacity: 0.6 }]}
         >
           <Text style={[styles.primaryBtnText, { color: colors.textInverse }]}>
-            {savingExp ? 'جاري الحفظ...' : 'حفظ المصروف'}
+            {savingExp
+              ? tr(language, 'جاري الحفظ...', 'Saving...')
+              : tr(language, 'حفظ المصروف', 'Save Expense')}
           </Text>
         </Pressable>
       </AppModal>
@@ -1561,7 +1670,10 @@ export default function ProfitsScreen() {
               await saveSettings({ openingCash: Math.max(0, parseAmount(cashInput)) });
               setCashModalOpen(false);
             } catch {
-              Alert.alert('خطأ', 'تعذر تحديث الكاش الافتتاحي.');
+              Alert.alert(
+                tr(language, 'خطأ', 'Error'),
+                tr(language, 'تعذر تحديث الكاش الافتتاحي.', 'Could not update opening cash.')
+              );
             } finally {
               setSavingCash(false);
             }

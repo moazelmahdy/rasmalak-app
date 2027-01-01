@@ -55,12 +55,12 @@ const FILTERS: { key: InventoryFilter; label: string; labelEn: string }[] = [
   { key: 'low_stock', label: 'أوشك على النفاد', labelEn: 'Low Stock' },
 ];
 
-const MOVEMENT_LABELS: Record<StockMovement['movementType'], string> = {
-  initial: 'رصيد افتتاحي',
-  restock: 'إضافة كمية',
-  sale: 'خصم بيع',
-  return: 'مرتجع للمخزون',
-  adjustment: 'تعديل مخزون',
+const MOVEMENT_LABELS: Record<StockMovement['movementType'], { ar: string; en: string }> = {
+  initial: { ar: 'رصيد افتتاحي', en: 'Opening Stock' },
+  restock: { ar: 'إضافة كمية', en: 'Restock' },
+  sale: { ar: 'خصم بيع', en: 'Sale Deduction' },
+  return: { ar: 'مرتجع للمخزون', en: 'Return to Stock' },
+  adjustment: { ar: 'تعديل مخزون', en: 'Adjustment' },
 };
 
 export default function InventoryScreen() {
@@ -147,8 +147,12 @@ export default function InventoryScreen() {
       const currentCount = await getActiveCatalogCount();
       if (currentCount >= limit) {
         Alert.alert(
-          'وصلت للحد المجاني',
-          `الباقة المجانية تسمح بـ ${limit} منتجات/خدمات. فعّل باقة Pro لإضافة عدد غير محدود.`
+          tr(language, 'وصلت للحد المجاني', 'Free Limit Reached'),
+          tr(
+            language,
+            `الباقة المجانية تسمح بـ ${limit} منتجات/خدمات. فعّل باقة Pro لإضافة عدد غير محدود.`,
+            `The free plan allows ${limit} products/services. Upgrade to Pro for unlimited items.`
+          )
         );
         return;
       }
@@ -166,17 +170,30 @@ export default function InventoryScreen() {
 
   const handleAddItem = async () => {
     if (!name.trim()) {
-      Alert.alert('تنبيه', 'اكتب اسم المنتج أو الخدمة.');
+      Alert.alert(
+        tr(language, 'تنبيه', 'Notice'),
+        tr(language, 'اكتب اسم المنتج أو الخدمة.', 'Enter the product or service name.')
+      );
       return;
     }
     if (itemMode === 'other' && !customTypeLabel.trim()) {
-      Alert.alert('تنبيه', 'اكتب اسم التصنيف المخصص (مثال: باقة، تغليف، صيانة).');
+      Alert.alert(
+        tr(language, 'تنبيه', 'Notice'),
+        tr(
+          language,
+          'اكتب اسم التصنيف المخصص (مثال: باقة، تغليف، صيانة).',
+          'Enter a custom category name (e.g. Bundle, Packaging, Maintenance).'
+        )
+      );
       return;
     }
     const cost = parseAmount(costPrice);
     const sale = parseAmount(salePrice);
     if (sale <= 0) {
-      Alert.alert('تنبيه', 'اكتب سعر بيع أكبر من صفر.');
+      Alert.alert(
+        tr(language, 'تنبيه', 'Notice'),
+        tr(language, 'اكتب سعر بيع أكبر من صفر.', 'Enter a selling price greater than zero.')
+      );
       return;
     }
 
@@ -197,7 +214,12 @@ export default function InventoryScreen() {
       setAddModalOpen(false);
       triggerRefresh();
     } catch (err) {
-      Alert.alert('خطأ', err instanceof Error ? err.message : 'تعذر إضافة الصنف.');
+      Alert.alert(
+        tr(language, 'خطأ', 'Error'),
+        err instanceof Error
+          ? err.message
+          : tr(language, 'تعذر إضافة الصنف.', 'Could not add item.')
+      );
     } finally {
       setSavingAdd(false);
     }
@@ -214,7 +236,10 @@ export default function InventoryScreen() {
     if (!restockTarget) return;
     const qty = Math.floor(parseAmount(addQty));
     if (qty <= 0) {
-      Alert.alert('تنبيه', 'اكتب كمية توريد أكبر من صفر.');
+      Alert.alert(
+        tr(language, 'تنبيه', 'Notice'),
+        tr(language, 'اكتب كمية توريد أكبر من صفر.', 'Enter a restock quantity greater than zero.')
+      );
       return;
     }
     const parsedCost = newCost.trim() ? parseAmount(newCost) : undefined;
@@ -230,7 +255,12 @@ export default function InventoryScreen() {
       setRestockTarget(null);
       triggerRefresh();
     } catch (err) {
-      Alert.alert('خطأ', err instanceof Error ? err.message : 'تعذر توريد الكمية.');
+      Alert.alert(
+        tr(language, 'خطأ', 'Error'),
+        err instanceof Error
+          ? err.message
+          : tr(language, 'تعذر توريد الكمية.', 'Could not restock item.')
+      );
     } finally {
       setSavingRestock(false);
     }
@@ -248,12 +278,18 @@ export default function InventoryScreen() {
   const handleSaveEdit = async () => {
     if (!editTarget) return;
     if (!editName.trim()) {
-      Alert.alert('تنبيه', 'اكتب اسم المنتج أو الخدمة.');
+      Alert.alert(
+        tr(language, 'تنبيه', 'Notice'),
+        tr(language, 'اكتب اسم المنتج أو الخدمة.', 'Enter the product or service name.')
+      );
       return;
     }
     const saleVal = parseAmount(editSale);
     if (saleVal <= 0) {
-      Alert.alert('تنبيه', 'اكتب سعر بيع أكبر من صفر.');
+      Alert.alert(
+        tr(language, 'تنبيه', 'Notice'),
+        tr(language, 'اكتب سعر بيع أكبر من صفر.', 'Enter a selling price greater than zero.')
+      );
       return;
     }
     const costVal = Math.max(0, parseAmount(editCost));
@@ -272,7 +308,12 @@ export default function InventoryScreen() {
       setEditTarget(null);
       triggerRefresh();
     } catch (err) {
-      Alert.alert('خطأ', err instanceof Error ? err.message : 'تعذر تعديل الصنف.');
+      Alert.alert(
+        tr(language, 'خطأ', 'Error'),
+        err instanceof Error
+          ? err.message
+          : tr(language, 'تعذر تعديل الصنف.', 'Could not update item.')
+      );
     } finally {
       setSavingEdit(false);
     }
@@ -280,12 +321,16 @@ export default function InventoryScreen() {
 
   const handleArchive = (product: Product) => {
     Alert.alert(
-      'حذف الصنف',
-      `هل تريد حذف "${product.name}" من المخزون؟ (الفواتير السابقة هتفضل محفوظة زي ما هي).`,
+      tr(language, 'حذف الصنف', 'Delete Item'),
+      tr(
+        language,
+        `هل تريد حذف "${product.name}" من المخزون؟ (الفواتير السابقة هتفضل محفوظة زي ما هي).`,
+        `Delete "${product.name}" from inventory? (Previous invoices will remain saved).`
+      ),
       [
-        { text: 'إلغاء', style: 'cancel' },
+        { text: tr(language, 'إلغاء', 'Cancel'), style: 'cancel' },
         {
-          text: 'حذف',
+          text: tr(language, 'حذف', 'Delete'),
           style: 'destructive',
           onPress: async () => {
             await archiveProduct(product.id);
@@ -305,8 +350,12 @@ export default function InventoryScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.headerBg }]} edges={['top']}>
       <View style={[styles.bodyWrap, { backgroundColor: colors.bg }]}>
         <ScreenHeader
-          title="المخزون والخدمات"
-          subtitle={`${summary?.totalProducts ?? 0} منتج • ${summary?.totalServices ?? 0} خدمة`}
+          title={tr(language, 'المخزون والخدمات', 'Inventory & Services')}
+          subtitle={tr(
+            language,
+            `${summary?.totalProducts ?? 0} منتج • ${summary?.totalServices ?? 0} خدمة`,
+            `${summary?.totalProducts ?? 0} products • ${summary?.totalServices ?? 0} services`
+          )}
           rightSlot={
             <Pressable
               onPress={() => setCalcModalOpen(true)}
@@ -478,9 +527,13 @@ export default function InventoryScreen() {
           {items.length === 0 ? (
             <EmptyState
               icon={<Box size={28} color={colors.primary} />}
-              title="المخزون فاضي حالياً"
-              description="أضف منتجاتك أو خدماتك عشان تحسب رأس مالك وتخصم الكميات تلقائياً مع كل طلب."
-              actionLabel="+ إضافة أول منتج أو خدمة"
+              title={tr(language, 'المخزون فاضي حالياً', 'Inventory is empty')}
+              description={tr(
+                language,
+                'أضف منتجاتك أو خدماتك عشان تحسب رأس مالك وتخصم الكميات تلقائياً مع كل طلب.',
+                'Add your products or services to calculate capital and auto-deduct stock on each order.'
+              )}
+              actionLabel={tr(language, '+ إضافة أول منتج أو خدمة', '+ Add First Product or Service')}
               onAction={openAddModal}
             />
           ) : (
@@ -508,14 +561,24 @@ export default function InventoryScreen() {
                         <View style={styles.titleLine}>
                           <Text style={[styles.itemName, { color: colors.text }]}>{item.name}</Text>
                           <StatusBadge
-                            label={item.customTypeLabel || (isProduct ? 'منتج' : 'خدمة')}
+                            label={
+                              item.customTypeLabel ||
+                              (isProduct
+                                ? tr(language, 'منتج', 'Product')
+                                : tr(language, 'خدمة', 'Service'))
+                            }
                             tone={isProduct ? 'info' : 'purple'}
                           />
-                          {isLow ? <StatusBadge label="أوشك على النفاد" tone="danger" /> : null}
+                          {isLow ? (
+                            <StatusBadge
+                              label={tr(language, 'أوشك على النفاد', 'Low Stock')}
+                              tone="danger"
+                            />
+                          ) : null}
                         </View>
                         {item.sku ? (
                           <Text style={[styles.skuText, { color: colors.textMuted }]}>
-                            كود: {item.sku}
+                            {tr(language, 'كود:', 'Code:')} {item.sku}
                           </Text>
                         ) : null}
                       </View>
@@ -524,14 +587,14 @@ export default function InventoryScreen() {
                         <Pressable
                           onPress={() => openEditModal(item)}
                           style={styles.trashBtn}
-                          accessibilityLabel="تعديل الصنف"
+                          accessibilityLabel={tr(language, 'تعديل الصنف', 'Edit Item')}
                         >
                           <Pencil size={16} color={colors.primary} />
                         </Pressable>
                         <Pressable
                           onPress={() => handleArchive(item)}
                           style={styles.trashBtn}
-                          accessibilityLabel="حذف"
+                          accessibilityLabel={tr(language, 'حذف', 'Delete')}
                         >
                           <Trash2 size={16} color={colors.textMuted} />
                         </Pressable>
@@ -540,19 +603,25 @@ export default function InventoryScreen() {
 
                     <View style={[styles.metricsRow, { backgroundColor: colors.surfaceAlt }]}>
                       <View style={styles.metricCell}>
-                        <Text style={[styles.metricLabel, { color: colors.textMuted }]}>التكلفة</Text>
+                        <Text style={[styles.metricLabel, { color: colors.textMuted }]}>
+                          {tr(language, 'التكلفة', 'Cost')}
+                        </Text>
                         <Text style={[styles.metricVal, { color: colors.text }]}>
                           {formatMoney(item.costPrice, currency)}
                         </Text>
                       </View>
                       <View style={styles.metricCell}>
-                        <Text style={[styles.metricLabel, { color: colors.textMuted }]}>سعر البيع</Text>
+                        <Text style={[styles.metricLabel, { color: colors.textMuted }]}>
+                          {tr(language, 'سعر البيع', 'Price')}
+                        </Text>
                         <Text style={[styles.metricVal, { color: colors.text }]}>
                           {formatMoney(item.salePrice, currency)}
                         </Text>
                       </View>
                       <View style={styles.metricCell}>
-                        <Text style={[styles.metricLabel, { color: colors.textMuted }]}>ربح القطعة</Text>
+                        <Text style={[styles.metricLabel, { color: colors.textMuted }]}>
+                          {tr(language, 'ربح القطعة', 'Profit')}
+                        </Text>
                         <Text
                           style={[
                             styles.metricVal,
@@ -563,14 +632,18 @@ export default function InventoryScreen() {
                         </Text>
                       </View>
                       <View style={styles.metricCell}>
-                        <Text style={[styles.metricLabel, { color: colors.textMuted }]}>الكمية</Text>
+                        <Text style={[styles.metricLabel, { color: colors.textMuted }]}>
+                          {tr(language, 'الكمية', 'Qty')}
+                        </Text>
                         <Text
                           style={[
                             styles.metricVal,
                             { color: isLow ? colors.danger : colors.text },
                           ]}
                         >
-                          {isProduct ? `${item.stockQty} قطعة` : 'مفتوح'}
+                          {isProduct
+                            ? tr(language, `${item.stockQty} قطعة`, `${item.stockQty} pcs`)
+                            : tr(language, 'مفتوح', 'Unlimited')}
                         </Text>
                       </View>
                     </View>
@@ -578,7 +651,11 @@ export default function InventoryScreen() {
                     {isProduct ? (
                       <View style={[styles.itemFooter, { borderTopColor: colors.border }]}>
                         <Text style={[styles.stockValueText, { color: colors.textSecondary }]}>
-                          قيمة المخزون: {formatMoney(item.stockQty * item.costPrice, currency)}
+                          {tr(
+                            language,
+                            `قيمة المخزون: ${formatMoney(item.stockQty * item.costPrice, currency)}`,
+                            `Stock value: ${formatMoney(item.stockQty * item.costPrice, currency)}`
+                          )}
                         </Text>
                         <Pressable
                           onPress={() => openRestockModal(item)}
@@ -589,7 +666,7 @@ export default function InventoryScreen() {
                         >
                           <ArrowDownToLine size={14} color={colors.primary} />
                           <Text style={[styles.restockBtnText, { color: colors.primary }]}>
-                            + إضافة كمية
+                            {tr(language, '+ إضافة كمية', '+ Restock')}
                           </Text>
                         </Pressable>
                       </View>
@@ -605,7 +682,7 @@ export default function InventoryScreen() {
       {/* مودال إضافة منتج أو خدمة */}
       <AppModal
         visible={addModalOpen}
-        title="إضافة منتج أو خدمة جديدة"
+        title={tr(language, 'إضافة منتج أو خدمة جديدة', 'Add New Product or Service')}
         onClose={() => setAddModalOpen(false)}
       >
         <View style={styles.segmentRow}>
@@ -626,7 +703,7 @@ export default function InventoryScreen() {
                 { color: itemMode === 'product' ? colors.textInverse : colors.textSecondary },
               ]}
             >
-              منتج
+              {tr(language, 'منتج', 'Product')}
             </Text>
           </Pressable>
           <Pressable
@@ -646,13 +723,15 @@ export default function InventoryScreen() {
                 { color: itemMode === 'service' ? colors.textInverse : colors.textSecondary },
               ]}
             >
-              خدمة
+              {tr(language, 'خدمة', 'Service')}
             </Text>
           </Pressable>
         </View>
 
         <View style={styles.field}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>الاسم *</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            {tr(language, 'الاسم *', 'Name *')}
+          </Text>
           <TextInput
             value={name}
             onChangeText={setName}
@@ -663,7 +742,9 @@ export default function InventoryScreen() {
         <View style={styles.twoCol}>
           <View style={[styles.field, { flex: 1 }]}>
             <Text style={[styles.label, { color: colors.textSecondary }]}>
-              {itemMode === 'product' ? 'تكلفة القطعة الواحدة' : 'تكلفة الخدمة'}
+              {itemMode === 'product'
+                ? tr(language, 'تكلفة القطعة الواحدة', 'Unit Cost')
+                : tr(language, 'تكلفة الخدمة', 'Service Cost')}
             </Text>
             <TextInput
               value={costPrice}
@@ -676,7 +757,9 @@ export default function InventoryScreen() {
           </View>
           <View style={[styles.field, { flex: 1 }]}>
             <Text style={[styles.label, { color: colors.textSecondary }]}>
-              {itemMode === 'product' ? 'سعر بيع القطعة الواحدة *' : 'سعر الخدمة *'}
+              {itemMode === 'product'
+                ? tr(language, 'سعر بيع القطعة الواحدة *', 'Unit Sale Price *')
+                : tr(language, 'سعر الخدمة *', 'Service Price *')}
             </Text>
             <TextInput
               value={salePrice}
@@ -692,7 +775,9 @@ export default function InventoryScreen() {
         {itemMode === 'product' ? (
           <View style={styles.twoCol}>
             <View style={[styles.field, { flex: 1 }]}>
-              <Text style={[styles.label, { color: colors.textSecondary }]}>الكمية المتاحة (عدد القطع)</Text>
+              <Text style={[styles.label, { color: colors.textSecondary }]}>
+                {tr(language, 'الكمية المتاحة (عدد القطع)', 'Available Qty (units)')}
+              </Text>
               <TextInput
                 value={stockQty}
                 onChangeText={setStockQty}
@@ -703,7 +788,9 @@ export default function InventoryScreen() {
               />
             </View>
             <View style={[styles.field, { flex: 1 }]}>
-              <Text style={[styles.label, { color: colors.textSecondary }]}>تنبيه النفاد عند</Text>
+              <Text style={[styles.label, { color: colors.textSecondary }]}>
+                {tr(language, 'تنبيه النفاد عند', 'Low Stock Alert At')}
+              </Text>
               <TextInput
                 value={lowThreshold}
                 onChangeText={setLowThreshold}
@@ -737,7 +824,7 @@ export default function InventoryScreen() {
                 <>
                   <View style={styles.previewRow}>
                     <Text style={[styles.previewLabel, { color: colors.textSecondary }]}>
-                      إجمالي رأس المال (التكلفة × العدد)
+                      {tr(language, 'إجمالي رأس المال (التكلفة × العدد)', 'Total Capital (cost × qty)')}
                     </Text>
                     <Text style={[styles.previewValue, { color: colors.text }]}>
                       {formatMoney(previewCapital, currency)}
@@ -749,7 +836,7 @@ export default function InventoryScreen() {
                   {previewSale > 0 ? (
                     <View style={styles.previewRow}>
                       <Text style={[styles.previewLabel, { color: colors.textSecondary }]}>
-                        ربح القطعة الواحدة
+                        {tr(language, 'ربح القطعة الواحدة', 'Profit per Unit')}
                       </Text>
                       <Text
                         style={[
@@ -765,7 +852,7 @@ export default function InventoryScreen() {
               ) : (
                 <View style={styles.previewRow}>
                   <Text style={[styles.previewLabel, { color: colors.textSecondary }]}>
-                    صافي ربح الخدمة
+                    {tr(language, 'صافي ربح الخدمة', 'Service Net Profit')}
                   </Text>
                   <Text
                     style={[
@@ -782,7 +869,9 @@ export default function InventoryScreen() {
         })()}
 
         <View style={styles.field}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>كود المنتج (اختياري)</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            {tr(language, 'كود المنتج (اختياري)', 'Product Code (optional)')}
+          </Text>
           <TextInput
             value={sku}
             onChangeText={setSku}
@@ -796,7 +885,9 @@ export default function InventoryScreen() {
           style={[styles.primaryBtn, { backgroundColor: colors.primary }, savingAdd && { opacity: 0.6 }]}
         >
           <Text style={[styles.primaryBtnText, { color: colors.textInverse }]}>
-            {savingAdd ? 'جاري الحفظ...' : 'حفظ الصنف'}
+            {savingAdd
+              ? tr(language, 'جاري الحفظ...', 'Saving...')
+              : tr(language, 'حفظ الصنف', 'Save Item')}
           </Text>
         </Pressable>
       </AppModal>
@@ -804,11 +895,17 @@ export default function InventoryScreen() {
       {/* مودال تعديل منتج أو خدمة */}
       <AppModal
         visible={Boolean(editTarget)}
-        title={`تعديل — ${editTarget?.name ?? ''}`}
+        title={tr(
+          language,
+          `تعديل — ${editTarget?.name ?? ''}`,
+          `Edit — ${editTarget?.name ?? ''}`
+        )}
         onClose={() => setEditTarget(null)}
       >
         <View style={styles.field}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>الاسم *</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            {tr(language, 'الاسم *', 'Name *')}
+          </Text>
           <TextInput
             value={editName}
             onChangeText={setEditName}
@@ -819,7 +916,9 @@ export default function InventoryScreen() {
         <View style={styles.twoCol}>
           <View style={[styles.field, { flex: 1 }]}>
             <Text style={[styles.label, { color: colors.textSecondary }]}>
-              {editTarget?.type === 'product' ? 'تكلفة القطعة الواحدة' : 'تكلفة الخدمة'}
+              {editTarget?.type === 'product'
+                ? tr(language, 'تكلفة القطعة الواحدة', 'Unit Cost')
+                : tr(language, 'تكلفة الخدمة', 'Service Cost')}
             </Text>
             <TextInput
               value={editCost}
@@ -832,7 +931,9 @@ export default function InventoryScreen() {
           </View>
           <View style={[styles.field, { flex: 1 }]}>
             <Text style={[styles.label, { color: colors.textSecondary }]}>
-              {editTarget?.type === 'product' ? 'سعر بيع القطعة الواحدة *' : 'سعر الخدمة *'}
+              {editTarget?.type === 'product'
+                ? tr(language, 'سعر بيع القطعة الواحدة *', 'Unit Sale Price *')
+                : tr(language, 'سعر الخدمة *', 'Service Price *')}
             </Text>
             <TextInput
               value={editSale}
@@ -859,7 +960,9 @@ export default function InventoryScreen() {
             >
               <View style={styles.previewRow}>
                 <Text style={[styles.previewLabel, { color: colors.textSecondary }]}>
-                  {editTarget?.type === 'product' ? 'ربح القطعة الواحدة' : 'صافي ربح الخدمة'}
+                  {editTarget?.type === 'product'
+                    ? tr(language, 'ربح القطعة الواحدة', 'Profit per Unit')
+                    : tr(language, 'صافي ربح الخدمة', 'Service Net Profit')}
                 </Text>
                 <Text
                   style={[
@@ -876,7 +979,9 @@ export default function InventoryScreen() {
 
         {editTarget?.type === 'product' ? (
           <View style={styles.field}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>تنبيه النفاد عند</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              {tr(language, 'تنبيه النفاد عند', 'Low Stock Alert At')}
+            </Text>
             <TextInput
               value={editLowThreshold}
               onChangeText={setEditLowThreshold}
@@ -889,7 +994,9 @@ export default function InventoryScreen() {
         ) : null}
 
         <View style={styles.field}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>كود المنتج (اختياري)</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            {tr(language, 'كود المنتج (اختياري)', 'Product Code (optional)')}
+          </Text>
           <TextInput
             value={editSku}
             onChangeText={setEditSku}
@@ -903,7 +1010,9 @@ export default function InventoryScreen() {
           style={[styles.primaryBtn, { backgroundColor: colors.primary }, savingEdit && { opacity: 0.6 }]}
         >
           <Text style={[styles.primaryBtnText, { color: colors.textInverse }]}>
-            {savingEdit ? 'جاري الحفظ...' : 'حفظ التعديلات'}
+            {savingEdit
+              ? tr(language, 'جاري الحفظ...', 'Saving...')
+              : tr(language, 'حفظ التعديلات', 'Save Changes')}
           </Text>
         </Pressable>
       </AppModal>
@@ -911,7 +1020,11 @@ export default function InventoryScreen() {
       {/* مودال إضافة كمية */}
       <AppModal
         visible={Boolean(restockTarget)}
-        title={`إضافة كمية — ${restockTarget?.name ?? ''}`}
+        title={tr(
+          language,
+          `إضافة كمية — ${restockTarget?.name ?? ''}`,
+          `Restock — ${restockTarget?.name ?? ''}`
+        )}
         onClose={() => setRestockTarget(null)}
       >
         <Text
@@ -920,13 +1033,19 @@ export default function InventoryScreen() {
             { backgroundColor: colors.surfaceAlt, color: colors.textSecondary },
           ]}
         >
-          الرصيد الحالي: {restockTarget?.stockQty ?? 0} قطعة • التكلفة الحالية:{' '}
+          {tr(
+            language,
+            `الرصيد الحالي: ${restockTarget?.stockQty ?? 0} قطعة • التكلفة الحالية: `,
+            `Current stock: ${restockTarget?.stockQty ?? 0} units • Current cost: `
+          )}
           {formatMoney(restockTarget?.costPrice ?? 0, currency)}
         </Text>
 
         <View style={styles.twoCol}>
           <View style={[styles.field, { flex: 1 }]}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>الكمية المضافة *</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              {tr(language, 'الكمية المضافة *', 'Added Quantity *')}
+            </Text>
             <TextInput
               value={addQty}
               onChangeText={setAddQty}
@@ -937,7 +1056,9 @@ export default function InventoryScreen() {
             />
           </View>
           <View style={[styles.field, { flex: 1 }]}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>تكلفة القطعة الواحدة</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              {tr(language, 'تكلفة القطعة الواحدة', 'Unit Cost')}
+            </Text>
             <TextInput
               value={newCost}
               onChangeText={setNewCost}
@@ -963,7 +1084,7 @@ export default function InventoryScreen() {
             >
               <View style={styles.previewRow}>
                 <Text style={[styles.previewLabel, { color: colors.textSecondary }]}>
-                  إجمالي تكلفة الدفعة
+                  {tr(language, 'إجمالي تكلفة الدفعة', 'Total Batch Cost')}
                 </Text>
                 <Text style={[styles.previewValue, { color: colors.text }]}>
                   {formatMoney(unitCost * batchQty, currency)}
@@ -974,11 +1095,13 @@ export default function InventoryScreen() {
         })()}
 
         <View style={styles.field}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>ملاحظة الإضافة (اختياري)</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            {tr(language, 'ملاحظة الإضافة (اختياري)', 'Restock Note (optional)')}
+          </Text>
           <TextInput
             value={restockNote}
             onChangeText={setRestockNote}
-            placeholder="مثال: دفعة مورد جديدة"
+            placeholder={tr(language, 'مثال: دفعة مورد جديدة', 'e.g. New supplier batch')}
             placeholderTextColor={colors.textMuted}
             style={inputStyle}
           />
@@ -990,7 +1113,9 @@ export default function InventoryScreen() {
           style={[styles.primaryBtn, { backgroundColor: colors.primary }, savingRestock && { opacity: 0.6 }]}
         >
           <Text style={[styles.primaryBtnText, { color: colors.textInverse }]}>
-            {savingRestock ? 'جاري الإضافة...' : 'تأكيد الإضافة للمخزون'}
+            {savingRestock
+              ? tr(language, 'جاري الإضافة...', 'Adding...')
+              : tr(language, 'تأكيد الإضافة للمخزون', 'Confirm Restock')}
           </Text>
         </Pressable>
       </AppModal>
@@ -998,11 +1123,13 @@ export default function InventoryScreen() {
       {/* مودال سجل حركات المخزون */}
       <AppModal
         visible={historyModalOpen}
-        title="سجل آخر حركات المخزون"
+        title={tr(language, 'سجل آخر حركات المخزون', 'Recent Stock Movements')}
         onClose={() => setHistoryModalOpen(false)}
       >
         {movements.length === 0 ? (
-          <Text style={{ color: colors.textMuted, fontSize: 12 }}>لا توجد حركات مسجلة بعد.</Text>
+          <Text style={{ color: colors.textMuted, fontSize: 12 }}>
+            {tr(language, 'لا توجد حركات مسجلة بعد.', 'No stock movements recorded yet.')}
+          </Text>
         ) : (
           movements.map((m) => (
             <View
@@ -1011,10 +1138,15 @@ export default function InventoryScreen() {
             >
               <View style={{ flex: 1 }}>
                 <Text style={[styles.movementTitle, { color: colors.text }]}>
-                  {m.productName ?? 'منتج'} — {MOVEMENT_LABELS[m.movementType]}
+                  {m.productName ?? tr(language, 'منتج', 'Product')} —{' '}
+                  {tr(
+                    language,
+                    MOVEMENT_LABELS[m.movementType].ar,
+                    MOVEMENT_LABELS[m.movementType].en
+                  )}
                 </Text>
                 <Text style={[styles.movementMeta, { color: colors.textMuted }]}>
-                  {formatDateTime(m.createdAt)}
+                  {formatDateTime(m.createdAt, language)}
                   {m.note ? ` • ${m.note}` : ''}
                 </Text>
               </View>
