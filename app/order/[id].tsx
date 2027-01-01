@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { FileDown, Image as ImageIcon, Trash2 } from 'lucide-react-native';
+import { Calendar, CreditCard, FileDown, Image as ImageIcon, Phone, Trash2, User } from 'lucide-react-native';
 import { resolveStoreQrValue, StoreQrCode } from '@/components/StoreQrCode';
 import { LEGAL_RECEIPT_NOTICE, type InvoiceTemplateId } from '@/config/plans';
 import { CARD_ELEVATION, RADIUS, SPACING } from '@/config/theme';
@@ -277,82 +277,100 @@ export default function OrderDetailScreen() {
             </View>
           </View>
         ) : (
-          <View
-            style={[
-              styles.receiptHeader,
-              {
-                backgroundColor: '#FFFFFF',
-                borderTopWidth: 6,
-                borderTopColor: brandColor,
-                borderBottomWidth: 1,
-                borderBottomColor: '#E2E8F0',
-                paddingTop: 18,
-                paddingBottom: 14,
-              },
-            ]}
-          >
-            <View style={styles.headerBrandRow}>
-              {showLogo && settings.logoUri ? (
-                <Image
-                  source={{ uri: settings.logoUri }}
-                  style={[styles.headerLogo, { borderColor: '#CCFBF1' }]}
-                />
-              ) : (
-                <View style={[styles.monogramBox, { backgroundColor: brandColor }]}>
-                  <Text style={styles.monogramText}>{storeInitial}</Text>
+          <>
+            <View
+              style={[
+                styles.receiptHeader,
+                {
+                  backgroundColor: '#FFFFFF',
+                  borderTopWidth: 6,
+                  borderTopColor: brandColor,
+                  paddingTop: 18,
+                  paddingBottom: 14,
+                },
+              ]}
+            >
+              <View style={styles.headerBrandRow}>
+                {showLogo && settings.logoUri ? (
+                  <Image
+                    source={{ uri: settings.logoUri }}
+                    style={[styles.headerLogo, { borderColor: '#CCFBF1' }]}
+                  />
+                ) : (
+                  <View style={[styles.monogramBox, { backgroundColor: brandColor }]}>
+                    <Text style={styles.monogramText}>{storeInitial}</Text>
+                  </View>
+                )}
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.storeName, { color: '#0F172A' }]}>{settings.storeName}</Text>
+                  <Text style={[styles.docMeta, { color: '#64748B' }]}>
+                    {order.status === 'quote'
+                      ? tr(language, 'عرض سعر تجاري', 'Price Quote')
+                      : tr(language, 'إيصال طلب', 'Order Receipt')}
+                  </Text>
                 </View>
-              )}
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.storeName, { color: '#0F172A' }]}>{settings.storeName}</Text>
-                <Text style={[styles.docMeta, { color: '#64748B' }]}>
-                  {order.status === 'quote'
-                    ? tr(language, 'عرض سعر تجاري', 'Price Quote')
-                    : tr(language, 'إيصال طلب', 'Order Receipt')}
+              </View>
+              <View style={{ alignItems: 'flex-end', gap: 5 }}>
+                <Text style={{ fontSize: 13, fontWeight: '800', color: '#475569' }}>
+                  #{order.orderNumber}
                 </Text>
+                <View
+                  style={{
+                    backgroundColor: statusMeta.bg,
+                    paddingHorizontal: 10,
+                    paddingVertical: 4,
+                    borderRadius: RADIUS.full,
+                  }}
+                >
+                  <Text style={{ fontSize: 10, fontWeight: '800', color: statusMeta.color }}>
+                    {statusMeta.label}
+                  </Text>
+                </View>
               </View>
             </View>
-            <View style={{ alignItems: 'flex-end', gap: 5 }}>
-              <Text style={{ fontSize: 13, fontWeight: '800', color: '#475569' }}>
-                #{order.orderNumber}
-              </Text>
-              <View
-                style={{
-                  backgroundColor: statusMeta.bg,
-                  paddingHorizontal: 10,
-                  paddingVertical: 4,
-                  borderRadius: RADIUS.full,
-                }}
-              >
-                <Text style={{ fontSize: 10, fontWeight: '800', color: statusMeta.color }}>
-                  {statusMeta.label}
-                </Text>
-              </View>
+            {/* فاصل التذكرة المقطوع من الجانبين */}
+            <View style={styles.ticketDivider}>
+              <View style={[styles.ticketNotch, { left: -9, backgroundColor: colors.bg, borderColor: '#E2E8F0' }]} />
+              <View style={styles.ticketDashLine} />
+              <View style={[styles.ticketNotch, { right: -9, backgroundColor: colors.bg, borderColor: '#E2E8F0' }]} />
             </View>
-          </View>
+          </>
         )}
 
-        <View style={styles.receiptBody}>
+        <View style={[styles.receiptBody, !isExecutive && { paddingTop: 10 }]}>
           <View style={styles.infoBox}>
-            <View style={{ gap: 6 }}>
+            <View style={{ gap: 8 }}>
               <View style={{ flexDirection: 'row', gap: 10 }}>
-                <Text style={[styles.infoLine, { flex: 1 }]}>
-                  <Text style={{ fontWeight: '800', color: '#0F172A' }}>{tr(language, 'العميل: ', 'Customer: ')}</Text>
-                  {order.customerName}
-                </Text>
-                <Text style={[styles.infoLine, { flex: 1 }]}>
-                  <Text style={{ fontWeight: '800', color: '#0F172A' }}>{tr(language, 'رقم الجوال: ', 'Phone: ')}</Text>
-                  {order.customerPhone || '—'}
-                </Text>
+                <View style={styles.infoItem}>
+                  <User size={13} color={isExecutive ? '#475569' : brandColor} />
+                  <Text style={[styles.infoLine, { flex: 1 }]}>
+                    <Text style={{ fontWeight: '800', color: '#0F172A' }}>{tr(language, 'العميل: ', 'Customer: ')}</Text>
+                    {order.customerName}
+                  </Text>
+                </View>
+                <View style={styles.infoItem}>
+                  <Phone size={13} color={isExecutive ? '#475569' : brandColor} />
+                  <Text style={[styles.infoLine, { flex: 1 }]}>
+                    <Text style={{ fontWeight: '800', color: '#0F172A' }}>{tr(language, 'رقم الجوال: ', 'Phone: ')}</Text>
+                    {order.customerPhone || '—'}
+                  </Text>
+                </View>
               </View>
               <View style={{ flexDirection: 'row', gap: 10 }}>
-                <Text style={[styles.infoLine, { flex: 1 }]}>
-                  <Text style={{ fontWeight: '800', color: '#0F172A' }}>{tr(language, 'التاريخ: ', 'Date: ')}</Text>
-                  {formatShortDate(order.createdAt, language)}
-                </Text>
-                <Text style={[styles.infoLine, { flex: 1 }]}>
-                  <Text style={{ fontWeight: '800', color: '#0F172A' }}>{tr(language, 'الدفع: ', 'Payment: ')}</Text>
-                  {getPaymentTypeLabel(order.paymentType, language)} ({getPaymentMethodLabel(order.paymentMethod, language)})
-                </Text>
+                <View style={styles.infoItem}>
+                  <Calendar size={13} color={isExecutive ? '#475569' : brandColor} />
+                  <Text style={[styles.infoLine, { flex: 1 }]}>
+                    <Text style={{ fontWeight: '800', color: '#0F172A' }}>{tr(language, 'التاريخ: ', 'Date: ')}</Text>
+                    {formatShortDate(order.createdAt, language)}
+                  </Text>
+                </View>
+                <View style={styles.infoItem}>
+                  <CreditCard size={13} color={isExecutive ? '#475569' : brandColor} />
+                  <Text style={[styles.infoLine, { flex: 1 }]}>
+                    <Text style={{ fontWeight: '800', color: '#0F172A' }}>{tr(language, 'الدفع: ', 'Payment: ')}</Text>
+                    {getPaymentTypeLabel(order.paymentType, language)} ({getPaymentMethodLabel(order.paymentMethod, language)})
+                  </Text>
+                </View>
               </View>
             </View>
             {order.status === 'quote' && order.quoteValidDays && order.quoteValidDays > 0 ? (
@@ -484,6 +502,16 @@ export default function OrderDetailScreen() {
             </View>
           ) : null}
 
+          {!isExecutive ? (
+            <Text style={styles.thanksText}>
+              {tr(
+                language,
+                `شكراً لتسوقكم معنا! • ${settings.storeName}`,
+                `Thank you for shopping with us! • ${settings.storeName}`
+              )}
+            </Text>
+          ) : null}
+
           <Text style={styles.legalText}>{LEGAL_RECEIPT_NOTICE}</Text>
           {showWatermark ? (
             <Text style={styles.watermark}>
@@ -502,22 +530,22 @@ export default function OrderDetailScreen() {
         <Pressable
           onPress={handleSharePng}
           disabled={exporting}
-          style={[styles.exportBtn, { backgroundColor: colors.primary }]}
+          style={[styles.exportBtn, { flex: 1, backgroundColor: colors.primary }]}
         >
           <ImageIcon size={17} color="#FFFFFF" />
           <Text style={styles.exportBtnText}>
-            {tr(language, 'مشاركة صورة PNG (واتساب)', 'Share PNG (WhatsApp)')}
+            {tr(language, 'مشاركة صورة', 'Share Image')}
           </Text>
         </Pressable>
 
         <Pressable
           onPress={handleExportPdf}
           disabled={exporting}
-          style={[styles.exportBtn, { backgroundColor: colors.heroCapitalBg }]}
+          style={[styles.exportBtn, { flex: 1, backgroundColor: colors.heroCapitalBg }]}
         >
           <FileDown size={17} color="#FFFFFF" />
           <Text style={styles.exportBtnText}>
-            {tr(language, 'تصدير PDF للطباعة', 'Export PDF for Print')}
+            {tr(language, 'حفظ PDF', 'Save PDF')}
           </Text>
         </Pressable>
       </View>
@@ -659,9 +687,43 @@ const styles = StyleSheet.create({
     padding: 10,
   },
   policyText: { fontSize: 11, color: '#92400E', lineHeight: 17 },
+  ticketDivider: {
+    height: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    position: 'relative',
+  },
+  ticketNotch: {
+    position: 'absolute',
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 1,
+    zIndex: 2,
+  },
+  ticketDashLine: {
+    flex: 1,
+    marginHorizontal: 16,
+    borderTopWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: '#CBD5E1',
+  },
+  infoItem: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  thanksText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#0F172A',
+    textAlign: 'center',
+    marginTop: 2,
+  },
   legalText: { fontSize: 10, color: '#64748B', textAlign: 'center' },
   watermark: { fontSize: 11, fontWeight: '700', color: '#94A3B8', textAlign: 'center' },
-  exportRow: { gap: 10 },
+  exportRow: { flexDirection: 'row', gap: 10 },
   exportBtn: {
     flexDirection: 'row',
     alignItems: 'center',

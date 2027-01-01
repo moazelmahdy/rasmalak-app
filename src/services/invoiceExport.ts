@@ -91,7 +91,7 @@ export function buildReceiptHtml(params: {
       </div>
     `
     : `
-      <div style="border-top:7px solid ${brand};padding:22px 26px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px dashed #E2E8F0;">
+      <div style="border-top:7px solid ${brand};padding:22px 26px 18px;display:flex;justify-content:space-between;align-items:center;">
         <div style="display:flex;align-items:center;gap:12px;">
           ${logoHtml}
           <div>
@@ -103,6 +103,11 @@ export function buildReceiptHtml(params: {
           <p style="font-size:14px;font-weight:800;margin:0;color:#475569;direction:ltr;">#${escapeHtml(order.orderNumber)}</p>
           <span style="display:inline-block;margin-top:6px;padding:4px 12px;border-radius:999px;background:${statusMeta.bg};color:${statusMeta.color};font-weight:800;font-size:11px;">${escapeHtml(statusMeta.label)}</span>
         </div>
+      </div>
+      <div style="position:relative;height:18px;display:flex;align-items:center;">
+        <div style="position:absolute;right:-9px;width:18px;height:18px;border-radius:999px;background:#EEF2F6;border:1px solid #E2E8F0;"></div>
+        <div style="flex:1;margin:0 18px;border-top:1.5px dashed #CBD5E1;"></div>
+        <div style="position:absolute;left:-9px;width:18px;height:18px;border-radius:999px;background:#EEF2F6;border:1px solid #E2E8F0;"></div>
       </div>
     `;
 
@@ -117,10 +122,10 @@ export function buildReceiptHtml(params: {
     * { box-sizing: border-box; font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, Arial, sans-serif; }
     body { margin: 0; padding: 24px; background: #EEF2F6; color: #0F172A; direction: rtl; }
     .card { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: ${isExecutive ? '16px' : '22px'}; overflow: hidden; max-width: 680px; margin: 0 auto; box-shadow: 0 12px 32px rgba(15,23,42,0.06); }
-    .body { padding: 20px 26px 24px; }
-    .meta { display: flex; justify-content: space-between; gap: 16px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 13px 16px; margin-bottom: 18px; font-size: 13px; }
-    .meta-col { flex: 1; }
-    .meta-col p { margin: 4px 0; color: #334155; }
+    .body { padding: ${isExecutive ? '20px 26px 24px' : '12px 26px 24px'}; }
+    .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 13px 16px; margin-bottom: 18px; font-size: 13px; }
+    .meta-item { display: flex; align-items: center; gap: 6px; color: #334155; }
+    .meta-icon { width: 14px; height: 14px; flex-shrink: 0; color: ${isExecutive ? '#475569' : brand}; }
     table { width: 100%; border-collapse: collapse; margin-bottom: 18px; font-size: 13px; }
     th { background: ${thBg}; color: #475569; padding: 10px 8px; text-align: right; font-size: 12px; font-weight: 800; border-bottom: ${isExecutive ? '1.5px solid #CBD5E1' : '1px dashed #CBD5E1'}; }
     td { padding: 11px 8px; border-bottom: ${isExecutive ? '1px solid #F1F5F9' : '1px dashed #E2E8F0'}; text-align: right; }
@@ -132,7 +137,8 @@ export function buildReceiptHtml(params: {
     .row.grand { margin: 8px 0; padding: 11px 14px; border-radius: 12px; font-size: 17px; font-weight: 900; background: ${isExecutive ? '#0F172A' : '#E6F7F5'}; color: ${isExecutive ? '#FFFFFF' : brand}; }
     .row.due { color: #B91C1C; font-weight: 800; }
     .policy { margin-top: 16px; padding: 11px 14px; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 10px; font-size: 12px; color: #92400E; }
-    .legal { margin-top: 14px; text-align: center; font-size: 11px; color: #64748B; }
+    .thanks { margin-top: 14px; text-align: center; font-size: 12px; font-weight: 800; color: #0F172A; }
+    .legal { margin-top: 6px; text-align: center; font-size: 11px; color: #64748B; }
     .watermark { margin-top: 8px; text-align: center; font-size: 11px; font-weight: 800; color: #94A3B8; }
   </style>
 </head>
@@ -141,17 +147,25 @@ export function buildReceiptHtml(params: {
     ${headerHtml}
     <div class="body">
       <div class="meta">
-        <div class="meta-col">
-          <p><strong>العميل:</strong> ${escapeHtml(order.customerName)}</p>
-          <p><strong>التاريخ:</strong> ${escapeHtml(formatShortDate(order.createdAt))}</p>
+        <div class="meta-item">
+          <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span><strong>العميل:</strong> ${escapeHtml(order.customerName)}</span>
         </div>
-        <div class="meta-col">
-          <p><strong>رقم الجوال:</strong> ${escapeHtml(order.customerPhone || '—')}</p>
-          <p><strong>الدفع:</strong> ${escapeHtml(PAYMENT_TYPE_LABELS[order.paymentType])} (${escapeHtml(PAYMENT_METHOD_LABELS[order.paymentMethod])})</p>
-          ${order.status === 'quote' && order.quoteValidDays && order.quoteValidDays > 0
-            ? `<p style="color:#7C3AED;font-weight:700;"><strong>العرض ساري إلى:</strong> ${escapeHtml(formatShortDate(new Date(new Date(order.createdAt).getTime() + order.quoteValidDays * 86400000).toISOString()))} (${order.quoteValidDays} أيام)</p>`
-            : ''}
+        <div class="meta-item">
+          <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          <span><strong>رقم الجوال:</strong> ${escapeHtml(order.customerPhone || '—')}</span>
         </div>
+        <div class="meta-item">
+          <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span><strong>التاريخ:</strong> ${escapeHtml(formatShortDate(order.createdAt))}</span>
+        </div>
+        <div class="meta-item">
+          <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+          <span><strong>الدفع:</strong> ${escapeHtml(PAYMENT_TYPE_LABELS[order.paymentType])} (${escapeHtml(PAYMENT_METHOD_LABELS[order.paymentMethod])})</span>
+        </div>
+        ${order.status === 'quote' && order.quoteValidDays && order.quoteValidDays > 0
+          ? `<div style="grid-column:1 / -1;color:#7C3AED;font-weight:700;font-size:12px;"><strong>العرض ساري إلى:</strong> ${escapeHtml(formatShortDate(new Date(new Date(order.createdAt).getTime() + order.quoteValidDays * 86400000).toISOString()))} (${order.quoteValidDays} أيام)</div>`
+          : ''}
       </div>
 
       <table>
@@ -200,6 +214,7 @@ export function buildReceiptHtml(params: {
       })()}
 
       ${order.refundPolicyText || (settings.returnPolicyEnabled && settings.returnPolicy) ? `<div class="policy"><strong>سياسة الاستبدال والاسترجاع:</strong> ${escapeHtml(order.refundPolicyText || settings.returnPolicy)}</div>` : ''}
+      ${!isExecutive ? `<div class="thanks">شكراً لتسوقكم معنا! • ${escapeHtml(settings.storeName)}</div>` : ''}
       <div class="legal">${escapeHtml(LEGAL_RECEIPT_NOTICE)}</div>
       ${showWatermark ? '<div class="watermark">تم الإنشاء بواسطة تطبيق راس مالك (RasMalak)</div>' : ''}
     </div>
