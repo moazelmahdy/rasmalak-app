@@ -147,15 +147,58 @@
     };
 
     const BRAND_COLOR_PRESETS = ['#0F766E', '#1E293B', '#7C2D12', '#9D174D', '#1D4ED8', '#4338CA'];
-    const LEGAL_RECEIPT_NOTICE = 'إيصال طلب تجاري / عرض سعر غير ضريبي مخصص للمشاريع الصغيرة والعمل الحر فقط.';
+    const LEGAL_RECEIPT_NOTICE_AR = 'إيصال طلب تجاري / عرض سعر غير ضريبي مخصص للمشاريع الصغيرة والعمل الحر فقط.';
+    const LEGAL_RECEIPT_NOTICE_EN = 'Non-tax commercial order receipt / price quote for small businesses and freelancers only.';
+    Object.defineProperty(window, 'LEGAL_RECEIPT_NOTICE', {
+      get() { return state?.settings?.language === 'en' ? LEGAL_RECEIPT_NOTICE_EN : LEGAL_RECEIPT_NOTICE_AR; },
+      configurable: true,
+    });
     const ARABIC_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
     const ENGLISH_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    function getActiveMonths() { return state?.settings?.language === 'en' ? ENGLISH_MONTHS : ARABIC_MONTHS; }
 
-    const ORDER_STATUS_LABELS = { quote: 'عرض سعر', shipping: 'مع الشحن', delivered: 'مُسلّم', returned: 'مرتجع' };
-    const PAYMENT_TYPE_LABELS = { full: 'مدفوع بالكامل', deposit: 'عربون جزئي', cod: 'آجل / عند الاستلام' };
-    const PAYMENT_METHOD_LABELS = { cash: 'كاش', bank_transfer: 'تحويل بنكي', instapay: 'إنستاباي', stc_pay: 'STC Pay', wallet: 'فودافون كاش / محفظة', card: 'بطاقة' };
-    const EXPENSE_CATEGORY_LABELS = { ads: 'إعلانات', packaging: 'تغليف', shipping: 'شحن', returns: 'مرتجعات', other: 'أخرى' };
-    const MOVEMENT_LABELS = { initial: 'رصيد افتتاحي', restock: 'إضافة كمية', sale: 'خصم بيع', return: 'مرتجع للمخزون', adjustment: 'تعديل مخزون' };
+    function makeBiMap(pairs) {
+      return new Proxy(pairs, {
+        get(target, prop) {
+          const entry = target[prop];
+          if (!entry) return prop;
+          return state?.settings?.language === 'en' ? entry[1] : entry[0];
+        }
+      });
+    }
+    const ORDER_STATUS_LABELS = makeBiMap({
+      quote: ['عرض سعر', 'Quote'],
+      shipping: ['مع الشحن', 'Shipping'],
+      delivered: ['مُسلّم', 'Delivered'],
+      returned: ['مرتجع', 'Returned'],
+    });
+    const PAYMENT_TYPE_LABELS = makeBiMap({
+      full: ['مدفوع بالكامل', 'Paid in Full'],
+      deposit: ['عربون جزئي', 'Deposit'],
+      cod: ['آجل / عند الاستلام', 'Credit / COD'],
+    });
+    const PAYMENT_METHOD_LABELS = makeBiMap({
+      cash: ['كاش', 'Cash'],
+      bank_transfer: ['تحويل بنكي', 'Bank Transfer'],
+      instapay: ['إنستاباي', 'InstaPay'],
+      stc_pay: ['STC Pay', 'STC Pay'],
+      wallet: ['فودافون كاش / محفظة', 'Wallet'],
+      card: ['بطاقة', 'Card'],
+    });
+    const EXPENSE_CATEGORY_LABELS = makeBiMap({
+      ads: ['إعلانات', 'Ads'],
+      packaging: ['تغليف', 'Packaging'],
+      shipping: ['شحن', 'Shipping'],
+      returns: ['مرتجعات', 'Returns'],
+      other: ['أخرى', 'Other'],
+    });
+    const MOVEMENT_LABELS = makeBiMap({
+      initial: ['رصيد افتتاحي', 'Opening Stock'],
+      restock: ['إضافة كمية', 'Restock'],
+      sale: ['خصم بيع', 'Sale'],
+      return: ['مرتجع للمخزون', 'Return'],
+      adjustment: ['تعديل مخزون', 'Adjustment'],
+    });
 
     const PLAN_LIMITS = {
       free: { maxMonthlyInvoices: 10, maxCatalogItems: 10, allowedTemplates: ['whatsapp_card'], showWatermark: true, customBranding: false, fullHistoryProfits: false, whatsappCampaigns: false, cloudBackup: false },
@@ -597,10 +640,14 @@
     function renderHeader() {
       const header = document.getElementById('appHeader');
       if (ui.subView) {
-        const label = ui.subView.type === 'settings' ? 'إعدادات المتجر والباقة' : ui.subView.type === 'account' ? 'حساب التاجر والنسخ الاحتياطي' : 'تفاصيل ومعاينة الإيصال';
+        const label = ui.subView.type === 'settings'
+          ? L('إعدادات المتجر والباقة', 'Store & Plan Settings')
+          : ui.subView.type === 'account'
+            ? L('حساب التاجر والنسخ الاحتياطي', 'Merchant Account & Backup')
+            : L('تفاصيل ومعاينة الإيصال', 'Receipt Details & Preview');
         header.innerHTML = `
           <div class="flex items-center gap-2 min-w-0">
-            <button onclick="closeSubView()" class="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style="background:rgba(255,255,255,0.12)" aria-label="رجوع">${ICONS.arrowBack}</button>
+            <button onclick="closeSubView()" class="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style="background:rgba(255,255,255,0.12)" aria-label="${L('رجوع', 'Back')}">${ICONS.arrowBack}</button>
             <h1 class="text-base font-extrabold truncate">${label}</h1>
           </div>
         `;
@@ -1385,13 +1432,13 @@
           </div>
 
           <div class="space-y-2">
-            <button onclick="showToast('في التطبيق الحقيقي: يصدّر البطاقة PNG عالية الدقة لواتساب')" class="w-full py-3 rounded-xl text-white text-sm font-extrabold flex items-center justify-center gap-2" style="background:var(--rm-primary)">${ICONS.img}<span>مشاركة صورة PNG (واتساب)</span></button>
-            <button onclick="showToast('في التطبيق الحقيقي: يصدّر الإيصال PDF عبر expo-print')" class="w-full py-3 rounded-xl text-white text-sm font-extrabold flex items-center justify-center gap-2" style="background:var(--rm-hero-cap)">${ICONS.pdf}<span>تصدير PDF للطباعة</span></button>
+            <button onclick="showToast(L('في التطبيق الحقيقي: يصدّر البطاقة PNG عالية الدقة لواتساب','Exports high-res PNG card for WhatsApp in the mobile app'))" class="w-full py-3 rounded-xl text-white text-sm font-extrabold flex items-center justify-center gap-2" style="background:var(--rm-primary)">${ICONS.img}<span>${L('مشاركة صورة PNG (واتساب)', 'Share PNG (WhatsApp)')}</span></button>
+            <button onclick="showToast(L('في التطبيق الحقيقي: يصدّر الإيصال PDF للطباعة','Exports printable PDF receipt in the mobile app'))" class="w-full py-3 rounded-xl text-white text-sm font-extrabold flex items-center justify-center gap-2" style="background:var(--rm-hero-cap)">${ICONS.pdf}<span>${L('تصدير PDF للطباعة', 'Export PDF for Print')}</span></button>
           </div>
         </div>`;
     }
     function selectReceiptTemplate(id, locked) {
-      if (locked) return showToast('القوالب الإضافية متاحة في باقة Pro أو التجربة');
+      if (locked) return showToast(L('القوالب الإضافية متاحة في باقة Pro أو التجربة', 'Extra templates available on Pro or trial'));
       ui.receiptTemplate = id; render();
     }
 
@@ -1731,31 +1778,31 @@
         <div class="p-4 space-y-3.5">
           <!-- Plan Preview Switcher -->
           <div class="rounded-2xl p-4 text-white space-y-2.5" style="background:var(--rm-hero-cap)">
-            <div class="flex items-center gap-2 text-amber-400">${ICONS.crown}<h2 class="text-sm font-black text-white">${s.planTier !== 'free' ? `تجربة Pro مجانية — متبقي ${s.trialDaysRemaining} يوم` : 'الباقة المجانية'}</h2></div>
+            <div class="flex items-center gap-2 text-amber-400">${ICONS.crown}<h2 class="text-sm font-black text-white">${s.planTier !== 'free' ? L(`تجربة Pro مجانية — متبقي ${s.trialDaysRemaining} يوم`, `Free Pro Trial — ${s.trialDaysRemaining} days left`) : L('الباقة المجانية', 'Free Plan')}</h2></div>
             <div class="grid grid-cols-2 gap-2">
-              <button onclick="state.settings.planTier='trial';render()" class="py-2 rounded-xl text-xs font-extrabold" style="${s.planTier !== 'free' ? 'background:#F59E0B;color:#0F172A' : 'background:rgba(255,255,255,0.1);color:#FFFFFF'}">معاينة تجربة Pro</button>
-              <button onclick="state.settings.planTier='free';render()" class="py-2 rounded-xl text-xs font-extrabold" style="${s.planTier === 'free' ? 'background:#FFFFFF;color:#0F172A' : 'background:rgba(255,255,255,0.1);color:#FFFFFF'}">معاينة المجاني</button>
+              <button onclick="state.settings.planTier='trial';render()" class="py-2 rounded-xl text-xs font-extrabold" style="${s.planTier !== 'free' ? 'background:#F59E0B;color:#0F172A' : 'background:rgba(255,255,255,0.1);color:#FFFFFF'}">${L('معاينة تجربة Pro', 'Preview Pro Trial')}</button>
+              <button onclick="state.settings.planTier='free';render()" class="py-2 rounded-xl text-xs font-extrabold" style="${s.planTier === 'free' ? 'background:#FFFFFF;color:#0F172A' : 'background:rgba(255,255,255,0.1);color:#FFFFFF'}">${L('معاينة المجاني', 'Preview Free')}</button>
             </div>
           </div>
 
           <!-- Account & Cloud Backup Shortcut -->
-          <button onclick="openAccount()" class="rm-card w-full rounded-2xl p-4 flex items-center gap-3 text-right">
+          <button onclick="openAccount()" class="rm-card w-full rounded-2xl p-4 flex items-center gap-3 ${state.settings.language === 'en' ? 'text-left' : 'text-right'}">
             <span class="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style="background:var(--rm-primary-soft);color:var(--rm-primary)">${ICONS.user}</span>
             <div class="flex-1 min-w-0">
-              <div class="text-sm font-extrabold">حساب التاجر والنسخ السحابي</div>
-              <div class="text-xs truncate mt-0.5" style="color:var(--rm-muted)">${s.accountEmail ? `مربوط: ${esc(s.accountEmail)}` : 'وضع محلي (بدون حساب) — اضغط لربط حسابك'}</div>
+              <div class="text-sm font-extrabold">${L('حساب التاجر والأمان', 'Merchant Account & Security')}</div>
+              <div class="text-xs truncate mt-0.5" style="color:var(--rm-muted)">${s.accountEmail ? `${L('مربوط:', 'Linked:')} ${esc(s.accountEmail)} • ${L('تعديل الباسورد • خروج • حذف', 'Password • Logout • Delete')}` : L('دخول • نسيت الباسورد • نسخ احتياطي', 'Sign in • Reset password • Backup')}</div>
             </div>
-            <span style="color:var(--rm-muted)">‹</span>
+            <span style="color:var(--rm-muted)">${state.settings.language === 'en' ? '›' : '‹'}</span>
           </button>
 
           <!-- Welcome & Onboarding Preview Shortcut -->
-          <button type="button" onclick="openOnboardingModal(0)" class="rm-card w-full rounded-2xl p-4 flex items-center gap-3 text-right">
+          <button type="button" onclick="openOnboardingModal(0)" class="rm-card w-full rounded-2xl p-4 flex items-center gap-3 ${state.settings.language === 'en' ? 'text-left' : 'text-right'}">
             <span class="w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-lg" style="background:var(--rm-primary-soft);color:var(--rm-primary)">👋</span>
             <div class="flex-1 min-w-0">
-              <div class="text-sm font-extrabold">معاينة رسالة الترحيب ودليل البداية</div>
-              <div class="text-xs truncate mt-0.5" style="color:var(--rm-muted)">شوف تجربة التاجر الجديد عند أول فتح للتطبيق</div>
+              <div class="text-sm font-extrabold">${L('معاينة رسالة الترحيب ودليل البداية', 'Preview Welcome & Quick Guide')}</div>
+              <div class="text-xs truncate mt-0.5" style="color:var(--rm-muted)">${L('شوف تجربة التاجر الجديد عند أول فتح للتطبيق', 'See the first-time merchant onboarding flow')}</div>
             </div>
-            <span style="color:var(--rm-muted)">‹</span>
+            <span style="color:var(--rm-muted)">${state.settings.language === 'en' ? '›' : '‹'}</span>
           </button>
 
           <!-- Language Toggle Card -->
@@ -1769,102 +1816,102 @@
 
           <!-- Theme Toggle Card -->
           <div class="rm-card rounded-2xl p-4 space-y-2.5">
-            <h2 class="text-sm font-extrabold">مظهر التطبيق (نهاري / ليلي)</h2>
+            <h2 class="text-sm font-extrabold">${L('مظهر التطبيق (نهاري / ليلي)', 'Appearance (Light / Dark)')}</h2>
             <div class="grid grid-cols-2 gap-2">
-              <button onclick="state.settings.themeMode='light';document.getElementById('appShell').setAttribute('data-theme','light');render()" class="py-2.5 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5" style="${!isDark ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${ICONS.sun}<span>الوضع النهاري</span></button>
-              <button onclick="state.settings.themeMode='dark';document.getElementById('appShell').setAttribute('data-theme','dark');render()" class="py-2.5 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5" style="${isDark ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${ICONS.moon}<span>الوضع الليلي</span></button>
+              <button onclick="state.settings.themeMode='light';document.getElementById('appShell').setAttribute('data-theme','light');render()" class="py-2.5 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5" style="${!isDark ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${ICONS.sun}<span>${L('الوضع النهاري', 'Light Mode')}</span></button>
+              <button onclick="state.settings.themeMode='dark';document.getElementById('appShell').setAttribute('data-theme','dark');render()" class="py-2.5 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5" style="${isDark ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${ICONS.moon}<span>${L('الوضع الليلي', 'Dark Mode')}</span></button>
             </div>
           </div>
 
           <!-- Store Details, Logo & Currency -->
           <div class="rm-card rounded-2xl p-4 space-y-3">
-            <h2 class="text-sm font-extrabold">بيانات المتجر واللوجو والعملة</h2>
+            <h2 class="text-sm font-extrabold">${L('بيانات المتجر واللوجو والعملة', 'Store Details, Logo & Currency')}</h2>
             <div class="flex items-center gap-3">
-              ${s.logoUri ? `<img src="${s.logoUri}" alt="logo" class="w-14 h-14 rounded-xl object-cover shrink-0"/>` : `<div class="w-14 h-14 rounded-xl rm-well flex items-center justify-center text-xs font-bold shrink-0" style="color:var(--rm-muted)">لوجو</div>`}
+              ${s.logoUri ? `<img src="${s.logoUri}" alt="logo" class="w-14 h-14 rounded-xl object-cover shrink-0"/>` : `<div class="w-14 h-14 rounded-xl rm-well flex items-center justify-center text-xs font-bold shrink-0" style="color:var(--rm-muted)">${L('لوجو', 'Logo')}</div>`}
               <label class="px-3 py-2 rounded-full text-xs font-extrabold cursor-pointer border" style="background:var(--rm-primary-soft);color:var(--rm-primary);border-color:var(--rm-primary-light)">
-                ${s.logoUri ? 'تغيير اللوجو' : 'رفع لوجو المتجر'}
+                ${s.logoUri ? L('تغيير اللوجو', 'Change Logo') : L('رفع لوجو المتجر', 'Upload Logo')}
                 <input type="file" accept="image/*" class="hidden" onchange="handleLogoFile(event)" />
               </label>
-              ${s.logoUri ? `<button onclick="state.settings.logoUri=null;render()" class="text-xs font-bold" style="color:var(--rm-danger)">حذف</button>` : ''}
+              ${s.logoUri ? `<button onclick="state.settings.logoUri=null;render()" class="text-xs font-bold" style="color:var(--rm-danger)">${L('حذف', 'Remove')}</button>` : ''}
             </div>
-            <div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">اسم المتجر</label><input id="setStoreName" type="text" value="${esc(s.storeName)}" class="rm-input w-full rounded-xl px-3 py-2 outline-none" /></div>
+            <div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('اسم المتجر', 'Store Name')}</label><input id="setStoreName" type="text" value="${esc(s.storeName)}" class="rm-input w-full rounded-xl px-3 py-2 outline-none" /></div>
             <div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('الكاش الافتتاحي (راس مال البداية)', 'Opening Cash (Starting Capital)')}</label><input id="setOpeningCash" type="text" inputmode="decimal" value="${(s.openingCash ?? 0) > 0 ? s.openingCash : ''}" placeholder="0" class="rm-input w-full rounded-xl px-3 py-2 outline-none" /></div>
             <div>
-              <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">لون البراند</label>
+              <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('لون البراند', 'Brand Color')}</label>
               <div class="flex gap-2.5">${BRAND_COLOR_PRESETS.map(hex => `<button onclick="state.settings.brandColor='${hex}';render()" class="w-8 h-8 rounded-full ${s.brandColor === hex ? 'ring-2 ring-offset-2 ring-teal-500' : ''}" style="background:${hex}"></button>`).join('')}</div>
             </div>
           </div>
 
           <!-- Dual-Mode QR Code Card -->
           <div class="rm-card rounded-2xl p-4 space-y-3">
-            <h2 class="text-sm font-extrabold">باركود QR على الإيصالات</h2>
-            <p class="text-xs leading-relaxed" style="color:var(--rm-muted)">مش لازم ترفع صورة — التطبيق بيولّده تلقائياً من رابطك أو واتسابك، أو تقدر ترفع سكرين شوت QR جاهز زي إنستاباي أو المحفظة.</p>
+            <h2 class="text-sm font-extrabold">${L('باركود QR على الإيصالات', 'Receipt QR Code')}</h2>
+            <p class="text-xs leading-relaxed" style="color:var(--rm-muted)">${L('مش لازم ترفع صورة — التطبيق بيولّده تلقائياً من رابطك أو واتسابك، أو تقدر ترفع سكرين شوت QR جاهز زي إنستاباي أو المحفظة.', 'Auto-generate a QR from your link or WhatsApp number, or upload your own payment QR screenshot.')}</p>
             <div class="grid grid-cols-2 gap-2">
-              <button onclick="state.settings.qrMode='auto';render()" class="py-2 px-2 rounded-xl text-xs font-extrabold border" style="${s.qrMode !== 'upload' ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">توليد تلقائي (رابط/واتساب)</button>
-              <button onclick="state.settings.qrMode='upload';render()" class="py-2 px-2 rounded-xl text-xs font-extrabold border" style="${s.qrMode === 'upload' ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">رفع صورة QR جاهزة</button>
+              <button onclick="state.settings.qrMode='auto';render()" class="py-2 px-2 rounded-xl text-xs font-extrabold border" style="${s.qrMode !== 'upload' ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${L('توليد تلقائي (رابط/واتساب)', 'Auto (Link / WhatsApp)')}</button>
+              <button onclick="state.settings.qrMode='upload';render()" class="py-2 px-2 rounded-xl text-xs font-extrabold border" style="${s.qrMode === 'upload' ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${L('رفع صورة QR جاهزة', 'Upload QR Image')}</button>
             </div>
             ${s.qrMode === 'upload'
               ? `<div class="flex items-center gap-3">
                   ${s.qrImageUri ? `<img src="${s.qrImageUri}" alt="QR" class="w-16 h-16 rounded-xl object-contain bg-white border border-slate-200 p-1 shrink-0"/>` : `<div class="w-16 h-16 rounded-xl rm-well flex items-center justify-center text-xs font-bold shrink-0" style="color:var(--rm-muted)">QR</div>`}
                   <label class="px-3 py-2 rounded-full text-xs font-extrabold cursor-pointer border" style="background:var(--rm-primary-soft);color:var(--rm-primary);border-color:var(--rm-primary-light)">
-                    ${s.qrImageUri ? 'تغيير صورة QR' : 'رفع صورة QR (إنستاباي)'}
+                    ${s.qrImageUri ? L('تغيير صورة QR', 'Change QR Image') : L('رفع صورة QR', 'Upload QR Image')}
                     <input type="file" accept="image/*" class="hidden" onchange="handleQrFile(event)" />
                   </label>
-                  ${s.qrImageUri ? `<button onclick="state.settings.qrImageUri=null;render()" class="text-xs font-bold" style="color:var(--rm-danger)">حذف</button>` : ''}
+                  ${s.qrImageUri ? `<button onclick="state.settings.qrImageUri=null;render()" class="text-xs font-bold" style="color:var(--rm-danger)">${L('حذف', 'Remove')}</button>` : ''}
                 </div>`
-              : `<div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">رابط إنستجرام / إنستاباي / متجرك (اختياري)</label><input id="setStoreLink" type="text" value="${esc(s.storeLink)}" oninput="state.settings.storeLink=this.value" placeholder="لو سيبته فاضي هيعمل QR لرقم الواتساب تلقائياً" class="rm-input w-full rounded-xl px-3 py-2 outline-none" /></div>`
+              : `<div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('رابط إنستجرام / إنستاباي / متجرك (اختياري)', 'Store / Instagram / Payment link (optional)')}</label><input id="setStoreLink" type="text" value="${esc(s.storeLink)}" oninput="state.settings.storeLink=this.value" placeholder="${L('لو سيبته فاضي هيعمل QR لرقم الواتساب تلقائياً', 'Leave empty for automatic WhatsApp QR')}" class="rm-input w-full rounded-xl px-3 py-2 outline-none" /></div>`
             }
-            <div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">النص تحت الباركود</label><input id="setQrLabel" type="text" value="${esc(s.qrLabel)}" oninput="state.settings.qrLabel=this.value" placeholder="مثال: امسح للدفع عبر إنستاباي أو للتواصل" class="rm-input w-full rounded-xl px-3 py-2 outline-none" /></div>
+            <div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('النص تحت الباركود', 'Label below QR')}</label><input id="setQrLabel" type="text" value="${esc(s.qrLabel)}" oninput="state.settings.qrLabel=this.value" placeholder="${L('مثال: امسح للدفع أو للتواصل', 'e.g. Scan to pay or contact us')}" class="rm-input w-full rounded-xl px-3 py-2 outline-none" /></div>
             <div class="rm-well rounded-xl p-3 flex flex-col items-center gap-1.5">
-              <div class="text-xs font-bold" style="color:var(--rm-muted)">معاينة الباركود كما سيظهر على الإيصال:</div>
+              <div class="text-xs font-bold" style="color:var(--rm-muted)">${L('معاينة الباركود كما سيظهر على الإيصال:', 'QR preview on receipt:')}</div>
               ${(s.qrMode === 'upload' && s.qrImageUri)
-                ? `<img src="${s.qrImageUri}" alt="QR" class="w-20 h-20 object-contain bg-white rounded-lg border border-slate-200 p-1"/><div class="text-xs font-bold text-center" style="color:var(--rm-muted)">${esc(s.qrLabel || 'امسح للتواصل مع المتجر')}</div>`
+                ? `<img src="${s.qrImageUri}" alt="QR" class="w-20 h-20 object-contain bg-white rounded-lg border border-slate-200 p-1"/><div class="text-xs font-bold text-center" style="color:var(--rm-muted)">${esc(s.qrLabel || L('امسح للتواصل مع المتجر', 'Scan to contact store'))}</div>`
                 : (s.qrMode === 'auto' && s.storeLink.trim())
-                  ? `${buildPreviewQrSvg(s.storeLink.trim())}<div class="text-xs font-bold text-center" style="color:var(--rm-muted)">${esc(s.qrLabel || 'امسح للتواصل مع المتجر')}</div>`
-                  : `<div class="text-xs text-center py-2" style="color:var(--rm-muted)">مكان الـ QR فارغ حالياً في الفواتير — ارفع صورة QR الخاصة بك ليظهر في كل الإيصالات تلقائياً.</div>`}
+                  ? `${buildPreviewQrSvg(s.storeLink.trim())}<div class="text-xs font-bold text-center" style="color:var(--rm-muted)">${esc(s.qrLabel || L('امسح للتواصل مع المتجر', 'Scan to contact store'))}</div>`
+                  : `<div class="text-xs text-center py-2" style="color:var(--rm-muted)">${L('مكان الـ QR فارغ حالياً في الفواتير — ارفع صورة QR الخاصة بك ليظهر في كل الإيصالات تلقائياً.', 'QR spot is empty on receipts — upload a QR image to show it automatically.')}</div>`}
             </div>
           </div>
 
           <!-- Loyalty Program Card -->
           <div class="rm-card rounded-2xl p-4 space-y-3">
             <div>
-              <h2 class="text-sm font-extrabold">⭐ برنامج نقاط الولاء والفاوتشر</h2>
-              <p class="text-xs mt-0.5" style="color:var(--rm-muted)">اختياري: شغّله لو حابب تكافئ عملاءك بنقاط تتحول لفاوتشر خصم.</p>
+              <h2 class="text-sm font-extrabold">⭐ ${L('برنامج نقاط الولاء والفاوتشر', 'Loyalty Points & Vouchers')}</h2>
+              <p class="text-xs mt-0.5" style="color:var(--rm-muted)">${L('اختياري: شغّله لو حابب تكافئ عملاءك بنقاط تتحول لفاوتشر خصم.', 'Optional: reward customers with points redeemable for vouchers.')}</p>
             </div>
             <div class="grid grid-cols-2 gap-2">
-              <button type="button" onclick="state.settings.loyaltyEnabled=true;ui.loyaltyEditing=true;render();showToast('تم تشغيل برنامج الولاء')" class="py-2 rounded-xl text-xs font-extrabold border" style="${s.loyaltyEnabled ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">تشغيل</button>
-              <button type="button" onclick="state.settings.loyaltyEnabled=false;ui.loyaltyEditing=false;render();showToast('تم إيقاف برنامج الولاء')" class="py-2 rounded-xl text-xs font-extrabold border" style="${!s.loyaltyEnabled ? 'background:var(--rm-danger-bg);color:var(--rm-danger);border-color:var(--rm-danger)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">إيقاف</button>
+              <button type="button" onclick="state.settings.loyaltyEnabled=true;ui.loyaltyEditing=true;render();showToast(L('تم تشغيل برنامج الولاء','Loyalty enabled'))" class="py-2 rounded-xl text-xs font-extrabold border" style="${s.loyaltyEnabled ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${L('تشغيل', 'On')}</button>
+              <button type="button" onclick="state.settings.loyaltyEnabled=false;ui.loyaltyEditing=false;render();showToast(L('تم إيقاف برنامج الولاء','Loyalty disabled'))" class="py-2 rounded-xl text-xs font-extrabold border" style="${!s.loyaltyEnabled ? 'background:var(--rm-danger-bg);color:var(--rm-danger);border-color:var(--rm-danger)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${L('إيقاف', 'Off')}</button>
             </div>
             ${s.loyaltyEnabled ? (ui.loyaltyEditing ? `
               <div class="space-y-2.5 pt-2 border-t" style="border-color:var(--rm-border)">
                 <div>
-                  <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">كل كام مبلغ مشتريات = 1 نقطة؟</label>
+                  <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('كل كام مبلغ مشتريات = 1 نقطة؟', 'Spend per 1 point')}</label>
                   <input type="number" min="1" value="${s.loyaltyEarnAmount}" oninput="state.settings.loyaltyEarnAmount=Math.max(1,parseNum(this.value)||10)" class="rm-input w-full rounded-xl px-3 py-2 outline-none" />
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                   <div>
-                    <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">كل كم نقطة؟</label>
+                    <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('كل كم نقطة؟', 'Points to redeem')}</label>
                     <input type="number" min="1" value="${s.loyaltyRedeemPoints}" oninput="state.settings.loyaltyRedeemPoints=Math.max(1,Math.floor(parseNum(this.value)||100))" class="rm-input w-full rounded-xl px-3 py-2 outline-none" />
                   </div>
                   <div>
-                    <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">تعمل كم فلوس؟</label>
+                    <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('تعمل كم فلوس؟', 'Voucher value')}</label>
                     <input type="number" min="1" value="${s.loyaltyRedeemValue}" oninput="state.settings.loyaltyRedeemValue=Math.max(1,parseNum(this.value)||20)" class="rm-input w-full rounded-xl px-3 py-2 outline-none" />
                   </div>
                 </div>
                 <div>
-                  <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">مدة صلاحية الفاوتشر (بالأيام)</label>
+                  <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('مدة صلاحية الفاوتشر (بالأيام)', 'Voucher validity (days)')}</label>
                   <input type="number" min="1" value="${s.loyaltyVoucherDays}" oninput="state.settings.loyaltyVoucherDays=Math.max(1,Math.floor(parseNum(this.value)||30))" class="rm-input w-full rounded-xl px-3 py-2 outline-none" />
                 </div>
               </div>
             ` : `
               <div class="rounded-xl p-3 border space-y-1.5" style="background:var(--rm-primary-soft);border-color:var(--rm-primary-light)">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-extrabold" style="color:var(--rm-primary)">✓ الإعدادات مثبتة ومفعّلة</span>
-                  <button type="button" onclick="ui.loyaltyEditing=true;render()" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold border" style="background:var(--rm-card);color:var(--rm-primary);border-color:var(--rm-primary-light)">✏️ تعديل</button>
+                  <span class="text-xs font-extrabold" style="color:var(--rm-primary)">${L('✓ الإعدادات مثبتة ومفعّلة', '✓ Settings active')}</span>
+                  <button type="button" onclick="ui.loyaltyEditing=true;render()" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold border" style="background:var(--rm-card);color:var(--rm-primary);border-color:var(--rm-primary-light)">${L('✏️ تعديل', '✏️ Edit')}</button>
                 </div>
-                <div class="text-xs font-bold">• كل ${fmtMoney(s.loyaltyEarnAmount)} مشتريات = 1 نقطة</div>
-                <div class="text-xs font-bold">• كل ${s.loyaltyRedeemPoints} نقطة = ${fmtMoney(s.loyaltyRedeemValue)} خصم</div>
-                <div class="text-xs font-bold">• مدة صلاحية الفاوتشر: ${s.loyaltyVoucherDays} يوم</div>
+                <div class="text-xs font-bold">${L(`• كل ${fmtMoney(s.loyaltyEarnAmount)} مشتريات = 1 نقطة`, `• Every ${fmtMoney(s.loyaltyEarnAmount)} spent = 1 pt`)}</div>
+                <div class="text-xs font-bold">${L(`• كل ${s.loyaltyRedeemPoints} نقطة = ${fmtMoney(s.loyaltyRedeemValue)} خصم`, `• Every ${s.loyaltyRedeemPoints} pts = ${fmtMoney(s.loyaltyRedeemValue)} off`)}</div>
+                <div class="text-xs font-bold">${L(`• مدة صلاحية الفاوتشر: ${s.loyaltyVoucherDays} يوم`, `• Voucher validity: ${s.loyaltyVoucherDays} days`)}</div>
               </div>
             `) : ''}
           </div>
@@ -1872,39 +1919,39 @@
           <!-- Return & Refund Policy Card -->
           <div class="rm-card rounded-2xl p-4 space-y-3">
             <div>
-              <h2 class="text-sm font-extrabold">📜 سياسة الإلغاء والاستبدال والاسترداد</h2>
-              <p class="text-xs mt-0.5" style="color:var(--rm-muted)">اختياري: عند تشغيلها تظهر السياسة تلقائياً في كل فاتورة.</p>
+              <h2 class="text-sm font-extrabold">📜 ${L('سياسة الإلغاء والاستبدال والاسترداد', 'Return & Refund Policy')}</h2>
+              <p class="text-xs mt-0.5" style="color:var(--rm-muted)">${L('اختياري: عند تشغيلها تظهر السياسة تلقائياً في كل فاتورة.', 'Optional: shown automatically on every receipt when enabled.')}</p>
             </div>
             <div class="grid grid-cols-2 gap-2">
-              <button type="button" onclick="state.settings.returnPolicyEnabled=true;ui.policyEditing=true;render();showToast('تم تشغيل سياسة الإلغاء والاسترداد')" class="py-2 rounded-xl text-xs font-extrabold border" style="${s.returnPolicyEnabled !== false ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">تشغيل</button>
-              <button type="button" onclick="state.settings.returnPolicyEnabled=false;ui.policyEditing=false;render();showToast('تم إيقاف ظهور السياسة في الفواتير')" class="py-2 rounded-xl text-xs font-extrabold border" style="${s.returnPolicyEnabled === false ? 'background:var(--rm-danger-bg);color:var(--rm-danger);border-color:var(--rm-danger)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">إيقاف</button>
+              <button type="button" onclick="state.settings.returnPolicyEnabled=true;ui.policyEditing=true;render();showToast(L('تم تشغيل سياسة الإلغاء والاسترداد','Policy enabled'))" class="py-2 rounded-xl text-xs font-extrabold border" style="${s.returnPolicyEnabled !== false ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${L('تشغيل', 'On')}</button>
+              <button type="button" onclick="state.settings.returnPolicyEnabled=false;ui.policyEditing=false;render();showToast(L('تم إيقاف ظهور السياسة في الفواتير','Policy hidden'))" class="py-2 rounded-xl text-xs font-extrabold border" style="${s.returnPolicyEnabled === false ? 'background:var(--rm-danger-bg);color:var(--rm-danger);border-color:var(--rm-danger)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${L('إيقاف', 'Off')}</button>
             </div>
             ${s.returnPolicyEnabled !== false ? (ui.policyEditing ? `
               <div class="space-y-2 pt-2 border-t" style="border-color:var(--rm-border)">
                 <div class="flex flex-wrap gap-1.5">
                   ${[
-                    ['مسترد بالكامل', 'مسترد بالكامل خلال 3 أيام بشرط بقاء المنتج بحالته الأصلية.'],
-                    ['مسترد خلال 7 أيام', 'الاسترجاع والاسترداد متاح خلال 7 أيام من الاستلام.'],
-                    ['مسترد خلال 14 يوم', 'الاسترجاع والاسترداد متاح خلال 14 يوم من الاستلام.'],
-                    ['استبدال فقط', 'الاستبدال فقط خلال 3 أيام من الاستلام بدون استرداد نقدي.'],
-                    ['غير مسترد', 'الطلبات المؤكدة غير قابلة للاسترداد أو الاستبدال.'],
-                    ['العربون غير مسترد', 'العربون غير مسترد في حالة إلغاء الطلب من العميل.'],
+                    [L('مسترد بالكامل', 'Full Refund'), L('مسترد بالكامل خلال 3 أيام بشرط بقاء المنتج بحالته الأصلية.', 'Full refund within 3 days in original condition.')],
+                    [L('مسترد خلال 7 أيام', '7-Day Refund'), L('الاسترجاع والاسترداد متاح خلال 7 أيام من الاستلام.', 'Returns accepted within 7 days of delivery.')],
+                    [L('مسترد خلال 14 يوم', '14-Day Refund'), L('الاسترجاع والاسترداد متاح خلال 14 يوم من الاستلام.', 'Returns accepted within 14 days of delivery.')],
+                    [L('استبدال فقط', 'Exchange Only'), L('الاستبدال فقط خلال 3 أيام من الاستلام بدون استرداد نقدي.', 'Exchange only within 3 days; no cash refunds.')],
+                    [L('غير مسترد', 'Non-refundable'), L('الطلبات المؤكدة غير قابلة للاسترداد أو الاستبدال.', 'Confirmed orders are non-refundable.')],
+                    [L('العربون غير مسترد', 'Deposit Non-refundable'), L('العربون غير مسترد في حالة إلغاء الطلب من العميل.', 'Deposit is non-refundable upon cancellation.')],
                   ].map(([lbl, txt]) => `<button type="button" onclick="state.settings.returnPolicy='${txt}';render()" class="px-2.5 py-1 rounded-full text-[11px] font-bold border" style="${(s.returnPolicy || '').trim() === txt ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${lbl}</button>`).join('')}
                 </div>
-                <textarea id="setReturnPolicy" rows="2" oninput="state.settings.returnPolicy=this.value" placeholder="اكتب سياسة الإلغاء والاسترداد الخاصة بمتجرك..." class="rm-input w-full rounded-xl px-3 py-2 outline-none text-xs">${esc(s.returnPolicy || '')}</textarea>
+                <textarea id="setReturnPolicy" rows="2" oninput="state.settings.returnPolicy=this.value" placeholder="${L('اكتب سياسة الإلغاء والاسترداد الخاصة بمتجرك...', 'Write your return & refund policy...')}" class="rm-input w-full rounded-xl px-3 py-2 outline-none text-xs">${esc(s.returnPolicy || '')}</textarea>
               </div>
             ` : `
               <div class="rounded-xl p-3 border space-y-1.5" style="background:var(--rm-primary-soft);border-color:var(--rm-primary-light)">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-extrabold" style="color:var(--rm-primary)">✓ السياسة مثبتة وتظهر في كل الفواتير</span>
-                  <button type="button" onclick="ui.policyEditing=true;render()" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold border" style="background:var(--rm-card);color:var(--rm-primary);border-color:var(--rm-primary-light)">✏️ تعديل</button>
+                  <span class="text-xs font-extrabold" style="color:var(--rm-primary)">${L('✓ السياسة مثبتة وتظهر في كل الفواتير', '✓ Policy active on all receipts')}</span>
+                  <button type="button" onclick="ui.policyEditing=true;render()" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold border" style="background:var(--rm-card);color:var(--rm-primary);border-color:var(--rm-primary-light)">${L('✏️ تعديل', '✏️ Edit')}</button>
                 </div>
-                <div class="text-xs font-semibold leading-relaxed">${esc(s.returnPolicy || 'لم يتم كتابة نص السياسة بعد.')}</div>
+                <div class="text-xs font-semibold leading-relaxed">${esc(s.returnPolicy || L('لم يتم كتابة نص السياسة بعد.', 'No policy text entered yet.'))}</div>
               </div>
             `) : ''}
           </div>
 
-          <button onclick="saveSettingsForm()" class="w-full py-3 rounded-xl text-white text-sm font-extrabold" style="background:var(--rm-primary)">حفظ الإعدادات</button>
+          <button onclick="saveSettingsForm()" class="w-full py-3 rounded-xl text-white text-sm font-extrabold" style="background:var(--rm-primary)">${L('حفظ الإعدادات', 'Save Settings')}</button>
         </div>`;
     }
 
@@ -1912,7 +1959,7 @@
       const file = e.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => { state.settings.logoUri = reader.result; render(); showToast('تم تحديث لوجو المتجر — افتح أي إيصال للمعاينة'); };
+      reader.onload = () => { state.settings.logoUri = reader.result; render(); showToast(L('تم تحديث لوجو المتجر — افتح أي إيصال للمعاينة', 'Logo updated — open any receipt to preview')); };
       reader.readAsDataURL(file);
     }
 
@@ -1920,7 +1967,7 @@
       const file = e.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => { state.settings.qrImageUri = reader.result; state.settings.qrMode = 'upload'; render(); showToast('تم رفع صورة QR — ظاهرة الآن في المعاينة وعلى الإيصالات'); };
+      reader.onload = () => { state.settings.qrImageUri = reader.result; state.settings.qrMode = 'upload'; render(); showToast(L('تم رفع صورة QR — ظاهرة الآن في المعاينة وعلى الإيصالات', 'QR image uploaded — now shown on receipts')); };
       reader.readAsDataURL(file);
     }
 
@@ -1933,12 +1980,12 @@
       if (nameEl && nameEl.value.trim()) state.settings.storeName = nameEl.value.trim();
       if (openCashEl) state.settings.openingCash = Math.max(0, parseNum(openCashEl.value));
       if (linkEl) state.settings.storeLink = linkEl.value.trim();
-      if (labelEl) state.settings.qrLabel = labelEl.value.trim() || 'امسح للتواصل مع المتجر';
+      if (labelEl) state.settings.qrLabel = labelEl.value.trim() || L('امسح للتواصل مع المتجر', 'Scan to contact store');
       if (polEl) state.settings.returnPolicy = polEl.value.trim();
       saveState();
       ui.loyaltyEditing = false;
       ui.policyEditing = false;
-      showToast('تم حفظ الإعدادات');
+      showToast(L('تم حفظ الإعدادات', 'Settings saved'));
       render();
     }
 
