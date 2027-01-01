@@ -5,7 +5,7 @@ import {
   BarChart3,
   ClipboardList,
   Package,
-  PlusCircle,
+  Plus,
   Users,
 } from 'lucide-react-native';
 import { useApp } from '@/context/AppContext';
@@ -19,13 +19,13 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarHideOnKeyboard: true,
-        tabBarActiveTintColor: colors.primary,
+        tabBarActiveTintColor: '#0E4439',
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: {
           backgroundColor: colors.tabBarBg,
           borderTopColor: colors.border,
           borderTopWidth: 1,
-          height: Platform.OS === 'ios' ? 86 : 66,
+          height: Platform.OS === 'ios' ? 86 : 68,
           paddingTop: 6,
           paddingBottom: Platform.OS === 'ios' ? 24 : 8,
         },
@@ -52,15 +52,15 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="create"
         options={{
-          title: tr(language, 'جديد', 'New'),
+          title: '',
           tabBarIcon: ({ focused }) => (
             <View
               style={[
                 styles.createIcon,
-                { backgroundColor: focused ? colors.primaryDark : colors.primary },
+                { backgroundColor: focused ? '#0B352D' : '#0E4439' },
               ]}
             >
-              <PlusCircle size={24} color={colors.textInverse} />
+              <Plus size={26} color="#FFFFFF" strokeWidth={2.6} />
             </View>
           ),
         }}
@@ -85,11 +85,16 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   createIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 2,
+    marginBottom: 14,
+    shadowColor: '#0E4439',
+    shadowOpacity: 0.28,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
   },
 });

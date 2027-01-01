@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Bell, Crown, Settings } from 'lucide-react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Bell, Crown, User } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { RADIUS, SPACING } from '@/config/theme';
 import { useApp } from '@/context/AppContext';
@@ -15,7 +15,7 @@ interface ScreenHeaderProps {
 
 export function ScreenHeader({ title, subtitle, rightSlot }: ScreenHeaderProps) {
   const router = useRouter();
-  const { subscription, colors, refreshTick, language } = useApp();
+  const { settings, subscription, colors, refreshTick, language } = useApp();
   const [dueRemindersCount, setDueRemindersCount] = useState(0);
 
   useEffect(() => {
@@ -125,10 +125,39 @@ export function ScreenHeader({ title, subtitle, rightSlot }: ScreenHeaderProps) 
 
         <Pressable
           onPress={() => router.push('/settings')}
-          style={[styles.iconBtn, { backgroundColor: colors.headerControlBg }]}
-          accessibilityLabel={tr(language, 'الإعدادات', 'Settings')}
+          style={[
+            styles.iconBtn,
+            {
+              borderRadius: 99,
+              overflow: 'visible',
+              backgroundColor: 'rgba(14, 68, 57, 0.14)',
+              borderWidth: 1.5,
+              borderColor: 'rgba(209, 250, 229, 0.5)',
+            },
+          ]}
+          accessibilityLabel={tr(language, 'حساب المتجر والإعدادات', 'Store account & settings')}
         >
-          <Settings size={18} color={colors.headerText} />
+          {settings?.logoUri ? (
+            <Image
+              source={{ uri: settings.logoUri }}
+              style={{ width: 32, height: 32, borderRadius: 16 }}
+            />
+          ) : (
+            <User size={18} color={colors.headerText} />
+          )}
+          <View
+            style={{
+              position: 'absolute',
+              top: -2,
+              right: -2,
+              width: 10,
+              height: 10,
+              borderRadius: 5,
+              backgroundColor: '#10B981',
+              borderWidth: 1.5,
+              borderColor: colors.headerBg,
+            }}
+          />
         </Pressable>
       </View>
     </View>

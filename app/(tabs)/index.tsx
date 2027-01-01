@@ -25,6 +25,8 @@ import {
   Plus,
   PlusCircle,
   Receipt,
+  RotateCcw,
+  ShoppingBag,
   Sparkles,
   Trash2,
   TrendingDown,
@@ -522,17 +524,45 @@ export default function ProfitsScreen() {
             </View>
           ) : null}
 
-          {/* كارت صافي الربح والخسارة */}
+          {/* كارت صافي الربح والخسارة — تصميم زمردي راقٍ */}
           <View
             style={[
               styles.heroCard,
               CARD_ELEVATION,
               {
-                backgroundColor: activeIsPos ? colors.heroProfitBg : colors.heroLossBg,
-                shadowColor: colors.shadowColor,
+                backgroundColor: activeIsPos ? '#0E4439' : colors.heroLossBg,
+                borderRadius: 22,
+                overflow: 'hidden',
+                shadowColor: '#0E4439',
               },
             ]}
           >
+            {/* لمسة إضاءة خلفية ناعمة */}
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                top: -40,
+                left: -40,
+                width: 150,
+                height: 150,
+                borderRadius: 75,
+                backgroundColor: 'rgba(16,185,129,0.16)',
+              }}
+            />
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                bottom: -50,
+                right: -30,
+                width: 130,
+                height: 130,
+                borderRadius: 65,
+                backgroundColor: 'rgba(209,250,229,0.08)',
+              }}
+            />
+
             <View style={styles.heroTopRow}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
                 <Pressable
@@ -542,7 +572,7 @@ export default function ProfitsScreen() {
                     width: 28,
                     height: 28,
                     borderRadius: RADIUS.full,
-                    backgroundColor: 'rgba(255,255,255,0.16)',
+                    backgroundColor: 'rgba(255,255,255,0.14)',
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
@@ -561,9 +591,11 @@ export default function ProfitsScreen() {
               <View
                 style={{
                   flexDirection: 'row',
-                  backgroundColor: 'rgba(9,15,26,0.28)',
+                  backgroundColor: 'rgba(0,0,0,0.22)',
                   borderRadius: RADIUS.full,
                   padding: 2,
+                  borderWidth: 1,
+                  borderColor: 'rgba(255,255,255,0.14)',
                 }}
               >
                 <Pressable
@@ -575,7 +607,7 @@ export default function ProfitsScreen() {
                     backgroundColor: !isAccrual ? '#FFFFFF' : 'transparent',
                   }}
                 >
-                  <Text style={{ fontSize: 10, fontWeight: '800', color: !isAccrual ? '#0E222E' : 'rgba(255,255,255,0.82)' }}>
+                  <Text style={{ fontSize: 10, fontWeight: '800', color: !isAccrual ? '#0E4439' : 'rgba(255,255,255,0.85)' }}>
                     {tr(language, 'كاش فعلي', 'Cash')}
                   </Text>
                 </Pressable>
@@ -588,7 +620,7 @@ export default function ProfitsScreen() {
                     backgroundColor: isAccrual ? '#FFFFFF' : 'transparent',
                   }}
                 >
-                  <Text style={{ fontSize: 10, fontWeight: '800', color: isAccrual ? '#0E222E' : 'rgba(255,255,255,0.82)' }}>
+                  <Text style={{ fontSize: 10, fontWeight: '800', color: isAccrual ? '#0E4439' : 'rgba(255,255,255,0.85)' }}>
                     {tr(language, 'شامل الآجل', 'Incl. Credit')}
                   </Text>
                 </Pressable>
@@ -609,9 +641,9 @@ export default function ProfitsScreen() {
                   </Text>
                 ) : null}
               </View>
-              <View style={styles.marginBadge}>
+              <View style={[styles.marginBadge, { backgroundColor: 'rgba(255,255,255,0.14)', borderColor: 'rgba(255,255,255,0.22)' }]}>
                 {activeIsPos ? (
-                  <TrendingUp size={13} color="#99F6E4" />
+                  <TrendingUp size={13} color="#A7F3D0" />
                 ) : (
                   <TrendingDown size={13} color="#FECACA" />
                 )}
@@ -621,31 +653,21 @@ export default function ProfitsScreen() {
               </View>
             </View>
 
-            <View style={styles.pnlBreakdown}>
-              <View style={styles.pnlCol}>
-                <Text style={styles.pnlColLabel}>
-                  {isAccrual ? tr(language, 'إجمالي البيع', 'Total Sales') : tr(language, 'المحصّل', 'Collected')}
-                </Text>
-                <Text style={styles.pnlColVal}>{fmtPriv(activeSales)}</Text>
-              </View>
-              <View style={styles.pnlDivider} />
-              <View style={styles.pnlCol}>
-                <Text style={styles.pnlColLabel}>{tr(language, 'تكلفة البضاعة', 'COGS')}</Text>
-                <Text style={styles.pnlColVal}>- {fmtPriv(cogsVal)}</Text>
-              </View>
-              <View style={styles.pnlDivider} />
-              <View style={styles.pnlCol}>
-                <Text style={styles.pnlColLabel}>{tr(language, 'المصاريف', 'Expenses')}</Text>
-                <Text style={styles.pnlColVal}>- {fmtPriv(expVal)}</Text>
-              </View>
-            </View>
-
             <Pressable
               onPress={() => {
                 setGoalInput(monthlyGoal > 0 ? String(monthlyGoal) : '');
                 setGoalModalOpen(true);
               }}
-              style={{ marginTop: 4, gap: 4 }}
+              style={{
+                borderRadius: RADIUS.full,
+                borderWidth: monthlyGoal > 0 ? 0 : 1,
+                borderStyle: monthlyGoal > 0 ? 'solid' : 'dashed',
+                borderColor: 'rgba(255,255,255,0.34)',
+                paddingVertical: monthlyGoal > 0 ? 2 : 6,
+                paddingHorizontal: monthlyGoal > 0 ? 0 : 12,
+                alignSelf: monthlyGoal > 0 ? 'stretch' : 'center',
+                gap: 4,
+              }}
             >
               {monthlyGoal > 0 ? (
                 <>
@@ -658,28 +680,64 @@ export default function ProfitsScreen() {
                     </Text>
                   </View>
                   <View style={{ height: 6, borderRadius: RADIUS.full, backgroundColor: 'rgba(255,255,255,0.22)', overflow: 'hidden' }}>
-                    <View style={{ height: '100%', width: `${goalPct}%`, borderRadius: RADIUS.full, backgroundColor: '#FFFFFF' }} />
+                    <View style={{ height: '100%', width: `${goalPct}%`, borderRadius: RADIUS.full, backgroundColor: '#6EE7B7' }} />
                   </View>
                 </>
               ) : (
-                <Text style={{ fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.82)', textAlign: 'right' }}>
-                  {tr(language, '+ حدّد هدف ربح شهري اختياري', '+ Set optional monthly profit goal')}
+                <Text style={{ fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.92)' }}>
+                  {tr(language, '+ حدّد هدف الأرباح الشهري', '+ Set monthly profit goal')}
                 </Text>
               )}
             </Pressable>
+
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <View style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 12, paddingVertical: 8, paddingHorizontal: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}>
+                <Text style={{ fontSize: 10, color: 'rgba(255,255,255,0.75)', fontWeight: '600' }}>
+                  {isAccrual ? tr(language, 'إجمالي البيع', 'Total Sales') : tr(language, 'المحصّل', 'Collected')}
+                </Text>
+                <Text style={{ fontSize: 13, fontWeight: '900', color: '#A7F3D0', marginTop: 2 }} numberOfLines={1}>
+                  {fmtPriv(activeSales)}
+                </Text>
+              </View>
+              <View style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 12, paddingVertical: 8, paddingHorizontal: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}>
+                <Text style={{ fontSize: 10, color: 'rgba(255,255,255,0.75)', fontWeight: '600' }}>
+                  {tr(language, 'تكلفة البضاعة', 'COGS')}
+                </Text>
+                <Text style={{ fontSize: 13, fontWeight: '900', color: '#FFFFFF', marginTop: 2 }} numberOfLines={1}>
+                  - {fmtPriv(cogsVal)}
+                </Text>
+              </View>
+              <View style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 12, paddingVertical: 8, paddingHorizontal: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}>
+                <Text style={{ fontSize: 10, color: 'rgba(255,255,255,0.75)', fontWeight: '600' }}>
+                  {tr(language, 'المصاريف', 'Expenses')}
+                </Text>
+                <Text style={{ fontSize: 13, fontWeight: '900', color: '#FDE68A', marginTop: 2 }} numberOfLines={1}>
+                  - {fmtPriv(expVal)}
+                </Text>
+              </View>
+            </View>
           </View>
 
-          {/* 3 مؤشرات سريعة */}
+          {/* 3 مؤشرات سريعة بأيقونات هادية */}
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <View style={[cardStyle, { flex: 1, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 8, gap: 2 }]}>
+            <View style={[cardStyle, { flex: 1, alignItems: 'center', paddingVertical: 12, paddingHorizontal: 6, gap: 4 }]}>
+              <View style={{ width: 28, height: 28, borderRadius: 9, backgroundColor: '#E6F4F1', alignItems: 'center', justifyContent: 'center' }}>
+                <ShoppingBag size={14} color="#0E4439" />
+              </View>
               <Text style={{ fontSize: 11, fontWeight: '600', color: colors.textMuted }}>{tr(language, 'الطلبات', 'Orders')}</Text>
               <Text style={{ fontSize: 16, fontWeight: '900', color: colors.text }}>{summary?.ordersCount ?? 0}</Text>
             </View>
-            <View style={[cardStyle, { flex: 1, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 8, gap: 2 }]}>
+            <View style={[cardStyle, { flex: 1, alignItems: 'center', paddingVertical: 12, paddingHorizontal: 6, gap: 4 }]}>
+              <View style={{ width: 28, height: 28, borderRadius: 9, backgroundColor: '#EEF2FF', alignItems: 'center', justifyContent: 'center' }}>
+                <Receipt size={14} color="#4F46E5" />
+              </View>
               <Text style={{ fontSize: 11, fontWeight: '600', color: colors.textMuted }}>{tr(language, 'متوسط الطلب', 'Avg Order')}</Text>
               <Text style={{ fontSize: 15, fontWeight: '900', color: colors.text }} numberOfLines={1}>{fmtPriv(avgOrder)}</Text>
             </View>
-            <View style={[cardStyle, { flex: 1, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 8, gap: 2 }]}>
+            <View style={[cardStyle, { flex: 1, alignItems: 'center', paddingVertical: 12, paddingHorizontal: 6, gap: 4 }]}>
+              <View style={{ width: 28, height: 28, borderRadius: 9, backgroundColor: '#FEF2F2', alignItems: 'center', justifyContent: 'center' }}>
+                <RotateCcw size={14} color="#DC2626" />
+              </View>
               <Text style={{ fontSize: 11, fontWeight: '600', color: colors.textMuted }}>{tr(language, 'المرتجعات', 'Returns')}</Text>
               <Text style={{ fontSize: 16, fontWeight: '900', color: (summary?.returnedCount ?? 0) > 0 ? colors.danger : colors.text }}>
                 {summary?.returnedCount ?? 0}
@@ -695,18 +753,18 @@ export default function ProfitsScreen() {
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                backgroundColor: colors.warningBg,
+                backgroundColor: '#FFFBEB',
                 borderWidth: 1,
-                borderColor: 'rgba(245,158,11,0.45)',
-                borderRadius: RADIUS.md,
-                paddingHorizontal: 12,
-                paddingVertical: 10,
+                borderColor: '#FDE68A',
+                borderRadius: 14,
+                paddingHorizontal: 14,
+                paddingVertical: 11,
               }}
             >
-              <Text style={{ fontSize: 12, fontWeight: '800', color: colors.warning }}>
-                {tr(language, `🔔 ${dueCount} طلب آجل حان ميعادهم • عرض`, `🔔 ${dueCount} credit orders due • View`)}
+              <Text style={{ fontSize: 12, fontWeight: '800', color: '#92400E' }}>
+                {tr(language, `⚠️ ${dueCount} طلب آجل حان موعده • عرض التفاصيل`, `⚠️ ${dueCount} credit orders due • View details`)}
               </Text>
-              <ChevronLeft size={15} color={colors.warning} />
+              <ChevronLeft size={15} color="#92400E" />
             </Pressable>
           ) : lowStockCount > 0 ? (
             <Pressable
@@ -718,9 +776,9 @@ export default function ProfitsScreen() {
                 backgroundColor: colors.dangerBg,
                 borderWidth: 1,
                 borderColor: 'rgba(220,38,38,0.35)',
-                borderRadius: RADIUS.md,
-                paddingHorizontal: 12,
-                paddingVertical: 10,
+                borderRadius: 14,
+                paddingHorizontal: 14,
+                paddingVertical: 11,
               }}
             >
               <Text style={{ fontSize: 12, fontWeight: '800', color: colors.danger }}>
@@ -730,73 +788,91 @@ export default function ProfitsScreen() {
             </Pressable>
           ) : null}
 
-          {/* كارت إجمالي رأس المال */}
-          <View style={cardStyle}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-              <View style={styles.cardTitleRow}>
-                <Wallet size={18} color={colors.primary} />
-                <Text style={[styles.cardTitle, { color: colors.text }]}>
-                  {tr(language, 'إجمالي راس مالك', 'Total Capital')}
-                </Text>
-              </View>
-              <Text style={{ fontSize: 19, fontWeight: '900', color: colors.text }}>
-                {fmtPriv(capital?.totalCapital ?? 0)}
-              </Text>
-            </View>
+          {/* كارت إجمالي راس مالك مع شريط توزيع ملوّن */}
+          {(() => {
+            const cashV = Math.max(0, capital?.netCash ?? 0);
+            const stockV = Math.max(0, capital?.inventoryCostValue ?? 0);
+            const creditV = Math.max(0, capital?.customerReceivables ?? 0);
+            const sumBar = cashV + stockV + creditV || 1;
+            const cashPct = (cashV / sumBar) * 100;
+            const stockPct = (stockV / sumBar) * 100;
+            const creditPct = (creditV / sumBar) * 100;
+            return (
+              <View style={[cardStyle, { gap: 12 }]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                  <View style={styles.cardTitleRow}>
+                    <Wallet size={18} color="#0E4439" />
+                    <Text style={[styles.cardTitle, { color: colors.text }]}>
+                      {tr(language, 'إجمالي راس مالك', 'Total Capital')}
+                    </Text>
+                  </View>
+                  <Text style={{ fontSize: 19, fontWeight: '900', color: colors.text }}>
+                    {fmtPriv(capital?.totalCapital ?? 0)}
+                  </Text>
+                </View>
 
-            <View style={styles.capitalGrid}>
-              <Pressable
-                onPress={() => {
-                  setCashInput(String(settings?.openingCash ?? 0));
-                  setCashModalOpen(true);
-                }}
-                style={[
-                  styles.capitalBox,
-                  { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-                ]}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-                  <Text style={[styles.capitalBoxLabel, { color: colors.textMuted }]}>
-                    {tr(language, 'صافي الكاش', 'Net Cash')}
-                  </Text>
-                  <Text style={{ fontSize: 11, color: colors.textMuted }}>✎</Text>
+                {/* شريط توزيع رأس المال */}
+                <View style={{ height: 10, borderRadius: 99, overflow: 'hidden', flexDirection: 'row', backgroundColor: '#F1F5F9' }}>
+                  {cashV > 0 ? <View style={{ width: `${cashPct}%`, backgroundColor: '#10B981' }} /> : null}
+                  {stockV > 0 ? <View style={{ width: `${stockPct}%`, backgroundColor: '#A855F7' }} /> : null}
+                  {creditV > 0 ? <View style={{ width: `${creditPct}%`, backgroundColor: '#F59E0B' }} /> : null}
                 </View>
-                <Text style={[styles.capitalBoxVal, { color: colors.text }]}>
-                  {fmtPriv(capital?.netCash ?? 0)}
-                </Text>
-              </Pressable>
-              <View
-                style={[
-                  styles.capitalBox,
-                  { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-                ]}
-              >
-                <Text style={[styles.capitalBoxLabel, { color: colors.textMuted }]}>
-                  {tr(language, 'مخزون بالتكلفة', 'Stock Value')}
-                </Text>
-                <Text style={[styles.capitalBoxVal, { color: colors.text }]}>
-                  {fmtPriv(capital?.inventoryCostValue ?? 0)}
-                </Text>
+
+                <View style={styles.capitalGrid}>
+                  <Pressable
+                    onPress={() => {
+                      setCashInput(String(settings?.openingCash ?? 0));
+                      setCashModalOpen(true);
+                    }}
+                    style={[
+                      styles.capitalBox,
+                      { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' },
+                    ]}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                      <Text style={[styles.capitalBoxLabel, { color: '#047857', fontWeight: '800' }]}>
+                        {tr(language, 'صافي الكاش', 'Net Cash')}
+                      </Text>
+                      <Text style={{ fontSize: 11, color: '#047857' }}>✎</Text>
+                    </View>
+                    <Text style={[styles.capitalBoxVal, { color: '#065F46' }]}>
+                      {fmtPriv(capital?.netCash ?? 0)}
+                    </Text>
+                  </Pressable>
+                  <View
+                    style={[
+                      styles.capitalBox,
+                      { backgroundColor: '#FAF5FF', borderColor: '#E9D5FF' },
+                    ]}
+                  >
+                    <Text style={[styles.capitalBoxLabel, { color: '#7E22CE', fontWeight: '800' }]}>
+                      {tr(language, 'مخزون بالتكلفة', 'Stock Value')}
+                    </Text>
+                    <Text style={[styles.capitalBoxVal, { color: '#6B21A8' }]}>
+                      {fmtPriv(capital?.inventoryCostValue ?? 0)}
+                    </Text>
+                  </View>
+                  <Pressable
+                    onPress={() => router.push({ pathname: '/(tabs)/orders', params: { filter: 'credit_deposit' } })}
+                    style={[
+                      styles.capitalBox,
+                      { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' },
+                    ]}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                      <Text style={[styles.capitalBoxLabel, { color: '#B45309', fontWeight: '800' }]}>
+                        {tr(language, 'آجل عملاء', 'Credit Due')}
+                      </Text>
+                      <ChevronLeft size={12} color="#B45309" />
+                    </View>
+                    <Text style={[styles.capitalBoxVal, { color: '#92400E' }]}>
+                      {fmtPriv(capital?.customerReceivables ?? 0)}
+                    </Text>
+                  </Pressable>
+                </View>
               </View>
-              <Pressable
-                onPress={() => router.push({ pathname: '/(tabs)/orders', params: { filter: 'credit_deposit' } })}
-                style={[
-                  styles.capitalBox,
-                  { backgroundColor: colors.warningBg, borderColor: 'rgba(245,158,11,0.45)' },
-                ]}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-                  <Text style={[styles.capitalBoxLabel, { color: colors.warning, fontWeight: '800' }]}>
-                    {tr(language, 'آجل عملاء', 'Credit Due')}
-                  </Text>
-                  <ChevronLeft size={12} color={colors.warning} />
-                </View>
-                <Text style={[styles.capitalBoxVal, { color: colors.warning }]}>
-                  {fmtPriv(capital?.customerReceivables ?? 0)}
-                </Text>
-              </Pressable>
-            </View>
-          </View>
+            );
+          })()}
 
           {/* زر تسجيل مصروف سريع بعرض الشاشة */}
           <Pressable
@@ -808,15 +884,14 @@ export default function ProfitsScreen() {
                 width: '100%',
                 flexDirection: 'row',
                 justifyContent: 'center',
-                gap: 10,
-                backgroundColor: colors.heroCapitalBg,
-                shadowColor: colors.shadowColor,
+                gap: 8,
+                backgroundColor: '#0E4439',
+                borderRadius: 14,
+                shadowColor: '#0E4439',
               },
             ]}
           >
-            <View style={[styles.quickExpIcon, { backgroundColor: colors.primary }]}>
-              <Plus size={18} color="#FFFFFF" />
-            </View>
+            <Plus size={18} color="#FFFFFF" strokeWidth={2.6} />
             <Text style={styles.quickExpTitle}>
               {tr(language, 'تسجيل مصروف سريع', 'Quick Expense')}
             </Text>
