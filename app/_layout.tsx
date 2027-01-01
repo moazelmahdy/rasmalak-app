@@ -4,6 +4,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppProvider, useApp } from '@/context/AppContext';
+import { OnboardingModal } from '@/components/OnboardingModal';
 import { ensureRTL } from '@/utils/rtl';
 
 ensureRTL();
@@ -77,6 +78,7 @@ function RootNavigator() {
           }}
         />
       </Stack>
+      <OnboardingModal />
     </>
   );
 }

@@ -34,6 +34,7 @@ async function persistMerchantAccount(userId: string, email: string | null): Pro
         },
         { onConflict: 'user_id' }
       );
+      await syncCloudProStatus();
     } catch {
       // Non-fatal: local account linkage already saved.
     }
@@ -208,5 +209,47 @@ export async function syncCurrentSession(): Promise<{ userId: string | null; ema
   } catch {
     const settings = await getStoreSettings();
     return { userId: settings.accountUserId, email: settings.accountEmail };
+  }
+}
+
+export async function syncCloudProStatus(): Promise<{
+  synced: boolean;
+  isPro: boolean;
+  proExpiresAt: string | null;
+}> {
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    const settings = await getStoreSettings();
+    return { synced: false, isPro: settings.isProSubscribed, proExpiresAt: null };
+  }
+
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const userId = sessionData.session?.user?.id;
+    if (!userId) {
+      const settings = await getStoreSettings();
+      return { synced: false, isPro: settings.isProSubscribed, proExpiresAt: null };
+    }
+
+    const { data, error } = await supabase
+      .from('merchant_profiles')
+      .select('plan_tier, pro_expires_at')
+      .eq('user_id', userId)
+      .single();
+
+    if (error || !data) {
+      const settings = await getStoreSettings();
+      return { synced: false, isPro: settings.isProSubscribed, proExpiresAt: null };
+    }
+
+    const expiresAt = typeof data.pro_expires_at === 'string' ? data.pro_expires_at : null;
+    const isNotExpired = !expiresAt || new Date(expiresAt).getTime() > Date.now();
+    const isPro = data.plan_tier === 'pro' && isNotExpired;
+
+    await updateStoreSettings({ isProSubscribed: isPro });
+    return { synced: true, isPro, proExpiresAt: expiresAt };
+  } catch {
+    const settings = await getStoreSettings();
+    return { synced: false, isPro: settings.isProSubscribed, proExpiresAt: null };
   }
 }

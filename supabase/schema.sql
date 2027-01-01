@@ -5,9 +5,16 @@
 create table if not exists public.merchant_profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
   store_name text not null default 'متجري',
+  plan_tier text not null default 'free' check (plan_tier in ('free', 'pro')),
+  pro_expires_at timestamptz,
   trial_started_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.merchant_profiles
+  add column if not exists plan_tier text not null default 'free';
+alter table public.merchant_profiles
+  add column if not exists pro_expires_at timestamptz;
 
 alter table public.merchant_profiles enable row level security;
 
@@ -21,7 +28,7 @@ drop policy if exists "merchants_insert_own_profile" on public.merchant_profiles
 create policy "merchants_insert_own_profile"
   on public.merchant_profiles
   for insert
-  with check (auth.uid() = user_id);
+  with check (auth.uid() = user_id and plan_tier = 'free' and pro_expires_at is null);
 
 drop policy if exists "merchants_update_own_profile" on public.merchant_profiles;
 create policy "merchants_update_own_profile"
@@ -29,6 +36,25 @@ create policy "merchants_update_own_profile"
   for update
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
+
+create or replace function public.prevent_client_pro_escalation()
+returns trigger
+language plpgsql
+as $$
+begin
+  if current_setting('role', true) = 'authenticated' then
+    new.plan_tier := old.plan_tier;
+    new.pro_expires_at := old.pro_expires_at;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_prevent_client_pro_escalation on public.merchant_profiles;
+create trigger trg_prevent_client_pro_escalation
+  before update on public.merchant_profiles
+  for each row
+  execute function public.prevent_client_pro_escalation();
 
 create table if not exists public.merchant_backups (
   user_id uuid primary key references auth.users(id) on delete cascade,

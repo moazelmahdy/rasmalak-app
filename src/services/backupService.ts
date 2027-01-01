@@ -12,6 +12,7 @@ export interface BackupSnapshot {
     products: Record<string, unknown>[];
     stock_movements: Record<string, unknown>[];
     customers: Record<string, unknown>[];
+    customer_vouchers?: Record<string, unknown>[];
     orders: Record<string, unknown>[];
     order_items: Record<string, unknown>[];
     expenses: Record<string, unknown>[];
@@ -26,6 +27,7 @@ export async function buildLocalSnapshot(): Promise<BackupSnapshot> {
     products,
     stock_movements,
     customers,
+    customer_vouchers,
     orders,
     order_items,
     expenses,
@@ -34,19 +36,21 @@ export async function buildLocalSnapshot(): Promise<BackupSnapshot> {
     db.getAllAsync<Record<string, unknown>>('SELECT * FROM products ORDER BY id ASC'),
     db.getAllAsync<Record<string, unknown>>('SELECT * FROM stock_movements ORDER BY id ASC'),
     db.getAllAsync<Record<string, unknown>>('SELECT * FROM customers ORDER BY id ASC'),
+    db.getAllAsync<Record<string, unknown>>('SELECT * FROM customer_vouchers ORDER BY id ASC'),
     db.getAllAsync<Record<string, unknown>>('SELECT * FROM orders ORDER BY id ASC'),
     db.getAllAsync<Record<string, unknown>>('SELECT * FROM order_items ORDER BY id ASC'),
     db.getAllAsync<Record<string, unknown>>('SELECT * FROM expenses ORDER BY id ASC'),
   ]);
 
   return {
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     data: {
       store_settings,
       products,
       stock_movements,
       customers,
+      customer_vouchers,
       orders,
       order_items,
       expenses,
@@ -66,6 +70,10 @@ function asNum(v: unknown, fallback = 0): number {
   return typeof v === 'number' && Number.isFinite(v) ? v : fallback;
 }
 
+function asNullableNum(v: unknown): number | null {
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+}
+
 export async function restoreFromSnapshot(snapshot: BackupSnapshot): Promise<void> {
   if (!snapshot?.data) {
     throw new Error('ملف النسخة الاحتياطية غير صالح.');
@@ -81,6 +89,7 @@ export async function restoreFromSnapshot(snapshot: BackupSnapshot): Promise<voi
       DELETE FROM expenses;
       DELETE FROM stock_movements;
       DELETE FROM orders;
+      DELETE FROM customer_vouchers;
       DELETE FROM products;
       DELETE FROM customers;
     `);
@@ -98,9 +107,15 @@ export async function restoreFromSnapshot(snapshot: BackupSnapshot): Promise<voi
           qr_image_uri = ?,
           qr_label = ?,
           return_policy = ?,
+          return_policy_enabled = ?,
           default_template = ?,
           opening_cash = ?,
           theme_mode = ?,
+          loyalty_enabled = ?,
+          loyalty_earn_amount = ?,
+          loyalty_redeem_points = ?,
+          loyalty_redeem_value = ?,
+          loyalty_voucher_days = ?,
           updated_at = ?
         WHERE id = 1`,
         [
@@ -113,9 +128,15 @@ export async function restoreFromSnapshot(snapshot: BackupSnapshot): Promise<voi
           asNullableStr(s.qr_image_uri),
           asStr(s.qr_label, 'امسح للتواصل مع المتجر'),
           asStr(s.return_policy, current.returnPolicy),
+          asNum(s.return_policy_enabled, 1),
           asStr(s.default_template, 'whatsapp_card'),
           asNum(s.opening_cash, 0),
           s.theme_mode === 'dark' ? 'dark' : 'light',
+          asNum(s.loyalty_enabled, 0),
+          asNum(s.loyalty_earn_amount, 10),
+          asNum(s.loyalty_redeem_points, 100),
+          asNum(s.loyalty_redeem_value, 20),
+          asNum(s.loyalty_voucher_days, 30),
           new Date().toISOString(),
         ]
       );
@@ -125,8 +146,8 @@ export async function restoreFromSnapshot(snapshot: BackupSnapshot): Promise<voi
       await db.runAsync(
         `INSERT INTO products (
           id, name, type, sku, cost_price, sale_price, stock_qty,
-          low_stock_threshold, is_active, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          low_stock_threshold, custom_type_label, is_active, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           asNum(p.id),
           asStr(p.name),
@@ -136,6 +157,7 @@ export async function restoreFromSnapshot(snapshot: BackupSnapshot): Promise<voi
           asNum(p.sale_price),
           asNum(p.stock_qty),
           asNum(p.low_stock_threshold, 3),
+          asNullableStr(p.custom_type_label),
           asNum(p.is_active, 1),
           asStr(p.created_at, new Date().toISOString()),
           asStr(p.updated_at, new Date().toISOString()),
@@ -146,8 +168,8 @@ export async function restoreFromSnapshot(snapshot: BackupSnapshot): Promise<voi
     for (const c of d.customers ?? []) {
       await db.runAsync(
         `INSERT INTO customers (
-          id, name, phone, address, notes, return_count, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          id, name, phone, address, notes, return_count, points_balance, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           asNum(c.id),
           asStr(c.name),
@@ -155,8 +177,28 @@ export async function restoreFromSnapshot(snapshot: BackupSnapshot): Promise<voi
           asNullableStr(c.address),
           asNullableStr(c.notes),
           asNum(c.return_count),
+          asNum(c.points_balance, 0),
           asStr(c.created_at, new Date().toISOString()),
           asStr(c.updated_at, new Date().toISOString()),
+        ]
+      );
+    }
+
+    for (const v of d.customer_vouchers ?? []) {
+      await db.runAsync(
+        `INSERT INTO customer_vouchers (
+          id, customer_id, code, points_used, discount_amount, expires_at, used_at, order_id, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          asNum(v.id),
+          asNum(v.customer_id),
+          asStr(v.code),
+          asNum(v.points_used),
+          asNum(v.discount_amount),
+          asStr(v.expires_at, new Date().toISOString()),
+          asNullableStr(v.used_at),
+          asNullableNum(v.order_id),
+          asStr(v.created_at, new Date().toISOString()),
         ]
       );
     }
@@ -167,12 +209,14 @@ export async function restoreFromSnapshot(snapshot: BackupSnapshot): Promise<voi
           id, order_number, customer_id, customer_name, customer_phone,
           status, payment_type, payment_method,
           subtotal, discount, shipping_fee, total_amount, paid_amount, remaining_amount, total_cost,
-          notes, is_deleted, created_at, updated_at, delivered_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          notes, quote_valid_days, payment_due_date, refund_policy_text,
+          points_earned, voucher_id, voucher_discount,
+          is_deleted, created_at, updated_at, delivered_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           asNum(o.id),
           asStr(o.order_number),
-          typeof o.customer_id === 'number' ? o.customer_id : null,
+          asNullableNum(o.customer_id),
           asStr(o.customer_name),
           asStr(o.customer_phone),
           asStr(o.status, 'shipping'),
@@ -186,6 +230,12 @@ export async function restoreFromSnapshot(snapshot: BackupSnapshot): Promise<voi
           asNum(o.remaining_amount),
           asNum(o.total_cost),
           asNullableStr(o.notes),
+          asNullableNum(o.quote_valid_days),
+          asNullableStr(o.payment_due_date),
+          asNullableStr(o.refund_policy_text),
+          asNum(o.points_earned, 0),
+          asNullableNum(o.voucher_id),
+          asNum(o.voucher_discount, 0),
           asNum(o.is_deleted, 0),
           asStr(o.created_at, new Date().toISOString()),
           asStr(o.updated_at, new Date().toISOString()),

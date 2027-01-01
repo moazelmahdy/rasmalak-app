@@ -16,6 +16,7 @@ import {
   CloudUpload,
   FileJson,
   LogOut,
+  RefreshCw,
   ShieldCheck,
   UserCheck,
 } from 'lucide-react-native';
@@ -26,6 +27,7 @@ import {
   signInWithOAuth,
   signOutMerchant,
   signUpWithEmail,
+  syncCloudProStatus,
 } from '@/services/authService';
 import {
   restoreCloudBackup,
@@ -236,6 +238,39 @@ export default function AccountScreen() {
               <CloudDownload size={17} color={colors.primary} />
               <Text style={[styles.secondaryBtnText, { color: colors.primary }]}>
                 استرجاع آخر نسخة من السحابة
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={async () => {
+                setBusy(true);
+                try {
+                  const res = await syncCloudProStatus();
+                  triggerRefresh();
+                  if (!res.synced) {
+                    Alert.alert('تنبيه', 'تأكد من ربط مفاتيح Supabase والاتصال بالإنترنت أولاً.');
+                  } else {
+                    Alert.alert(
+                      'حالة الباقة',
+                      res.isPro
+                        ? 'اشتراك Pro مفعّل على حسابك السحابي بنجاح.'
+                        : 'الحساب حالياً على الباقة المجانية.'
+                    );
+                  }
+                } finally {
+                  setBusy(false);
+                }
+              }}
+              disabled={busy}
+              style={[
+                styles.secondaryBtn,
+                { backgroundColor: colors.surfaceAlt, borderColor: colors.borderStrong },
+                busy && { opacity: 0.6 },
+              ]}
+            >
+              <RefreshCw size={16} color={colors.textSecondary} />
+              <Text style={[styles.secondaryBtnText, { color: colors.text }]}>
+                تحديث حالة اشتراك Pro من السحابة
               </Text>
             </Pressable>
 
