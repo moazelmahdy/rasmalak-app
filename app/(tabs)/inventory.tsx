@@ -347,7 +347,7 @@ export default function InventoryScreen() {
               </View>
               <View style={styles.capitalSubBox}>
                 <Text style={styles.subLabel}>المكسب المتوقع</Text>
-                <Text style={[styles.subVal, { color: '#99F6E4' }]}>
+                <Text style={styles.subVal}>
                   {formatMoney(summary?.expectedProfit ?? 0, currency)}
                 </Text>
               </View>
@@ -1038,26 +1038,26 @@ const styles = StyleSheet.create({
   calcHeaderText: { fontSize: 11, fontWeight: '700', color: '#99F6E4' },
   capitalCard: { borderRadius: RADIUS.xl, padding: SPACING.lg, gap: 10 },
   capitalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  capitalTitle: { color: '#CBD5E1', fontSize: 12, fontWeight: '700' },
+  capitalTitle: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   unitsBadge: {
-    color: '#99F6E4',
-    backgroundColor: 'rgba(20, 184, 166, 0.2)',
+    color: '#FFFFFF',
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
     paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: RADIUS.full,
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   capitalValue: { color: '#FFFFFF', fontSize: 28, fontWeight: '900' },
   capitalSubRow: { flexDirection: 'row', gap: 10 },
   capitalSubBox: {
     flex: 1,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: 'rgba(9, 15, 26, 0.24)',
     borderRadius: RADIUS.md,
     padding: 10,
     gap: 4,
   },
-  subLabel: { color: '#94A3B8', fontSize: 11 },
+  subLabel: { color: '#FFFFFF', fontSize: 11, fontWeight: '600' },
   subVal: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
   lastMovementBar: {
     flexDirection: 'row',
