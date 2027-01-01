@@ -50,11 +50,10 @@ export function formatMoney(amount: number, currency: CurrencyCode): string {
   const cfg = CURRENCIES[currency] ?? CURRENCIES.EGP;
   const safe = Number.isFinite(amount) ? amount : 0;
   const hasFraction = Math.abs(safe % 1) > 0.001;
-  const formatted = safe.toLocaleString('en-US', {
+  return safe.toLocaleString('en-US', {
     minimumFractionDigits: hasFraction ? Math.min(cfg.decimals, 2) : 0,
     maximumFractionDigits: cfg.decimals,
   });
-  return `${formatted} ${cfg.symbol}`;
 }
 
 export function formatNumber(value: number): string {

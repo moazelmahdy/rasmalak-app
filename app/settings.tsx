@@ -18,6 +18,7 @@ import {
   ChevronLeft,
   Crown,
   Database,
+  Globe,
   ImagePlus,
   Link2,
   Moon,
@@ -38,10 +39,11 @@ import { useApp } from '@/context/AppContext';
 import { clearAllBusinessData, seedDemoData } from '@/db/seedDemoData';
 import { restoreProPurchases } from '@/services/subscriptions';
 import { parseAmount } from '@/utils/format';
+import { tr } from '@/utils/i18n';
 
 export default function SettingsScreen() {
   const router = useRouter();
-  const { settings, subscription, colors, isDark, saveSettings, triggerRefresh } = useApp();
+  const { settings, subscription, colors, isDark, saveSettings, triggerRefresh, language, setLanguage } = useApp();
 
   const [storeName, setStoreName] = useState(settings?.storeName ?? 'متجر راس مالك');
   const [phone, setPhone] = useState(settings?.phone ?? '');
@@ -274,6 +276,56 @@ export default function SettingsScreen() {
           </View>
           <ChevronLeft size={18} color={colors.textMuted} />
         </Pressable>
+
+        {/* كارت لغة التطبيق (العربية / English) */}
+        <View style={cardStyle}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Globe size={17} color={colors.primary} />
+            <Text style={[styles.cardTitle, { color: colors.text }]}>
+              {tr(language, 'لغة التطبيق / App Language', 'App Language / لغة التطبيق')}
+            </Text>
+          </View>
+          <View style={styles.themeRow}>
+            <Pressable
+              onPress={() => void setLanguage('ar')}
+              style={[
+                styles.themeBtn,
+                {
+                  backgroundColor: language === 'ar' ? colors.primary : colors.surfaceAlt,
+                  borderColor: language === 'ar' ? colors.primary : colors.border,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.themeBtnText,
+                  { color: language === 'ar' ? '#FFFFFF' : colors.textSecondary },
+                ]}
+              >
+                العربية
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => void setLanguage('en')}
+              style={[
+                styles.themeBtn,
+                {
+                  backgroundColor: language === 'en' ? colors.primary : colors.surfaceAlt,
+                  borderColor: language === 'en' ? colors.primary : colors.border,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.themeBtnText,
+                  { color: language === 'en' ? '#FFFFFF' : colors.textSecondary },
+                ]}
+              >
+                English
+              </Text>
+            </Pressable>
+          </View>
+        </View>
 
         {/* كارت مظهر التطبيق (نهاري / ليلي) */}
         <View style={cardStyle}>

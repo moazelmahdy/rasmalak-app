@@ -66,11 +66,12 @@ import {
   formatShortDate,
   parseAmount,
 } from '@/utils/format';
+import { tr } from '@/utils/i18n';
 
 const BUILTIN_CATEGORIES: ExpenseCategory[] = ['ads', 'packaging', 'shipping', 'returns'];
 
 export default function ProfitsScreen() {
-  const { settings, subscription, colors, refreshTick, triggerRefresh } = useApp();
+  const { settings, subscription, colors, refreshTick, triggerRefresh, language } = useApp();
   const router = useRouter();
   const currency = settings?.currency ?? 'EGP';
 
@@ -231,7 +232,10 @@ export default function ProfitsScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.headerBg }]} edges={['top']}>
       <View style={[styles.bodyWrap, { backgroundColor: colors.bg }]}>
-        <ScreenHeader title="الأرباح ورأس المال" subtitle={settings?.storeName} />
+        <ScreenHeader
+          title={tr(language, 'الأرباح ورأس المال', 'Profits & Capital')}
+          subtitle={settings?.storeName}
+        />
 
         <MonthYearPicker
           year={year}
@@ -268,10 +272,14 @@ export default function ProfitsScreen() {
             >
               <View style={styles.quickStartHeader}>
                 <Text style={[styles.quickStartTitle, { color: colors.text }]}>
-                  مرحباً بك في راس مالك 👋 — ابدأ في 3 خطوات
+                  {tr(language, 'مرحباً بك في راس مالك 👋 — ابدأ في 3 خطوات', 'Welcome to RasMalak 👋 — Start in 3 steps')}
                 </Text>
                 <Text style={[styles.quickStartSub, { color: colors.textSecondary }]}>
-                  شغّال لأول مرة؟ ابدأ بأي خطوة من دول والتطبيق هيحسب كل شيء تلقائياً:
+                  {tr(
+                    language,
+                    'شغّال لأول مرة؟ ابدأ بأي خطوة من دول والتطبيق هيحسب كل شيء تلقائياً:',
+                    'First time here? Pick any step below and everything calculates automatically:'
+                  )}
                 </Text>
               </View>
 
@@ -285,10 +293,10 @@ export default function ProfitsScreen() {
                 <Package size={18} color={colors.primary} />
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.quickStartRowTitle, { color: colors.text }]}>
-                    أضف أول منتج أو خدمة في المخزون
+                    {tr(language, 'أضف أول منتج أو خدمة في المخزون', 'Add your first product or service')}
                   </Text>
                   <Text style={[styles.quickStartRowSub, { color: colors.textMuted }]}>
-                    حدّد التكلفة وسعر البيع لحساب رأس المال والأرباح
+                    {tr(language, 'حدّد التكلفة وسعر البيع لحساب رأس المال والأرباح', 'Set cost & sale price to track capital and profits')}
                   </Text>
                 </View>
                 <ChevronLeft size={16} color={colors.textMuted} />
@@ -304,10 +312,10 @@ export default function ProfitsScreen() {
                 <PlusCircle size={18} color={colors.primary} />
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.quickStartRowTitle, { color: colors.text }]}>
-                    سجّل أول طلب أو عرض سعر
+                    {tr(language, 'سجّل أول طلب أو عرض سعر', 'Create your first order or quote')}
                   </Text>
                   <Text style={[styles.quickStartRowSub, { color: colors.textMuted }]}>
-                    أصدر إيصال PDF بـ QR Code وتابع الدفع والولاء
+                    {tr(language, 'أصدر إيصال PDF بـ QR Code وتابع الدفع والولاء', 'Issue PDF receipts with QR code, payments & loyalty')}
                   </Text>
                 </View>
                 <ChevronLeft size={16} color={colors.textMuted} />
@@ -317,12 +325,16 @@ export default function ProfitsScreen() {
                 disabled={seedingDemo}
                 onPress={() => {
                   Alert.alert(
-                    'بيانات تجريبية',
-                    'هنضيف منتجات وطلبات ومصاريف تجريبية تشوف بيها شكل التقارير والأرباح، وتقدر تمسحها في أي وقت من الإعدادات.',
+                    tr(language, 'بيانات تجريبية', 'Demo Data'),
+                    tr(
+                      language,
+                      'هنضيف منتجات وطلبات ومصاريف تجريبية تشوف بيها شكل التقارير والأرباح، وتقدر تمسحها في أي وقت من الإعدادات.',
+                      'We will load sample products, orders, and expenses to explore reports. You can clear them anytime from Settings.'
+                    ),
                     [
-                      { text: 'إلغاء', style: 'cancel' },
+                      { text: tr(language, 'إلغاء', 'Cancel'), style: 'cancel' },
                       {
-                        text: 'تحميل البيانات',
+                        text: tr(language, 'تحميل البيانات', 'Load Demo Data'),
                         onPress: async () => {
                           setSeedingDemo(true);
                           try {
@@ -348,10 +360,12 @@ export default function ProfitsScreen() {
                 <Sparkles size={18} color={colors.primary} />
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.quickStartRowTitle, { color: colors.primaryDark }]}>
-                    {seedingDemo ? 'جاري تحميل البيانات...' : 'جرّب التطبيق ببيانات تجريبية جاهزة'}
+                    {seedingDemo
+                      ? tr(language, 'جاري تحميل البيانات...', 'Loading demo data...')
+                      : tr(language, 'جرّب التطبيق ببيانات تجريبية جاهزة', 'Try with ready sample data')}
                   </Text>
                   <Text style={[styles.quickStartRowSub, { color: colors.primary }]}>
-                    شوف التطبيق مليان أرقام وتقارير، وامسحها من الإعدادات وقت ما تحب
+                    {tr(language, 'شوف التطبيق مليان أرقام وتقارير، وامسحها من الإعدادات وقت ما تحب', 'Preview live reports & clear anytime from Settings')}
                   </Text>
                 </View>
                 <ChevronLeft size={16} color={colors.primary} />

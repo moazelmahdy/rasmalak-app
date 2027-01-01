@@ -9,9 +9,10 @@ import {
   Users,
 } from 'lucide-react-native';
 import { useApp } from '@/context/AppContext';
+import { tr } from '@/utils/i18n';
 
 export default function TabsLayout() {
-  const { colors } = useApp();
+  const { colors, language } = useApp();
 
   return (
     <Tabs
@@ -37,21 +38,21 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'الأرباح',
+          title: tr(language, 'الأرباح', 'Profits'),
           tabBarIcon: ({ color, size }) => <BarChart3 size={size} color={color} />,
         }}
       />
       <Tabs.Screen
         name="orders"
         options={{
-          title: 'الطلبات',
+          title: tr(language, 'الطلبات', 'Orders'),
           tabBarIcon: ({ color, size }) => <ClipboardList size={size} color={color} />,
         }}
       />
       <Tabs.Screen
         name="create"
         options={{
-          title: 'جديد',
+          title: tr(language, 'جديد', 'New'),
           tabBarIcon: ({ focused }) => (
             <View
               style={[
@@ -67,14 +68,14 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="inventory"
         options={{
-          title: 'المخزون',
+          title: tr(language, 'المخزون', 'Inventory'),
           tabBarIcon: ({ color, size }) => <Package size={size} color={color} />,
         }}
       />
       <Tabs.Screen
         name="customers"
         options={{
-          title: 'العملاء',
+          title: tr(language, 'العملاء', 'Customers'),
           tabBarIcon: ({ color, size }) => <Users size={size} color={color} />,
         }}
       />

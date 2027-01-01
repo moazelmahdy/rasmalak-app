@@ -106,7 +106,7 @@ export function buildReceiptHtml(params: {
 <head>
   <meta charset="UTF-8" />
   <style>
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, Arial, sans-serif; }
+    * { box-sizing: border-box; font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, Arial, sans-serif; }
     body { margin: 0; padding: 24px; background: #EAEFF5; color: #0F172A; direction: rtl; }
     .card { background: #FFFFFF; border: ${cardBorder}; border-radius: ${isCorporate ? '10px' : '18px'}; overflow: hidden; max-width: 720px; margin: 0 auto; }
     .body { padding: 22px 24px; }
@@ -276,7 +276,7 @@ export async function exportExpensesReportAsPdf(params: {
 <head>
   <meta charset="utf-8" />
   <style>
-    body { font-family: 'Arial', sans-serif; color: #0F172A; margin: 0; padding: 24px; background: #fff; }
+    body { font-family: 'IBM Plex Sans Arabic', 'Arial', sans-serif; color: #0F172A; margin: 0; padding: 24px; background: #fff; }
     .box { max-width: 720px; margin: 0 auto; border: 1.5px solid #CBD5E1; border-radius: 14px; overflow: hidden; }
     .head { background: #0F172A; color: #fff; padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; }
     .head h1 { margin: 0; font-size: 18px; }
@@ -373,7 +373,7 @@ export async function exportYearlyComparisonAsPdf(params: {
 <head>
   <meta charset="utf-8" />
   <style>
-    body { font-family: 'Arial', sans-serif; color: #0F172A; margin: 0; padding: 24px; background: #fff; }
+    body { font-family: 'IBM Plex Sans Arabic', 'Arial', sans-serif; color: #0F172A; margin: 0; padding: 24px; background: #fff; }
     .box { max-width: 720px; margin: 0 auto; border: 1.5px solid #CBD5E1; border-radius: 14px; overflow: hidden; }
     .head { background: #0F172A; color: #fff; padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; }
     .head h1 { margin: 0; font-size: 18px; }
@@ -486,7 +486,7 @@ export async function exportProductPerformanceAsPdf(params: {
 <head>
   <meta charset="utf-8" />
   <style>
-    body { font-family: 'Arial', sans-serif; color: #0F172A; margin: 0; padding: 24px; background: #fff; }
+    body { font-family: 'IBM Plex Sans Arabic', 'Arial', sans-serif; color: #0F172A; margin: 0; padding: 24px; background: #fff; }
     .box { max-width: 720px; margin: 0 auto; border: 1.5px solid #CBD5E1; border-radius: 14px; overflow: hidden; }
     .head { background: #0F172A; color: #fff; padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; }
     .head h1 { margin: 0; font-size: 18px; }
@@ -596,7 +596,7 @@ export async function exportInventoryReportAsPdf(params: {
 <head>
   <meta charset="utf-8" />
   <style>
-    body { font-family: 'Arial', sans-serif; color: #0F172A; margin: 0; padding: 24px; background: #fff; }
+    body { font-family: 'IBM Plex Sans Arabic', 'Arial', sans-serif; color: #0F172A; margin: 0; padding: 24px; background: #fff; }
     .box { max-width: 760px; margin: 0 auto; border: 1.5px solid #CBD5E1; border-radius: 14px; overflow: hidden; }
     .head { background: #0F172A; color: #fff; padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; }
     .head h1 { margin: 0; font-size: 18px; }

@@ -4,11 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>معاينة راس مالك (RasMalak) — المرحلة الثانية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     * { box-sizing: border-box; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
+      font-family: "IBM Plex Sans Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
     }
     /* Fix iOS Safari auto-zoom on input focus */
     input, textarea, select {
@@ -146,6 +149,7 @@
     const BRAND_COLOR_PRESETS = ['#0F766E', '#1E293B', '#7C2D12', '#9D174D', '#1D4ED8', '#4338CA'];
     const LEGAL_RECEIPT_NOTICE = 'إيصال طلب تجاري / عرض سعر غير ضريبي مخصص للمشاريع الصغيرة والعمل الحر فقط.';
     const ARABIC_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    const ENGLISH_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
     const ORDER_STATUS_LABELS = { quote: 'عرض سعر', shipping: 'مع الشحن', delivered: 'مُسلّم', returned: 'مرتجع' };
     const PAYMENT_TYPE_LABELS = { full: 'مدفوع بالكامل', deposit: 'عربون جزئي', cod: 'آجل / عند الاستلام' };
@@ -223,6 +227,7 @@
           planTier: 'trial',
           trialDaysRemaining: 3,
           themeMode: 'light',
+          language: 'ar',
           accountEmail: null,
           lastBackupAt: null,
           loyaltyEnabled: true,
@@ -312,7 +317,7 @@
         return {
           ...base,
           ...parsed,
-          settings: { ...base.settings, ...(parsed.settings || {}) },
+          settings: { ...base.settings, ...(parsed.settings || {}), language: (parsed.settings && parsed.settings.language === 'en') ? 'en' : 'ar' },
           nextIds: { ...base.nextIds, ...(parsed.nextIds || {}) },
         };
       } catch {
@@ -389,17 +394,28 @@
       return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    function L(ar, en) { return state.settings.language === 'en' ? en : ar; }
+    function getMonthNames() { return state.settings.language === 'en' ? ENGLISH_MONTHS : ARABIC_MONTHS; }
+    function setAppLanguage(lang) {
+      state.settings.language = lang === 'en' ? 'en' : 'ar';
+      document.documentElement.lang = state.settings.language;
+      document.documentElement.dir = state.settings.language === 'en' ? 'ltr' : 'rtl';
+      render();
+      const onb = document.getElementById('onboardingRoot');
+      if (onb && !onb.classList.contains('hidden')) renderOnboardingModal();
+    }
+
     function fmtMoney(val) {
-      const cfg = CURRENCIES[state.settings.currency] || CURRENCIES.SAR;
+      const cfg = CURRENCIES[state.settings.currency] || CURRENCIES.EGP;
       const safe = Number.isFinite(val) ? val : 0;
       const hasFrac = Math.abs(safe % 1) > 0.001;
-      return safe.toLocaleString('en-US', { minimumFractionDigits: hasFrac ? Math.min(cfg.decimals, 2) : 0, maximumFractionDigits: cfg.decimals }) + ' ' + cfg.symbol;
+      return safe.toLocaleString('en-US', { minimumFractionDigits: hasFrac ? Math.min(cfg.decimals, 2) : 0, maximumFractionDigits: cfg.decimals });
     }
 
     function fmtPct(val) { return (Number.isFinite(val) ? val : 0).toFixed(1) + '%'; }
     function fmtDate(iso) {
       const d = new Date(iso);
-      return Number.isNaN(d.getTime()) ? iso : `${d.getDate()} ${ARABIC_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+      return Number.isNaN(d.getTime()) ? iso : `${d.getDate()} ${getMonthNames()[d.getMonth()]} ${d.getFullYear()}`;
     }
     function parseNum(input) {
       if (input === null || input === undefined) return 0;
@@ -562,16 +578,16 @@
       }
 
       const titles = {
-        profits: ['الأرباح ورأس المال', state.settings.storeName],
-        orders: ['الطلبات وعروض الأسعار', `${state.orders.length} سجل إجمالاً`],
-        create: ['طلب أو عرض سعر جديد', 'خصم تلقائي للمنتجات فقط'],
-        inventory: ['المخزون والخدمات', `${state.products.filter(p => p.type === 'product').length} منتج • ${state.products.filter(p => p.type === 'service').length} خدمة`],
-        customers: ['العملاء', `عدد العملاء: ${state.customers.length}`],
+        profits: [L('الأرباح ورأس المال', 'Profits & Capital'), state.settings.storeName],
+        orders: [L('الطلبات وعروض الأسعار', 'Orders & Quotes'), L(`${state.orders.length} سجل إجمالاً`, `${state.orders.length} total records`)],
+        create: [L('طلب أو عرض سعر جديد', 'New Order or Quote'), L('خصم تلقائي للمنتجات فقط', 'Auto stock deduction for products')],
+        inventory: [L('المخزون والخدمات', 'Inventory & Services'), L(`${state.products.filter(p => p.type === 'product').length} منتج • ${state.products.filter(p => p.type === 'service').length} خدمة`, `${state.products.filter(p => p.type === 'product').length} products • ${state.products.filter(p => p.type === 'service').length} services`)],
+        customers: [L('العملاء', 'Customers'), L(`عدد العملاء: ${state.customers.length}`, `Total customers: ${state.customers.length}`)],
       };
       const [title, sub] = titles[ui.tab] || titles.profits;
       const tier = state.settings.planTier;
       const isPro = tier !== 'free';
-      const planLabel = tier === 'pro' ? 'Pro' : tier === 'trial' ? `تجربة ${state.settings.trialDaysRemaining}ي` : 'مجاني';
+      const planLabel = tier === 'pro' ? 'Pro' : tier === 'trial' ? L(`تجربة ${state.settings.trialDaysRemaining}ي`, `Trial ${state.settings.trialDaysRemaining}d`) : L('مجاني', 'Free');
       const dueCnt = getDueRemindersList().filter(r => r.isDue).length;
 
       header.innerHTML = `
@@ -580,10 +596,10 @@
           <p class="text-xs text-slate-300 truncate mt-0.5">${esc(sub)}</p>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          ${ui.tab === 'inventory' ? `<button onclick="openCalcModal()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-bold text-teal-200" style="background:rgba(255,255,255,0.12)">${ICONS.calc}<span>التسعير</span></button>` : ''}
+          ${ui.tab === 'inventory' ? `<button onclick="openCalcModal()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-bold text-teal-200" style="background:rgba(255,255,255,0.12)">${ICONS.calc}<span>${L('التسعير', 'Pricing')}</span></button>` : ''}
           <button onclick="openSettings()" class="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border" style="${isPro ? 'background:rgba(245,158,11,0.2);border-color:rgba(251,191,36,0.4);color:#FDE68A' : 'background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.2);color:#E2E8F0'}">${ICONS.crown}<span>${planLabel}</span></button>
-          <button onclick="openRemindersModal()" class="relative w-8 h-8 rounded-full flex items-center justify-center text-white" style="background:rgba(255,255,255,0.12)" aria-label="تذكيرات السداد">${ICONS.bell}${dueCnt > 0 ? `<span class="absolute -top-1 -left-1 min-w-[16px] h-[16px] px-1 rounded-full text-[10px] font-black flex items-center justify-center text-white" style="background:var(--rm-danger)">${dueCnt}</span>` : ''}</button>
-          <button onclick="openSettings()" class="w-8 h-8 rounded-full flex items-center justify-center text-white" style="background:rgba(255,255,255,0.12)" aria-label="الإعدادات">${ICONS.settings}</button>
+          <button onclick="openRemindersModal()" class="relative w-8 h-8 rounded-full flex items-center justify-center text-white" style="background:rgba(255,255,255,0.12)" aria-label="${L('تذكيرات السداد', 'Payment reminders')}">${ICONS.bell}${dueCnt > 0 ? `<span class="absolute -top-1 -left-1 min-w-[16px] h-[16px] px-1 rounded-full text-[10px] font-black flex items-center justify-center text-white" style="background:var(--rm-danger)">${dueCnt}</span>` : ''}</button>
+          <button onclick="openSettings()" class="w-8 h-8 rounded-full flex items-center justify-center text-white" style="background:rgba(255,255,255,0.12)" aria-label="${L('الإعدادات', 'Settings')}">${ICONS.settings}</button>
         </div>
       `;
     }
@@ -593,11 +609,11 @@
       if (ui.subView) { nav.classList.add('hidden'); return; }
       nav.classList.remove('hidden');
       const items = [
-        { id: 'profits', label: 'الأرباح', icon: ICONS.chart },
-        { id: 'orders', label: 'الطلبات', icon: ICONS.orders },
-        { id: 'create', label: 'جديد', icon: ICONS.plus, center: true },
-        { id: 'inventory', label: 'المخزون', icon: ICONS.box },
-        { id: 'customers', label: 'العملاء', icon: ICONS.users },
+        { id: 'profits', label: L('الأرباح', 'Profits'), icon: ICONS.chart },
+        { id: 'orders', label: L('الطلبات', 'Orders'), icon: ICONS.orders },
+        { id: 'create', label: L('جديد', 'New'), icon: ICONS.plus, center: true },
+        { id: 'inventory', label: L('المخزون', 'Inventory'), icon: ICONS.box },
+        { id: 'customers', label: L('العملاء', 'Customers'), icon: ICONS.users },
       ];
       nav.innerHTML = items.map(it => {
         const active = ui.tab === it.id;
@@ -635,18 +651,18 @@
                 <button type="button" onclick="toggleMultiMonth('${target}')"
                   class="px-2.5 py-1 rounded-full text-xs font-bold border"
                   style="${isMulti ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">
-                  تحديد متعدد
+                  ${L('تحديد متعدد', 'Multi-select')}
                 </button>` : ''}
               ${allowFullYear ? `
                 <button onclick="pickFullYear('${target}', ${year}, ${month === null && !isMulti ? curM : 'null'}, ${Boolean(restrictToCurrent)})"
                   class="px-3 py-1 rounded-full text-xs font-bold border"
                   style="${month === null && !isMulti ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">
-                  ${restrictToCurrent ? '🔒 ' : ''}السنة بالكامل
+                  ${restrictToCurrent ? '🔒 ' : ''}${L('السنة بالكامل', 'Full Year')}
                 </button>` : ''}
             </div>
           </div>
           <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar px-4">
-            ${ARABIC_MONTHS.map((name, idx) => {
+            ${getMonthNames().map((name, idx) => {
               const m = idx + 1;
               const active = isMulti ? selMonths.includes(m) : month === m;
               const locked = restrictToCurrent && (year !== curY || m !== curM);
@@ -704,15 +720,15 @@
       const capital = getTotalCapital();
       const periodExpenses = state.expenses.filter(e => matchesPeriod(e.expenseDate, ui.profitYear, activeMonthParam)).sort((a, b) => new Date(b.expenseDate) - new Date(a.expenseDate));
       const periodLabel = ui.profitMulti
-        ? `${ui.profitMonths.map(m => ARABIC_MONTHS[m - 1]).join(' + ')} ${ui.profitYear}`
+        ? `${ui.profitMonths.map(m => getMonthNames()[m - 1]).join(' + ')} ${ui.profitYear}`
         : ui.profitMonth !== null
-          ? `${ARABIC_MONTHS[ui.profitMonth - 1]} ${ui.profitYear}`
-          : `سنة ${ui.profitYear} بالكامل`;
+          ? `${getMonthNames()[ui.profitMonth - 1]} ${ui.profitYear}`
+          : L(`سنة ${ui.profitYear} بالكامل`, `Full year ${ui.profitYear}`);
       const isPos = summary.netProfit >= 0;
 
       let yearlySection = '';
       if (ui.profitMonth === null && !ui.profitMulti) {
-        const rawRows = ARABIC_MONTHS.map((name, i) => ({ m: i + 1, name, ...computePeriodRaw(ui.profitYear, i + 1) }));
+        const rawRows = getMonthNames().map((name, i) => ({ m: i + 1, name, ...computePeriodRaw(ui.profitYear, i + 1) }));
         const yTabs = [['chronological', 'ترتيب الشهور'], ['most_sales', 'الأكثر مبيعاً'], ['least_sales', 'الأقل مبيعاً'], ['highest_profit', 'أعلى صافي ربح']];
         const rows = [...rawRows].sort((a, b) => {
           if (ui.yearlySort === 'most_sales') return b.collectedSales - a.collectedSales || b.ordersCount - a.ordersCount;
@@ -774,35 +790,35 @@
           <div class="rm-card rounded-2xl p-4 space-y-2.5 shadow-sm" style="border:1.5px solid var(--rm-primary-light)">
             <div class="flex items-start justify-between gap-2">
               <div class="space-y-0.5">
-                <div class="text-sm font-black">مرحباً بك في راس مالك 👋 — ابدأ في 3 خطوات</div>
-                <div class="text-xs font-semibold" style="color:var(--rm-text-sec)">شغّال لأول مرة؟ ابدأ بأي خطوة من دول والتطبيق هيحسب كل شيء تلقائياً:</div>
+                <div class="text-sm font-black">${L('مرحباً بك في راس مالك 👋 — ابدأ في 3 خطوات', 'Welcome to RasMalak 👋 — Start in 3 steps')}</div>
+                <div class="text-xs font-semibold" style="color:var(--rm-text-sec)">${L('شغّال لأول مرة؟ ابدأ بأي خطوة من دول والتطبيق هيحسب كل شيء تلقائياً:', 'First time here? Pick any step below and everything calculates automatically:')}</div>
               </div>
-              <button type="button" onclick="ui.showQuickStartCard=false;render()" aria-label="إخفاء" class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0" style="background:var(--rm-well);color:var(--rm-muted)">✕</button>
+              <button type="button" onclick="ui.showQuickStartCard=false;render()" aria-label="${L('إخفاء', 'Hide')}" class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0" style="background:var(--rm-well);color:var(--rm-muted)">✕</button>
             </div>
-            <button type="button" onclick="ui.tab='inventory';ui.subView=null;render();setTimeout(()=>openQuickAddProductModal(false),60)" class="w-full flex items-center gap-2.5 rounded-xl p-2.5 text-right border" style="background:var(--rm-well);border-color:var(--rm-border)">
+            <button type="button" onclick="ui.tab='inventory';ui.subView=null;render();setTimeout(()=>openQuickAddProductModal(false),60)" class="w-full flex items-center gap-2.5 rounded-xl p-2.5 border ${state.settings.language === 'en' ? 'text-left' : 'text-right'}" style="background:var(--rm-well);border-color:var(--rm-border)">
               <span class="w-6 h-6 rounded-full text-white text-xs font-black flex items-center justify-center shrink-0" style="background:var(--rm-primary)">1</span>
               <span class="text-base shrink-0">📦</span>
               <div class="flex-1 min-w-0">
-                <div class="text-xs font-extrabold">أضف أول منتج أو خدمة في المخزون</div>
-                <div class="text-[11px]" style="color:var(--rm-muted)">حدّد التكلفة وسعر البيع لحساب رأس المال والأرباح</div>
+                <div class="text-xs font-extrabold">${L('أضف أول منتج أو خدمة في المخزون', 'Add your first product or service')}</div>
+                <div class="text-[11px]" style="color:var(--rm-muted)">${L('حدّد التكلفة وسعر البيع لحساب رأس المال والأرباح', 'Set cost & sale price to track capital and profits')}</div>
               </div>
               <span style="color:var(--rm-muted)">‹</span>
             </button>
-            <button type="button" onclick="ui.tab='create';ui.subView=null;render()" class="w-full flex items-center gap-2.5 rounded-xl p-2.5 text-right border" style="background:var(--rm-well);border-color:var(--rm-border)">
+            <button type="button" onclick="ui.tab='create';ui.subView=null;render()" class="w-full flex items-center gap-2.5 rounded-xl p-2.5 border ${state.settings.language === 'en' ? 'text-left' : 'text-right'}" style="background:var(--rm-well);border-color:var(--rm-border)">
               <span class="w-6 h-6 rounded-full text-white text-xs font-black flex items-center justify-center shrink-0" style="background:var(--rm-primary)">2</span>
               <span class="text-base shrink-0">➕</span>
               <div class="flex-1 min-w-0">
-                <div class="text-xs font-extrabold">سجّل أول طلب أو عرض سعر</div>
-                <div class="text-[11px]" style="color:var(--rm-muted)">أصدر إيصال PDF بـ QR Code وتابع الدفع والولاء</div>
+                <div class="text-xs font-extrabold">${L('سجّل أول طلب أو عرض سعر', 'Create your first order or quote')}</div>
+                <div class="text-[11px]" style="color:var(--rm-muted)">${L('أصدر إيصال PDF بـ QR Code وتابع الدفع والولاء', 'Issue PDF receipts with QR code, payments & loyalty')}</div>
               </div>
               <span style="color:var(--rm-muted)">‹</span>
             </button>
-            <button type="button" onclick="openOnboardingModal(0)" class="w-full flex items-center gap-2.5 rounded-xl p-2.5 text-right border" style="background:var(--rm-primary-soft);border-color:var(--rm-primary-light)">
+            <button type="button" onclick="openOnboardingModal(0)" class="w-full flex items-center gap-2.5 rounded-xl p-2.5 border ${state.settings.language === 'en' ? 'text-left' : 'text-right'}" style="background:var(--rm-primary-soft);border-color:var(--rm-primary-light)">
               <span class="w-6 h-6 rounded-full text-white text-xs font-black flex items-center justify-center shrink-0" style="background:var(--rm-primary-dark)">3</span>
               <span class="text-base shrink-0">👋</span>
               <div class="flex-1 min-w-0">
-                <div class="text-xs font-extrabold" style="color:var(--rm-primary-dark)">إعادة عرض رسالة الترحيب</div>
-                <div class="text-[11px]" style="color:var(--rm-primary)">شوف خطوات البداية السريعة تاني (البيانات التجريبية محملة حالياً)</div>
+                <div class="text-xs font-extrabold" style="color:var(--rm-primary-dark)">${L('إعادة عرض رسالة الترحيب', 'Replay welcome guide')}</div>
+                <div class="text-[11px]" style="color:var(--rm-primary)">${L('شوف خطوات البداية السريعة تاني (البيانات التجريبية محملة حالياً)', 'Review the quick-start steps again (sample data loaded)')}</div>
               </div>
               <span style="color:var(--rm-primary)">‹</span>
             </button>
@@ -1521,6 +1537,15 @@
             <span style="color:var(--rm-muted)">‹</span>
           </button>
 
+          <!-- Language Toggle Card -->
+          <div class="rm-card rounded-2xl p-4 space-y-2.5">
+            <h2 class="text-sm font-extrabold">🌐 ${L('لغة التطبيق / App Language', 'App Language / لغة التطبيق')}</h2>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="setAppLanguage('ar')" class="py-2.5 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5" style="${state.settings.language !== 'en' ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">العربية</button>
+              <button type="button" onclick="setAppLanguage('en')" class="py-2.5 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5" style="${state.settings.language === 'en' ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">English</button>
+            </div>
+          </div>
+
           <!-- Theme Toggle Card -->
           <div class="rm-card rounded-2xl p-4 space-y-2.5">
             <h2 class="text-sm font-extrabold">مظهر التطبيق (نهاري / ليلي)</h2>
@@ -1970,8 +1995,7 @@
     function openRestockModal(id) {
       const p = state.products.find(x => x.id === id);
       if (!p) return;
-      const sym = (CURRENCIES[state.settings.currency] || CURRENCIES.EGP).symbol;
-      openModal(`إضافة كمية — ${esc(p.name)}`, `<div class="space-y-3"><div class="grid grid-cols-2 gap-2"><div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">الكمية المضافة (عدد)</label><input id="rsQty" type="text" inputmode="numeric" value="10" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none"/></div><div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">تكلفة القطعة (${esc(sym)})</label><input id="rsCost" type="text" inputmode="decimal" value="${p.costPrice}" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none"/></div></div><button type="button" onclick="confirmRestock(${id})" class="w-full py-3 rounded-xl text-white text-sm font-extrabold" style="background:var(--rm-primary)">تأكيد الإضافة</button></div>`);
+      openModal(`${L('إضافة كمية', 'Add Stock')} — ${esc(p.name)}`, `<div class="space-y-3"><div class="grid grid-cols-2 gap-2"><div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('الكمية المضافة (عدد)', 'Added Quantity')}</label><input id="rsQty" type="text" inputmode="numeric" value="10" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none"/></div><div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('تكلفة القطعة', 'Unit Cost')}</label><input id="rsCost" type="text" inputmode="decimal" value="${p.costPrice}" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none"/></div></div><button type="button" onclick="confirmRestock(${id})" class="w-full py-3 rounded-xl text-white text-sm font-extrabold" style="background:var(--rm-primary)">${L('تأكيد الإضافة', 'Confirm')}</button></div>`);
     }
     function confirmRestock(id) {
       const p = state.products.find(x => x.id === id);
@@ -2272,37 +2296,46 @@
         if (cleanName) state.settings.storeName = cleanName;
         if (cleanPhone) state.settings.phone = cleanPhone;
       }
-      try { localStorage.setItem('rasmalak_preview_onboarded_v1', '1'); } catch {}
+      try { localStorage.setItem('rasmalak_preview_onboarded_v2', '1'); } catch {}
       document.getElementById('onboardingRoot').classList.add('hidden');
       ui.showQuickStartCard = true;
       ui.tab = 'profits';
       ui.subView = null;
       render();
-      showToast(saveInfo ? 'أهلاً بك في راس مالك! جاهز تبدأ 🚀' : 'تقدر تعيد عرض الترحيب من الإعدادات في أي وقت');
+      showToast(
+        saveInfo
+          ? L('أهلاً بك في راس مالك! جاهز تبدأ 🚀', 'Welcome to RasMalak! Ready to start 🚀')
+          : L('تقدر تعيد عرض الترحيب من الإعدادات في أي وقت', 'You can replay the welcome guide anytime from Settings')
+      );
     }
 
     function renderOnboardingModal() {
       const step = ui.onboardingStep;
+      const isEn = state.settings.language === 'en';
       const icons = ['🏪', '📈', '☁️'];
-      const titles = ['أهلاً بك في راس مالك 👋', 'أدِر تجارتك في 3 خطوات', 'بياناتك في أمان تام'];
+      const titles = [
+        L('أهلاً بك في راس مالك 👋', 'Welcome to RasMalak 👋'),
+        L('أدِر تجارتك في 3 خطوات', 'Manage your business in 3 steps'),
+        L('بياناتك في أمان تام', 'Your data stays safe'),
+      ];
       const subs = [
-        'نورتنا! شريكك الذكي لحماية رأس مالك وحساب صافي ربحك الحقيقي بكل بساطة.',
-        'كل حاجة مترتبة ببساطة بدون تعقيد برامج المحاسبة.',
-        'التطبيق شغال معاك بدون إنترنت في أي وقت.',
+        L('نورتنا! شريكك الذكي لحماية رأس مالك وحساب صافي ربحك الحقيقي بكل بساطة.', 'Your smart partner to protect your capital and track true net profit effortlessly.'),
+        L('كل حاجة مترتبة ببساطة بدون تعقيد برامج المحاسبة.', 'Everything organized simply without accounting complexity.'),
+        L('التطبيق شغال معاك بدون إنترنت في أي وقت.', 'Works offline anytime, with optional secure cloud backup.'),
       ];
 
       let bodyHtml = '';
       if (step === 0) {
         bodyHtml = `
           <div class="space-y-3">
-            <p class="text-xs leading-relaxed" style="color:var(--rm-text-sec)">ابدأ بكتابة اسم متجرك ليظهر بشكل احترافي على فواتيرك وإيصالاتك:</p>
+            <p class="text-xs leading-relaxed" style="color:var(--rm-text-sec)">${L('ابدأ بكتابة اسم متجرك ليظهر بشكل احترافي على فواتيرك وإيصالاتك:', 'Start by entering your store name to appear on your receipts and invoices:')}</p>
             <div>
-              <label class="text-xs font-extrabold block mb-1" style="color:var(--rm-text)">اسم متجرك (يظهر في الفواتير)</label>
-              <input type="text" value="${esc(ui.onbStoreName)}" oninput="ui.onbStoreName=this.value" placeholder="مثال: متجر النور" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none text-right" />
+              <label class="text-xs font-extrabold block mb-1" style="color:var(--rm-text)">${L('اسم متجرك (يظهر في الفواتير)', 'Store name (shown on receipts)')}</label>
+              <input type="text" value="${esc(ui.onbStoreName)}" oninput="ui.onbStoreName=this.value" placeholder="${L('مثال: متجر النور', 'e.g. Al Noor Store')}" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none ${isEn ? 'text-left' : 'text-right'}" />
             </div>
             <div>
-              <label class="text-xs font-extrabold block mb-1" style="color:var(--rm-text)">رقم الجوال / الواتساب (اختياري)</label>
-              <input type="tel" value="${esc(ui.onbPhone)}" oninput="ui.onbPhone=this.value" placeholder="01xxxxxxxxx" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none text-right" />
+              <label class="text-xs font-extrabold block mb-1" style="color:var(--rm-text)">${L('رقم الجوال / الواتساب (اختياري)', 'Phone / WhatsApp (optional)')}</label>
+              <input type="tel" value="${esc(ui.onbPhone)}" oninput="ui.onbPhone=this.value" placeholder="01xxxxxxxxx" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none ${isEn ? 'text-left' : 'text-right'}" />
             </div>
           </div>`;
       } else if (step === 1) {
@@ -2311,22 +2344,22 @@
             <div class="rounded-xl p-3 flex items-start gap-2.5" style="background:var(--rm-well)">
               <span class="text-lg shrink-0">📦</span>
               <div>
-                <div class="text-xs font-extrabold">1. أضف منتجاتك أو خدماتك في المخزون</div>
-                <div class="text-[11px] mt-0.5 leading-relaxed" style="color:var(--rm-text-sec)">حدّد التكلفة وسعر البيع، والتطبيق يحسب رأس مالك وينبهك عند قرب نفاد الكمية.</div>
+                <div class="text-xs font-extrabold">${L('1. أضف منتجاتك أو خدماتك في المخزون', '1. Add products or services to inventory')}</div>
+                <div class="text-[11px] mt-0.5 leading-relaxed" style="color:var(--rm-text-sec)">${L('حدّد التكلفة وسعر البيع، والتطبيق يحسب رأس مالك وينبهك عند قرب نفاد الكمية.', 'Set cost and selling price to track capital and get low-stock alerts.')}</div>
               </div>
             </div>
             <div class="rounded-xl p-3 flex items-start gap-2.5" style="background:var(--rm-well)">
               <span class="text-lg shrink-0">📈</span>
               <div>
-                <div class="text-xs font-extrabold">2. سجّل طلباتك وعروض الأسعار</div>
-                <div class="text-[11px] mt-0.5 leading-relaxed" style="color:var(--rm-text-sec)">أصدر فواتير PDF احترافية بـ QR Code، وتابع العربون والمواعيد ونقاط الولاء.</div>
+                <div class="text-xs font-extrabold">${L('2. سجّل طلباتك وعروض الأسعار', '2. Create orders and price quotes')}</div>
+                <div class="text-[11px] mt-0.5 leading-relaxed" style="color:var(--rm-text-sec)">${L('أصدر فواتير PDF احترافية بـ QR Code، وتابع العربون والمواعيد ونقاط الولاء.', 'Issue PDF receipts with QR codes, track deposits, reminders, and loyalty points.')}</div>
               </div>
             </div>
             <div class="rounded-xl p-3 flex items-start gap-2.5" style="background:var(--rm-well)">
               <span class="text-lg shrink-0">📊</span>
               <div>
-                <div class="text-xs font-extrabold">3. تابع صافي ربحك ومصاريفك لحظة بلحظة</div>
-                <div class="text-[11px] mt-0.5 leading-relaxed" style="color:var(--rm-text-sec)">شوف مكسبك الصافي، أكثر المنتجات ربحاً، ومصاريف الشهر بوضوح.</div>
+                <div class="text-xs font-extrabold">${L('3. تابع صافي ربحك ومصاريفك لحظة بلحظة', '3. Track net profit & expenses live')}</div>
+                <div class="text-[11px] mt-0.5 leading-relaxed" style="color:var(--rm-text-sec)">${L('شوف مكسبك الصافي، أكثر المنتجات ربحاً، ومصاريف الشهر بوضوح.', 'See clear net profit, top-performing items, and monthly expenses.')}</div>
               </div>
             </div>
           </div>`;
@@ -2336,15 +2369,15 @@
             <div class="rounded-xl p-3 flex items-start gap-2.5" style="background:var(--rm-primary-soft)">
               <span class="text-lg shrink-0">🛡️</span>
               <div>
-                <div class="text-xs font-extrabold">نسخ احتياطي سحابي آمن</div>
-                <div class="text-[11px] mt-0.5 leading-relaxed" style="color:var(--rm-text-sec)">من «الإعدادات ← حساب التاجر»، تقدر تحفظ آخر نسخة على السحابة وتستعيدها لو غيّرت موبايلك.</div>
+                <div class="text-xs font-extrabold">${L('نسخ احتياطي سحابي آمن', 'Secure cloud backup')}</div>
+                <div class="text-[11px] mt-0.5 leading-relaxed" style="color:var(--rm-text-sec)">${L('من «الإعدادات ← حساب التاجر»، تقدر تحفظ آخر نسخة على السحابة وتستعيدها لو غيّرت موبايلك.', 'From Settings → Merchant Account, save your latest backup and restore it anytime.')}</div>
               </div>
             </div>
             <div class="rounded-xl p-3 flex items-start gap-2.5" style="background:var(--rm-well)">
               <span class="text-lg shrink-0">✨</span>
               <div>
-                <div class="text-xs font-extrabold">جاهز تبدأ تجارتك المنظمة؟</div>
-                <div class="text-[11px] mt-0.5 leading-relaxed" style="color:var(--rm-text-sec)">اضغط «ابدأ الآن» وابدأ بأول منتج أو طلب في ثواني.</div>
+                <div class="text-xs font-extrabold">${L('جاهز تبدأ تجارتك المنظمة؟', 'Ready to grow your business?')}</div>
+                <div class="text-[11px] mt-0.5 leading-relaxed" style="color:var(--rm-text-sec)">${L('اضغط «ابدأ الآن» وابدأ بأول منتج أو طلب في ثواني.', 'Tap Get Started and add your first product or order in seconds.')}</div>
               </div>
             </div>
           </div>`;
@@ -2352,13 +2385,18 @@
 
       document.getElementById('onboardingRoot').innerHTML = `
         <div class="w-full max-w-[390px] rounded-2xl overflow-hidden border shadow-2xl" style="background:var(--rm-card);border-color:var(--rm-border);color:var(--rm-text)">
-          <div class="p-5 text-center space-y-2 text-white" style="background:var(--rm-hero-profit)">
+          <div class="p-5 text-center space-y-2.5 text-white" style="background:var(--rm-hero-profit)">
             <div class="flex items-center justify-between">
-              <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full" style="color:#CCFBF1;background:rgba(255,255,255,0.14)">خطوة ${step + 1} من 3</span>
-              <button type="button" onclick="finishPreviewOnboarding(false)" class="text-xs font-extrabold text-white/95 hover:text-white">تخطي</button>
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full" style="color:#CCFBF1;background:rgba(255,255,255,0.14)">${L(`خطوة ${step + 1} من 3`, `Step ${step + 1} of 3`)}</span>
+              <button type="button" onclick="finishPreviewOnboarding(false)" class="text-xs font-bold text-white/95 hover:text-white">${L('تخطي', 'Skip')}</button>
+            </div>
+            <div class="inline-flex items-center gap-1 rounded-full px-2 py-1" style="background:rgba(255,255,255,0.14)">
+              <span class="text-xs px-1">🌐</span>
+              <button type="button" onclick="setAppLanguage('ar')" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold transition-all" style="${!isEn ? 'background:#FFFFFF;color:#0D6B63' : 'color:#CCFBF1'}">العربية</button>
+              <button type="button" onclick="setAppLanguage('en')" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold transition-all" style="${isEn ? 'background:#FFFFFF;color:#0D6B63' : 'color:#CCFBF1'}">English</button>
             </div>
             <div class="w-14 h-14 rounded-full mx-auto flex items-center justify-center text-2xl" style="background:rgba(255,255,255,0.16)">${icons[step]}</div>
-            <h2 class="text-lg font-black">${titles[step]}</h2>
+            <h2 class="text-lg font-bold">${titles[step]}</h2>
             <p class="text-xs leading-relaxed" style="color:#E6FFFA">${subs[step]}</p>
           </div>
           <div class="p-4 space-y-4 max-h-[60vh] overflow-y-auto">
@@ -2367,8 +2405,8 @@
               ${[0, 1, 2].map(i => `<span class="h-[7px] rounded-full transition-all" style="width:${i === step ? '18px' : '7px'};background:${i === step ? 'var(--rm-primary)' : 'var(--rm-border-strong)'}"></span>`).join('')}
             </div>
             <div class="flex items-center gap-2.5">
-              ${step > 0 ? `<button type="button" onclick="ui.onboardingStep--;renderOnboardingModal()" class="px-4 py-3 rounded-xl border text-xs font-extrabold" style="border-color:var(--rm-border-strong);color:var(--rm-text-sec)">السابق</button>` : ''}
-              <button type="button" onclick="${step < 2 ? 'ui.onboardingStep++;renderOnboardingModal()' : 'finishPreviewOnboarding(true)'}" class="flex-1 py-3 rounded-xl text-white text-sm font-black" style="background:var(--rm-primary)">${step < 2 ? 'التالي' : 'ابدأ الآن 🚀'}</button>
+              ${step > 0 ? `<button type="button" onclick="ui.onboardingStep--;renderOnboardingModal()" class="px-4 py-3 rounded-xl border text-xs font-bold" style="border-color:var(--rm-border-strong);color:var(--rm-text-sec)">${L('السابق', 'Back')}</button>` : ''}
+              <button type="button" onclick="${step < 2 ? 'ui.onboardingStep++;renderOnboardingModal()' : 'finishPreviewOnboarding(true)'}" class="flex-1 py-3 rounded-xl text-white text-sm font-bold" style="background:var(--rm-primary)">${step < 2 ? L('التالي', 'Next') : L('ابدأ الآن 🚀', 'Get Started 🚀')}</button>
             </div>
           </div>
         </div>`;
@@ -2376,6 +2414,9 @@
 
     function render() {
       savePreviewState();
+      const lang = state.settings.language === 'en' ? 'en' : 'ar';
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
       document.getElementById('appShell').setAttribute('data-theme', state.settings.themeMode);
       renderHeader();
       renderBottomNav();
@@ -2392,7 +2433,7 @@
 
     render();
     try {
-      if (!localStorage.getItem('rasmalak_preview_onboarded_v1')) {
+      if (!localStorage.getItem('rasmalak_preview_onboarded_v2')) {
         openOnboardingModal(0);
       }
     } catch {}

@@ -12,6 +12,7 @@ import {
   type SubscriptionStatus,
 } from '@/services/subscriptions';
 import type { StoreSettings } from '@/types/models';
+import { getStoredLanguage, setStoredLanguage, type AppLanguage } from '@/utils/i18n';
 
 interface AppContextValue {
   ready: boolean;
@@ -21,10 +22,13 @@ interface AppContextValue {
   themeMode: ThemeMode;
   isDark: boolean;
   colors: ThemeColors;
+  language: AppLanguage;
+  isEnglish: boolean;
   refreshTick: number;
   triggerRefresh: () => void;
   saveSettings: (patch: UpdateStoreSettingsInput) => Promise<void>;
   toggleTheme: () => Promise<void>;
+  setLanguage: (lang: AppLanguage) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextValue>({
@@ -35,16 +39,20 @@ const AppContext = createContext<AppContextValue>({
   themeMode: 'light',
   isDark: false,
   colors: LIGHT_COLORS,
+  language: 'ar',
+  isEnglish: false,
   refreshTick: 0,
   triggerRefresh: () => {},
   saveSettings: async () => {},
   toggleTheme: async () => {},
+  setLanguage: async () => {},
 });
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [settings, setSettings] = useState<StoreSettings | null>(null);
+  const [language, setLanguageState] = useState<AppLanguage>('ar');
   const [refreshTick, setRefreshTick] = useState(0);
 
   const triggerRefresh = useCallback(() => {
@@ -54,11 +62,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const bootstrap = useCallback(async () => {
     try {
       await getDb();
-      let current = await getStoreSettings();
+      let [current, storedLang] = await Promise.all([getStoreSettings(), getStoredLanguage()]);
       const rcActive = await syncRevenueCatProStatus();
       if (rcActive !== null && rcActive !== current.isProSubscribed) {
         current = await updateStoreSettings({ isProSubscribed: rcActive });
       }
+      setLanguageState(storedLang);
       setSettings(current);
       setReady(true);
     } catch (err) {
@@ -76,8 +85,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setRefreshTick((t) => t + 1);
   }, []);
 
+  const setLanguage = useCallback(async (lang: AppLanguage) => {
+    setLanguageState(lang);
+    await setStoredLanguage(lang);
+  }, []);
+
   const themeMode: ThemeMode = settings?.themeMode ?? 'light';
   const isDark = themeMode === 'dark';
+  const isEnglish = language === 'en';
   const colors = useMemo(() => getThemeColors(themeMode), [themeMode]);
 
   const toggleTheme = useCallback(async () => {
@@ -103,10 +118,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       themeMode,
       isDark,
       colors,
+      language,
+      isEnglish,
       refreshTick,
       triggerRefresh,
       saveSettings,
       toggleTheme,
+      setLanguage,
     }),
     [
       ready,
@@ -116,10 +134,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       themeMode,
       isDark,
       colors,
+      language,
+      isEnglish,
       refreshTick,
       triggerRefresh,
       saveSettings,
       toggleTheme,
+      setLanguage,
     ]
   );
 
