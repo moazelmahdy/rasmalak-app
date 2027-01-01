@@ -957,7 +957,7 @@
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2" style="color:var(--rm-primary)">
                 ${ICONS.wallet}
-                <h2 class="text-sm font-extrabold" style="color:var(--rm-text)">${L('إجمالي رأس المال', 'Total Capital')}</h2>
+                <h2 class="text-sm font-extrabold" style="color:var(--rm-text)">${L('إجمالي راس مالك', 'Total Capital')}</h2>
               </div>
               <div class="text-xl font-black tabular-nums">${fmtPriv(capital.totalCapital)}</div>
             </div>
@@ -1148,7 +1148,7 @@
           </div>
           <div class="rm-well rounded-xl p-3 space-y-1.5">
             <div class="font-extrabold mb-1">${L('ملخص رأس المال الحالي', 'Current Capital Summary')}</div>
-            <div class="flex justify-between"><span>${L('إجمالي رأس المال', 'Total Capital')}</span><strong class="tabular-nums">${fmtMoney(capital.totalCapital)}</strong></div>
+            <div class="flex justify-between"><span>${L('إجمالي راس مالك', 'Total Capital')}</span><strong class="tabular-nums">${fmtMoney(capital.totalCapital)}</strong></div>
             <div class="flex justify-between"><span>${L('صافي الكاش', 'Net Cash')}</span><strong class="tabular-nums">${fmtMoney(capital.netCash)}</strong></div>
             <div class="flex justify-between"><span>${L('المخزون بالتكلفة', 'Stock Value')}</span><strong class="tabular-nums">${fmtMoney(capital.inventoryCostValue)}</strong></div>
             <div class="flex justify-between"><span>${L('آجل عند العملاء', 'Credit Due')}</span><strong class="tabular-nums" style="color:var(--rm-warning)">${fmtMoney(capital.customerReceivables)}</strong></div>

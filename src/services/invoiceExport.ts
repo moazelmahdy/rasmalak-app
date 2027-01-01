@@ -763,7 +763,7 @@ export async function exportFullProfitSummaryAsPdf(params: {
     </div>
     <div class="section" style="border-bottom:none;">
       <h2>ملخص رأس المال الحالي</h2>
-      <div class="row"><strong>إجمالي رأس المال</strong><strong>${escapeHtml(formatMoney(totalCapital, currency))}</strong></div>
+      <div class="row"><strong>إجمالي راس مالك</strong><strong>${escapeHtml(formatMoney(totalCapital, currency))}</strong></div>
       <div class="row"><span>صافي الكاش</span><strong>${escapeHtml(formatMoney(netCash, currency))}</strong></div>
       <div class="row"><span>قيمة المخزون بالتكلفة</span><strong>${escapeHtml(formatMoney(inventoryCostValue, currency))}</strong></div>
       <div class="row"><span>آجل عند العملاء</span><strong style="color:#B45309;">${escapeHtml(formatMoney(customerReceivables, currency))}</strong></div>

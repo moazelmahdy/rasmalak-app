@@ -710,7 +710,7 @@ export default function ProfitsScreen() {
               <View style={styles.cardTitleRow}>
                 <Wallet size={18} color={colors.primary} />
                 <Text style={[styles.cardTitle, { color: colors.text }]}>
-                  {tr(language, 'إجمالي رأس المال', 'Total Capital')}
+                  {tr(language, 'إجمالي راس مالك', 'Total Capital')}
                 </Text>
               </View>
               <Text style={{ fontSize: 19, fontWeight: '900', color: colors.text }}>
