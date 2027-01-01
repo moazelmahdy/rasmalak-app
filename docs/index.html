@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -1268,103 +1268,119 @@
     }
     function renderOrdersListOnly() { const b = document.getElementById('ordersListContainer'); if (b) b.innerHTML = getOrdersCardsHtml(); }
 
-    // ORDER DETAIL & 3 UPGRADED RECEIPT TEMPLATES + LOGO + QR
+    // ORDER DETAIL & 2 PRO RECEIPT TEMPLATES (MODERN SOFT & EXECUTIVE FORMAL) + LOGO + QR
     function renderOrderDetail(id) {
       const o = state.orders.find(x => x.id === id);
-      if (!o) return `<div class="p-6 text-center text-sm" style="color:var(--rm-muted)">الطلب غير موجود.</div>`;
+      if (!o) return `<div class="p-6 text-center text-sm" style="color:var(--rm-muted)">${L('الطلب غير موجود.', 'Order not found.')}</div>`;
       const limits = getLimits();
       const tpls = [
-        { id: 'whatsapp_card', label: 'بطاقة واتساب', proOnly: false },
-        { id: 'boutique', label: 'فاخر بوتيك', proOnly: true },
-        { id: 'corporate', label: 'رسمي شركات', proOnly: true },
+        { id: 'whatsapp_card', label: L('مودرن ناعم', 'Modern Soft') },
+        { id: 'corporate', label: L('رسمي تنفيذي', 'Executive Formal') },
       ];
-      if (!limits.allowedTemplates.includes(ui.receiptTemplate)) ui.receiptTemplate = 'whatsapp_card';
+      if (ui.receiptTemplate !== 'whatsapp_card' && ui.receiptTemplate !== 'corporate') {
+        ui.receiptTemplate = 'whatsapp_card';
+      }
       const brand = limits.customBranding ? state.settings.brandColor : '#0F766E';
       const showLogo = limits.customBranding && Boolean(state.settings.logoUri);
-      const isBoutique = ui.receiptTemplate === 'boutique';
-      const isCorp = ui.receiptTemplate === 'corporate';
+      const isExec = ui.receiptTemplate === 'corporate';
       const qrSeed = state.settings.storeLink || state.settings.phone || state.settings.storeName;
+      const storeInitial = (state.settings.storeName || 'ر').trim().charAt(0).toUpperCase();
 
-      const headerBlock = isBoutique
-        ? `<div class="p-5 text-center space-y-1.5" style="background:#1E293B;border-bottom:3px solid #D97706">
-            ${showLogo ? `<img src="${state.settings.logoUri}" alt="logo" class="w-14 h-14 rounded-full object-cover mx-auto border-2 border-amber-500"/>` : ''}
-            <div class="text-xl font-black text-white">${esc(state.settings.storeName)}</div>
-            <div class="text-xs text-amber-200">${o.status === 'quote' ? 'عرض سعر تجاري' : 'إيصال طلب تجاري'} • #${esc(o.orderNumber)}</div>
-            <span class="inline-block px-3 py-0.5 rounded-full text-xs font-extrabold text-amber-200 border border-amber-500" style="background:rgba(217,119,6,0.2)">${ORDER_STATUS_LABELS[o.status]}</span>
-          </div>`
-        : `<div class="p-4 flex items-center justify-between gap-2" style="background:${isCorp ? brand : '#E6F7F5'};color:${isCorp ? '#FFFFFF' : '#0F172A'};${!isCorp ? 'border-bottom:2px solid #0F766E' : ''}">
+      const statusMeta = o.status === 'returned'
+        ? { label: L('مرتجع', 'Returned'), color: '#B91C1C', bg: '#FEF2F2' }
+        : o.status === 'quote'
+          ? { label: L('عرض سعر', 'Price Quote'), color: '#7C3AED', bg: '#F5F3FF' }
+          : o.remainingAmount <= 0
+            ? { label: L('مدفوع بالكامل', 'Paid in Full'), color: '#15803D', bg: '#DCFCE7' }
+            : o.paidAmount > 0
+              ? { label: L('مدفوع جزئياً', 'Partially Paid'), color: '#B45309', bg: '#FEF3C7' }
+              : { label: L('آجل', 'Credit'), color: '#B45309', bg: '#FEF3C7' };
+
+      const headerBlock = isExec
+        ? `<div class="p-5 flex items-center justify-between gap-2" style="background:#0F172A;border-bottom:3.5px solid #D4AF37">
             <div class="flex items-center gap-2.5 min-w-0">
-              ${showLogo ? `<img src="${state.settings.logoUri}" alt="logo" class="w-11 h-11 rounded-lg object-cover shrink-0 border border-white/40"/>` : ''}
+              ${showLogo
+                ? `<img src="${state.settings.logoUri}" alt="logo" class="w-11 h-11 rounded-xl object-cover shrink-0 border" style="border-color:rgba(212,175,55,0.65)"/>`
+                : `<div class="w-11 h-11 rounded-xl flex items-center justify-center text-white font-black text-lg shrink-0" style="background:rgba(255,255,255,0.12);border:1px solid rgba(212,175,55,0.45)">${esc(storeInitial)}</div>`}
               <div class="min-w-0">
-                <div class="text-lg font-black truncate">${esc(state.settings.storeName)}</div>
-                <div class="text-xs opacity-85">${o.status === 'quote' ? 'عرض سعر تجاري' : 'إيصال طلب تجاري'} • #${esc(o.orderNumber)}</div>
+                <div class="text-lg font-black text-white truncate">${esc(state.settings.storeName)}</div>
+                <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border" style="background:rgba(20,184,166,0.22);border-color:rgba(45,212,191,0.45);color:#99F6E4">${o.status === 'quote' ? L('عرض سعر', 'Price Quote') : L('إيصال استلام', 'Receipt')}</span>
               </div>
             </div>
-            <span class="px-2.5 py-1 text-xs font-extrabold shrink-0 text-white ${isCorp ? 'rounded-md border border-white/40' : 'rounded-full'}" style="background:${isCorp ? 'rgba(255,255,255,0.2)' : '#0F766E'}">${ORDER_STATUS_LABELS[o.status]}</span>
+            <div class="text-left shrink-0">
+              <div class="text-lg font-black text-white" dir="ltr">#${esc(o.orderNumber)}</div>
+              <div class="text-[10px] font-bold text-slate-300">${statusMeta.label}</div>
+            </div>
+          </div>`
+        : `<div class="px-4 pt-4 pb-3.5 flex items-center justify-between gap-2 bg-white" style="border-top:6px solid ${brand};border-bottom:1px dashed #E2E8F0">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${showLogo
+                ? `<img src="${state.settings.logoUri}" alt="logo" class="w-11 h-11 rounded-xl object-cover shrink-0 border border-teal-100"/>`
+                : `<div class="w-11 h-11 rounded-xl flex items-center justify-center text-white font-black text-lg shrink-0" style="background:${brand}">${esc(storeInitial)}</div>`}
+              <div class="min-w-0">
+                <div class="text-lg font-black text-slate-900 truncate">${esc(state.settings.storeName)}</div>
+                <div class="text-xs font-semibold text-slate-500">${o.status === 'quote' ? L('عرض سعر تجاري', 'Price Quote') : L('إيصال طلب', 'Order Receipt')}</div>
+              </div>
+            </div>
+            <div class="text-left shrink-0 space-y-1">
+              <div class="text-xs font-extrabold text-slate-600" dir="ltr">#${esc(o.orderNumber)}</div>
+              <span class="inline-block px-2.5 py-0.5 text-[10px] font-extrabold rounded-full" style="background:${statusMeta.bg};color:${statusMeta.color}">${statusMeta.label}</span>
+            </div>
           </div>`;
 
       return `
         <div class="p-4 space-y-3.5">
-          <div class="grid grid-cols-3 gap-1.5">
+          <div class="grid grid-cols-2 gap-2">
             ${tpls.map(t => {
-              const locked = t.proOnly && !limits.allowedTemplates.includes(t.id);
               const active = ui.receiptTemplate === t.id;
-              return `<button onclick="selectReceiptTemplate('${t.id}', ${locked})" class="py-2 rounded-xl text-xs font-bold border" style="${active ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-card);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${locked ? '🔒 ' : ''}${t.label}</button>`;
+              return `<button onclick="selectReceiptTemplate('${t.id}', false)" class="py-2.5 rounded-xl text-xs font-extrabold border" style="${active ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-card);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${t.label}</button>`;
             }).join('')}
           </div>
 
-          <div class="bg-white text-slate-900 overflow-hidden shadow-md" style="border:${isBoutique ? '2px solid #D97706' : `1px solid ${isCorp ? brand : '#CBD5E1'}`};border-radius:${isCorp ? '10px' : '18px'}">
+          <div class="bg-white text-slate-900 overflow-hidden shadow-md border border-slate-200" style="border-radius:${isExec ? '16px' : '22px'}">
             ${headerBlock}
             <div class="p-4 space-y-3">
               <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700 space-y-1.5">
                 <div class="grid grid-cols-2 gap-x-3 gap-y-1.5">
-                  <div><strong>العميل:</strong> ${esc(o.customerName)}</div>
-                  <div><strong>رقم الجوال:</strong> <span dir="ltr" class="inline-block">${esc(o.customerPhone || '—')}</span></div>
-                  <div><strong>التاريخ:</strong> ${fmtDate(o.createdAt)}</div>
-                  <div><strong>الدفع:</strong> ${PAYMENT_TYPE_LABELS[o.paymentType]} (${PAYMENT_METHOD_LABELS[o.paymentMethod] || o.paymentMethod})</div>
+                  <div><strong class="text-slate-900">${L('العميل:', 'Customer:')}</strong> ${esc(o.customerName)}</div>
+                  <div><strong class="text-slate-900">${L('رقم الجوال:', 'Phone:')}</strong> <span dir="ltr" class="inline-block">${esc(o.customerPhone || '—')}</span></div>
+                  <div><strong class="text-slate-900">${L('التاريخ:', 'Date:')}</strong> ${fmtDate(o.createdAt)}</div>
+                  <div><strong class="text-slate-900">${L('الدفع:', 'Payment:')}</strong> ${PAYMENT_TYPE_LABELS[o.paymentType]} (${PAYMENT_METHOD_LABELS[o.paymentMethod] || o.paymentMethod})</div>
                 </div>
-                ${o.status === 'quote' && o.quoteValidDays > 0 ? `<div class="font-bold text-violet-700 pt-1 border-t border-slate-200"><strong>العرض ساري إلى:</strong> ${fmtDate(new Date(new Date(o.createdAt).getTime() + o.quoteValidDays * 86400000).toISOString())} (${o.quoteValidDays} أيام)</div>` : ''}
+                ${o.status === 'quote' && o.quoteValidDays > 0 ? `<div class="font-bold text-violet-700 pt-1 border-t border-slate-200"><strong>${L('العرض ساري إلى:', 'Valid until:')}</strong> ${fmtDate(new Date(new Date(o.createdAt).getTime() + o.quoteValidDays * 86400000).toISOString())} (${o.quoteValidDays} ${L('أيام', 'days')})</div>` : ''}
               </div>
-              <div class="border border-slate-200 rounded-xl overflow-hidden">
-                <div class="grid grid-cols-12 px-3 py-2 text-xs font-extrabold text-slate-700" style="background:${isBoutique ? '#FFFBEB' : '#E2E8F0'}">
-                  <div class="col-span-6">الصنف</div><div class="col-span-2 text-center">كمية</div><div class="col-span-4 text-left">الإجمالي</div>
+              <div>
+                <div class="grid grid-cols-12 px-2.5 py-2 text-xs font-extrabold text-slate-600 ${isExec ? 'bg-slate-100 rounded-md border-b border-slate-300' : 'border-b border-dashed border-slate-300'}">
+                  <div class="col-span-6">${L('الصنف', 'Item')}</div><div class="col-span-2 text-center">${L('الكمية', 'Qty')}</div><div class="col-span-4 text-left">${L('الإجمالي', 'Total')}</div>
                 </div>
-                <div class="divide-y divide-slate-100">
-                  ${o.items.map(it => `<div class="grid grid-cols-12 px-3 py-2 text-xs items-center"><div class="col-span-6 font-bold">${esc(it.itemName)}</div><div class="col-span-2 text-center">${it.quantity}</div><div class="col-span-4 text-left font-extrabold tabular-nums">${fmtMoney(it.unitPrice * it.quantity)}</div></div>`).join('')}
+                <div>
+                  ${o.items.map(it => `<div class="grid grid-cols-12 px-2.5 py-2.5 text-xs items-center ${isExec ? 'border-b border-slate-100' : 'border-b border-dashed border-slate-200'}"><div class="col-span-6 font-bold text-slate-900">${esc(it.itemName)}</div><div class="col-span-2 text-center">${it.quantity}</div><div class="col-span-4 text-left font-extrabold tabular-nums">${fmtMoney(it.unitPrice * it.quantity)}</div></div>`).join('')}
                 </div>
               </div>
-              <div class="flex items-end gap-2.5">
+              <div class="flex items-end gap-3">
                 ${(state.settings.qrMode === 'upload' && state.settings.qrImageUri) || (state.settings.qrMode === 'auto' && state.settings.storeLink.trim())
-                  ? `<div class="text-center shrink-0 max-w-[96px]">
+                  ? `<div class="text-center shrink-0 max-w-[96px] border border-slate-200 rounded-xl p-1.5 bg-white">
                       ${state.settings.qrMode === 'upload' && state.settings.qrImageUri
-                        ? `<img src="${state.settings.qrImageUri}" alt="QR" class="w-[68px] h-[68px] object-contain bg-white rounded-md border border-slate-200 p-1 mx-auto"/>`
+                        ? `<img src="${state.settings.qrImageUri}" alt="QR" class="w-[66px] h-[66px] object-contain bg-white rounded-md mx-auto"/>`
                         : buildPreviewQrSvg(qrSeed)}
-                      <div class="text-xs text-slate-500 mt-1 font-bold leading-tight">${esc(state.settings.qrLabel || 'امسح للتواصل')}</div>
+                      <div class="text-[10px] text-slate-500 mt-1 font-bold leading-tight">${esc(state.settings.qrLabel || L('امسح للتواصل', 'Scan to connect'))}</div>
                     </div>`
                   : ''}
-                <div class="flex-1 rounded-xl p-3 space-y-1 text-xs border" style="background:${isBoutique ? '#FFFBEB' : '#F8FAFC'};border-color:${isBoutique ? '#FCD34D' : '#CBD5E1'}">
-                  <div class="flex justify-between"><span>الفرعي</span><span class="font-bold tabular-nums">${fmtMoney(o.subtotal)}</span></div>
-                  ${o.shippingFee > 0 ? `<div class="flex justify-between"><span>الشحن</span><span class="font-bold tabular-nums">${fmtMoney(o.shippingFee)}</span></div>` : ''}
-                  <div class="flex justify-between border-t border-slate-300 pt-1.5 font-black text-sm"><span>الإجمالي</span><span class="tabular-nums" style="color:${isBoutique ? '#92400E' : brand}">${fmtMoney(o.totalAmount)}</span></div>
-                  <div class="flex justify-between"><span>المدفوع</span><span class="font-bold text-emerald-700 tabular-nums">${fmtMoney(o.paidAmount)}</span></div>
-                  <div class="flex justify-between"><span>المتبقي</span><span class="font-bold text-red-700 tabular-nums">${fmtMoney(o.remainingAmount)}</span></div>
+                <div class="flex-1 space-y-1 text-xs">
+                  <div class="flex justify-between px-1"><span>${L('المجموع الفرعي', 'Subtotal')}</span><span class="font-bold tabular-nums">${fmtMoney(o.subtotal)}</span></div>
+                  ${o.discount > 0 ? `<div class="flex justify-between px-1"><span>${L('الخصم', 'Discount')}</span><span class="font-bold tabular-nums">- ${fmtMoney(o.discount)}</span></div>` : ''}
+                  ${o.shippingFee > 0 ? `<div class="flex justify-between px-1"><span>${L('الشحن', 'Shipping')}</span><span class="font-bold tabular-nums">${fmtMoney(o.shippingFee)}</span></div>` : ''}
+                  <div class="flex justify-between items-center px-3 py-2 rounded-xl my-1 font-black text-sm" style="background:${isExec ? '#0F172A' : '#E6F7F5'};color:${isExec ? '#FFFFFF' : '#0F172A'}">
+                    <span>${isExec ? L('الإجمالي المطلوب', 'Total Due') : L('الإجمالي', 'Total')}</span>
+                    <span class="tabular-nums text-base" style="color:${isExec ? '#FFFFFF' : brand}">${fmtMoney(o.totalAmount)}</span>
+                  </div>
+                  <div class="flex justify-between px-1"><span>${L('المدفوع', 'Paid')}</span><span class="font-bold text-emerald-700 tabular-nums">${fmtMoney(o.paidAmount)}</span></div>
+                  <div class="flex justify-between px-1"><span>${L('المتبقي', 'Remaining')}</span><span class="font-bold text-red-700 tabular-nums">${fmtMoney(o.remainingAmount)}</span></div>
                 </div>
               </div>
-              ${(() => {
-                const st = o.status === 'returned'
-                  ? { label: 'مرتجع', color: '#B91C1C', bg: '#FEF2F2' }
-                  : o.status === 'quote'
-                    ? { label: 'عرض سعر', color: '#7C3AED', bg: '#F5F3FF' }
-                    : o.remainingAmount <= 0
-                      ? { label: 'تم الدفع بالكامل ✓', color: '#15803D', bg: '#F0FDF4' }
-                      : o.paidAmount > 0
-                        ? { label: 'تم الدفع جزئياً', color: '#B45309', bg: '#FFFBEB' }
-                        : { label: 'آجل / غير مدفوع', color: '#B45309', bg: '#FFFBEB' };
-                return `<div class="pt-1"><span class="inline-block border-2 rounded-lg px-3.5 py-1 text-xs font-black -rotate-2" style="border-color:${st.color};background:${st.bg};color:${st.color}">${st.label}</span></div>`;
-              })()}
               ${o.refundPolicyText || (state.settings.returnPolicyEnabled !== false && state.settings.returnPolicy) ? `<div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-xs text-amber-800">${esc(o.refundPolicyText || state.settings.returnPolicy)}</div>` : ''}
-              <p class="text-xs text-slate-500 text-center">${LEGAL_RECEIPT_NOTICE}</p>
-              ${limits.showWatermark ? `<p class="text-xs font-bold text-slate-400 text-center">تم الإنشاء بواسطة تطبيق راس مالك (RasMalak)</p>` : ''}
+              <p class="text-[11px] text-slate-500 text-center">${LEGAL_RECEIPT_NOTICE}</p>
+              ${limits.showWatermark ? `<p class="text-[11px] font-bold text-slate-400 text-center">${L('تم الإنشاء بواسطة تطبيق راس مالك (RasMalak)', 'Created with RasMalak App')}</p>` : ''}
             </div>
           </div>
 
