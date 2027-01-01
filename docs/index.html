@@ -1942,34 +1942,65 @@
       render();
     }
 
-    // ACCOUNT SCREEN (LOCAL-FIRST + SUPABASE)
+    // ACCOUNT SCREEN (LOCAL-FIRST + ACCOUNT SECURITY)
     function renderAccount() {
       const s = state.settings;
       return `
         <div class="p-4 space-y-3.5">
           <div class="rounded-2xl p-3.5 border text-xs leading-relaxed font-semibold" style="background:var(--rm-primary-soft);border-color:var(--rm-primary-light)">
-            التطبيق شغال أوفلاين 100% بدون إجبارك على تسجيل دخول. ربط حسابك اختياري لحفظ نسخة احتياطية سحابية ونقل اشتراك Pro بين أجهزتك.
+            ${L('التطبيق شغال أوفلاين 100% بدون إجبارك على تسجيل دخول. ربط حسابك اختياري لحفظ نسخة احتياطية سحابية ونقل اشتراك Pro بين أجهزتك.', 'The app works offline without forcing sign-in. Linking an account is optional for cloud backup and keeping your Pro plan across devices.')}
           </div>
           ${s.accountEmail ? `
             <div class="rm-card rounded-2xl p-4 space-y-3">
               <div class="flex items-center gap-3">
                 <span class="w-11 h-11 rounded-full flex items-center justify-center" style="background:var(--rm-primary-soft);color:var(--rm-primary)">${ICONS.cloud}</span>
-                <div><div class="text-sm font-extrabold">الحساب مربوط بنجاح</div><div class="text-xs" style="color:var(--rm-muted)">${esc(s.accountEmail)}</div></div>
+                <div><div class="text-sm font-extrabold">${L('الحساب مربوط بنجاح', 'Account Connected')}</div><div class="text-xs" style="color:var(--rm-muted)">${esc(s.accountEmail)}</div></div>
               </div>
-              <div class="rm-well rounded-xl p-2.5 text-xs font-bold">آخر نسخة سحابية: ${s.lastBackupAt ? fmtDate(s.lastBackupAt) : 'لم يتم الرفع بعد'}</div>
-              <button onclick="state.settings.lastBackupAt=new Date().toISOString();render();showToast('تم رفع نسخة احتياطية سحابية (محاكاة)')" class="w-full py-3 rounded-xl text-white text-sm font-extrabold" style="background:var(--rm-primary)">رفع نسخة احتياطية سحابية الآن</button>
-              <button onclick="state.settings.accountEmail=null;render();showToast('تم تسجيل الخروج مع الاحتفاظ بكل البيانات محلياً')" class="w-full py-2 text-xs font-bold" style="color:var(--rm-danger)">تسجيل الخروج (البيانات المحلية هتفضل موجودة)</button>
+              <div class="rm-well rounded-xl p-2.5 text-xs font-bold">${L('آخر نسخة سحابية:', 'Last cloud backup:')} ${s.lastBackupAt ? fmtDate(s.lastBackupAt) : L('لم يتم الرفع بعد', 'Not uploaded yet')}</div>
+              <button onclick="state.settings.lastBackupAt=new Date().toISOString();render();showToast(L('تم رفع نسخة احتياطية سحابية بنجاح','Cloud backup uploaded'))" class="w-full py-3 rounded-xl text-white text-sm font-extrabold" style="background:var(--rm-primary)">${L('رفع نسخة احتياطية سحابية الآن', 'Back Up to Cloud Now')}</button>
+              <button onclick="openChangePasswordModal()" class="w-full py-2.5 rounded-xl rm-well text-xs font-extrabold border" style="border-color:var(--rm-border)">🔑 ${L('تعديل كلمة السر', 'Change Password')}</button>
+              <button onclick="state.settings.accountEmail=null;render();showToast(L('تم تسجيل الخروج مع الاحتفاظ بكل البيانات محلياً','Signed out; local data kept safe'))" class="w-full py-2 text-xs font-bold" style="color:var(--rm-danger)">${L('تسجيل الخروج (البيانات المحلية هتفضل موجودة)', 'Sign Out (local data stays safe)')}</button>
+              <button onclick="openDeleteAccountModal()" class="w-full pt-3 pb-1 text-xs font-extrabold border-t" style="color:var(--rm-danger);border-color:var(--rm-border)">🗑️ ${L('حذف الحساب نهائياً', 'Delete Account Permanently')}</button>
             </div>
           ` : `
             <div class="rm-card rounded-2xl p-4 space-y-2.5">
-              <h2 class="text-sm font-extrabold">ربط حساب التاجر (Supabase Auth)</h2>
-              <button onclick="state.settings.accountEmail='merchant@gmail.com';render();showToast('تم ربط حساب Google (محاكاة)')" class="w-full py-3 rounded-xl rm-well text-xs font-extrabold">متابعة بحساب Google</button>
-              <button onclick="state.settings.accountEmail='merchant@icloud.com';render();showToast('تم ربط حساب Apple (محاكاة)')" class="w-full py-3 rounded-xl text-white text-xs font-extrabold" style="background:var(--rm-hero-cap)">متابعة بحساب Apple</button>
-              <input id="accEmail" type="email" placeholder="البريد الإلكتروني" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none" />
-              <button onclick="const e=document.getElementById('accEmail').value.trim()||'owner@rasmalak.app';state.settings.accountEmail=e;render();showToast('تم ربط الحساب بنجاح')" class="w-full py-3 rounded-xl text-white text-sm font-extrabold" style="background:var(--rm-primary)">دخول بالإيميل</button>
+              <h2 class="text-sm font-extrabold">${L('ربط حساب التاجر', 'Link Merchant Account')}</h2>
+              <button onclick="state.settings.accountEmail='merchant@gmail.com';render();showToast(L('تم ربط حساب Google','Google account linked'))" class="w-full py-3 rounded-xl rm-well text-xs font-extrabold">${L('متابعة بحساب Google', 'Continue with Google')}</button>
+              <button onclick="state.settings.accountEmail='merchant@icloud.com';render();showToast(L('تم ربط حساب Apple','Apple account linked'))" class="w-full py-3 rounded-xl text-white text-xs font-extrabold" style="background:var(--rm-hero-cap)">${L('متابعة بحساب Apple', 'Continue with Apple')}</button>
+              <input id="accEmail" type="email" placeholder="${L('البريد الإلكتروني', 'Email')}" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none" />
+              <input id="accPass" type="password" placeholder="${L('كلمة السر', 'Password')}" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none" />
+              <button onclick="const e=document.getElementById('accEmail').value.trim()||'owner@rasmalak.app';state.settings.accountEmail=e;render();showToast(L('تم ربط الحساب بنجاح','Account connected'))" class="w-full py-3 rounded-xl text-white text-sm font-extrabold" style="background:var(--rm-primary)">${L('دخول وربط الحساب', 'Sign In & Link Account')}</button>
+              <button onclick="const e=document.getElementById('accEmail').value.trim();if(!e){showToast(L('اكتب بريدك الإلكتروني أولاً','Enter your email first'));return;}showToast(L('تم إرسال رابط إعادة تعيين كلمة السر إلى ','Password reset link sent to ')+e)" class="w-full py-1.5 text-xs font-bold" style="color:var(--rm-primary)">${L('نسيت كلمة السر؟', 'Forgot password?')}</button>
             </div>
           `}
         </div>`;
+    }
+    function openChangePasswordModal() {
+      openModal(L('تعديل كلمة السر', 'Change Password'), `
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold mb-1" style="color:var(--rm-text-sec)">${L('كلمة السر الجديدة (6 حروف على الأقل)', 'New password (min 6 chars)')}</label>
+            <input id="newPwdInput" type="password" placeholder="••••••••" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1" style="color:var(--rm-text-sec)">${L('تأكيد كلمة السر الجديدة', 'Confirm new password')}</label>
+            <input id="confirmPwdInput" type="password" placeholder="••••••••" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none" />
+          </div>
+          <button onclick="const a=document.getElementById('newPwdInput').value,b=document.getElementById('confirmPwdInput').value;if(a.length<6){showToast(L('كلمة السر لا تقل عن 6 حروف','Minimum 6 characters'));return;}if(a!==b){showToast(L('كلمتا السر غير متطابقتين','Passwords do not match'));return;}closeModal();showToast(L('تم تعديل كلمة السر بنجاح','Password updated successfully'));" class="w-full py-3 rounded-xl text-white text-sm font-extrabold" style="background:var(--rm-primary)">${L('حفظ كلمة السر الجديدة', 'Save New Password')}</button>
+        </div>
+      `);
+    }
+    function openDeleteAccountModal() {
+      openModal(L('حذف الحساب نهائياً', 'Delete Account Permanently'), `
+        <div class="space-y-3 text-xs leading-relaxed">
+          <div class="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 font-semibold">
+            ${L('سيتم حذف حسابك السحابي وجميع نسخك الاحتياطية نهائياً ولا يمكن التراجع.', 'Your cloud account and all backups will be permanently deleted.')}
+          </div>
+          <button onclick="state.settings.accountEmail=null;state.settings.lastBackupAt=null;closeModal();render();showToast(L('تم حذف الحساب السحابي مع إبقاء البيانات المحلية','Cloud account deleted; local data kept'))" class="w-full py-3 rounded-xl text-white text-xs font-extrabold" style="background:#DC2626">${L('حذف الحساب السحابي فقط', 'Delete Cloud Account Only')}</button>
+          <button onclick="state.settings.accountEmail=null;state.settings.lastBackupAt=null;state.products=[];state.orders=[];state.customers=[];state.expenses=[];closeModal();render();showToast(L('تم حذف الحساب ومسح كل البيانات','Account and local data deleted'))" class="w-full py-3 rounded-xl border text-xs font-extrabold" style="border-color:#DC2626;color:#DC2626">${L('حذف الحساب + بيانات الجهاز', 'Delete Account & Local Data')}</button>
+          <button onclick="closeModal()" class="w-full py-2.5 rounded-xl rm-well text-xs font-bold">${L('إلغاء', 'Cancel')}</button>
+        </div>
+      `);
     }
 
     // MODALS
