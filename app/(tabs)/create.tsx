@@ -1070,7 +1070,9 @@ export default function CreateOrderScreen() {
 
         <View style={styles.twoCol}>
           <View style={[styles.field, { flex: 1 }]}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>التكلفة</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              {qaType === 'product' ? 'تكلفة القطعة الواحدة' : 'تكلفة الخدمة'}
+            </Text>
             <TextInput
               value={qaCost}
               onChangeText={setQaCost}
@@ -1081,7 +1083,9 @@ export default function CreateOrderScreen() {
             />
           </View>
           <View style={[styles.field, { flex: 1 }]}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>سعر البيع *</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              {qaType === 'product' ? 'سعر بيع القطعة الواحدة *' : 'سعر الخدمة *'}
+            </Text>
             <TextInput
               value={qaSale}
               onChangeText={setQaSale}
@@ -1095,7 +1099,7 @@ export default function CreateOrderScreen() {
 
         {qaType === 'product' ? (
           <View style={styles.field}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>الكمية المتاحة</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>الكمية المتاحة (عدد القطع)</Text>
             <TextInput
               value={qaStock}
               onChangeText={setQaStock}
@@ -1106,6 +1110,71 @@ export default function CreateOrderScreen() {
             />
           </View>
         ) : null}
+
+        {(() => {
+          const previewCost = Math.max(0, parseAmount(qaCost));
+          const previewSale = Math.max(0, parseAmount(qaSale));
+          const previewQty = Math.max(0, Math.floor(parseAmount(qaStock)));
+          const previewCapital = previewCost * previewQty;
+          const previewUnitProfit = previewSale - previewCost;
+          const showPreview =
+            (qaType === 'product' && (previewCost > 0 || previewSale > 0)) ||
+            (qaType !== 'product' && previewSale > 0);
+          if (!showPreview) return null;
+          return (
+            <View
+              style={[
+                styles.previewBox,
+                { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+              ]}
+            >
+              {qaType === 'product' ? (
+                <>
+                  <View style={styles.previewRow}>
+                    <Text style={[styles.previewLabel, { color: colors.textSecondary }]}>
+                      إجمالي رأس المال (التكلفة × العدد)
+                    </Text>
+                    <Text style={[styles.previewValue, { color: colors.text }]}>
+                      {formatMoney(previewCapital, currency)}
+                      {previewCost > 0 && previewQty > 0
+                        ? ` (${formatMoney(previewCost, currency)} × ${previewQty})`
+                        : ''}
+                    </Text>
+                  </View>
+                  {previewSale > 0 ? (
+                    <View style={styles.previewRow}>
+                      <Text style={[styles.previewLabel, { color: colors.textSecondary }]}>
+                        ربح القطعة الواحدة
+                      </Text>
+                      <Text
+                        style={[
+                          styles.previewValue,
+                          { color: previewUnitProfit >= 0 ? colors.success : colors.danger },
+                        ]}
+                      >
+                        {formatMoney(previewUnitProfit, currency)}
+                      </Text>
+                    </View>
+                  ) : null}
+                </>
+              ) : (
+                <View style={styles.previewRow}>
+                  <Text style={[styles.previewLabel, { color: colors.textSecondary }]}>
+                    صافي ربح الخدمة
+                  </Text>
+                  <Text
+                    style={[
+                      styles.previewValue,
+                      { color: previewUnitProfit >= 0 ? colors.success : colors.danger },
+                    ]}
+                  >
+                    {formatMoney(previewUnitProfit, currency)}
+                  </Text>
+                </View>
+              )}
+            </View>
+          );
+        })()}
 
         <Pressable
           onPress={handleQuickAddSave}
@@ -1204,4 +1273,19 @@ const styles = StyleSheet.create({
   },
   submitBtnText: { fontSize: 15, fontWeight: '800' },
   customerPickRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1 },
+  previewBox: {
+    borderWidth: 1,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 10,
+    gap: 6,
+  },
+  previewRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  previewLabel: { fontSize: 12, fontWeight: '600', flexShrink: 1 },
+  previewValue: { fontSize: 12, fontWeight: '800' },
 });

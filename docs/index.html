@@ -1961,23 +1961,82 @@
 
     // Inline Quick Add Product (works from both Create Order & Inventory)
     function openQuickAddProductModal(autoAddToCart = true) {
-      openModal('إضافة منتج أو خدمة سريعة', `
+      openModal(L('إضافة منتج أو خدمة سريعة', 'Quick Add Product or Service'), `
         <div class="space-y-3">
-          <select id="qaType" onchange="document.getElementById('qaStockWrap').style.display=this.value==='product'?'block':'none'" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none">
-            <option value="product">منتج بمخزون</option>
-            <option value="service">خدمة بدون مخزون</option>
-          </select>
-          <input id="qaName" type="text" placeholder="اسم المنتج أو الخدمة *" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none" />
+          <div>
+            <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('النوع', 'Type')}</label>
+            <select id="qaType" onchange="onQuickAddTypeChange()" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none">
+              <option value="product">${L('منتج بمخزون', 'Stocked Product')}</option>
+              <option value="service">${L('خدمة بدون مخزون', 'Service (No Stock)')}</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('اسم المنتج أو الخدمة *', 'Product or Service Name *')}</label>
+            <input id="qaName" type="text" placeholder="${L('مثال: عطر مسك 50مل', 'e.g. Musk Perfume 50ml')}" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none" />
+          </div>
           <div class="grid grid-cols-2 gap-2">
-            <input id="qaCost" type="text" inputmode="decimal" placeholder="التكلفة" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none" />
-            <input id="qaSale" type="text" inputmode="decimal" placeholder="سعر البيع *" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none" />
+            <div>
+              <label id="qaCostLabel" class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('تكلفة القطعة الواحدة', 'Unit Cost')}</label>
+              <input id="qaCost" type="text" inputmode="decimal" oninput="updateQuickAddPreview()" placeholder="0" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none" />
+            </div>
+            <div>
+              <label id="qaSaleLabel" class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('سعر بيع القطعة الواحدة *', 'Unit Sale Price *')}</label>
+              <input id="qaSale" type="text" inputmode="decimal" oninput="updateQuickAddPreview()" placeholder="0" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none" />
+            </div>
           </div>
           <div id="qaStockWrap">
-            <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">الكمية المتاحة في المخزون (عدد القطع)</label>
-            <input id="qaStock" type="number" value="5" placeholder="عدد القطع" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none" />
+            <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('الكمية المتاحة في المخزون (عدد القطع)', 'Available Stock (Pieces)')}</label>
+            <input id="qaStock" type="number" value="5" oninput="updateQuickAddPreview()" placeholder="5" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none" />
           </div>
-          <button onclick="saveQuickProduct(${autoAddToCart})" class="w-full py-3 rounded-xl text-white text-sm font-extrabold" style="background:var(--rm-primary)">${autoAddToCart ? 'حفظ في المخزون وإضافة للطلب مباشرة' : 'حفظ في المخزون'}</button>
+          <div id="qaLiveSummary" class="rm-well rounded-xl p-2.5 text-xs space-y-1.5 hidden"></div>
+          <button onclick="saveQuickProduct(${autoAddToCart})" class="w-full py-3 rounded-xl text-white text-sm font-extrabold" style="background:var(--rm-primary)">${autoAddToCart ? L('حفظ في المخزون وإضافة للطلب مباشرة', 'Save to Inventory & Add to Order') : L('حفظ في المخزون', 'Save to Inventory')}</button>
         </div>`);
+    }
+    function onQuickAddTypeChange() {
+      const typeEl = document.getElementById('qaType');
+      if (!typeEl) return;
+      const isProduct = typeEl.value === 'product';
+      const wrap = document.getElementById('qaStockWrap');
+      if (wrap) wrap.style.display = isProduct ? 'block' : 'none';
+      const costLbl = document.getElementById('qaCostLabel');
+      if (costLbl) costLbl.textContent = isProduct ? L('تكلفة القطعة الواحدة', 'Unit Cost') : L('تكلفة الخدمة', 'Service Cost');
+      const saleLbl = document.getElementById('qaSaleLabel');
+      if (saleLbl) saleLbl.textContent = isProduct ? L('سعر بيع القطعة الواحدة *', 'Unit Sale Price *') : L('سعر الخدمة *', 'Service Price *');
+      updateQuickAddPreview();
+    }
+    function updateQuickAddPreview() {
+      const box = document.getElementById('qaLiveSummary');
+      const typeEl = document.getElementById('qaType');
+      if (!box || !typeEl) return;
+      const isProduct = typeEl.value === 'product';
+      const cost = Math.max(0, parseNum(document.getElementById('qaCost')?.value || '0'));
+      const sale = Math.max(0, parseNum(document.getElementById('qaSale')?.value || '0'));
+      const qty = Math.max(0, Math.floor(parseNum(document.getElementById('qaStock')?.value || '0')));
+      if (cost <= 0 && sale <= 0) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      if (isProduct) {
+        const totalCap = cost * qty;
+        const unitProfit = sale - cost;
+        const multHint = cost > 0 && qty > 0 ? `<span class="text-[11px] font-semibold ms-1" style="color:var(--rm-muted)">(${fmtMoney(cost)} × ${qty})</span>` : '';
+        const capRow = `<div class="flex items-center justify-between gap-2"><span style="color:var(--rm-text-sec)">${L('إجمالي رأس المال (التكلفة × العدد)', 'Total Capital (Cost × Qty)')}</span><span class="font-extrabold tabular-nums">${fmtMoney(totalCap)}${multHint}</span></div>`;
+        const profitRow = sale > 0
+          ? `<div class="flex items-center justify-between gap-2"><span style="color:var(--rm-text-sec)">${L('ربح القطعة الواحدة', 'Profit per Piece')}</span><span class="font-extrabold tabular-nums" style="color:${unitProfit >= 0 ? 'var(--rm-success)' : 'var(--rm-danger)'}">${fmtMoney(unitProfit)}</span></div>`
+          : '';
+        box.innerHTML = capRow + profitRow;
+        box.classList.remove('hidden');
+      } else {
+        if (sale <= 0) {
+          box.classList.add('hidden');
+          box.innerHTML = '';
+          return;
+        }
+        const unitProfit = sale - cost;
+        box.innerHTML = `<div class="flex items-center justify-between gap-2"><span style="color:var(--rm-text-sec)">${L('صافي ربح الخدمة', 'Service Net Profit')}</span><span class="font-extrabold tabular-nums" style="color:${unitProfit >= 0 ? 'var(--rm-success)' : 'var(--rm-danger)'}">${fmtMoney(unitProfit)}</span></div>`;
+        box.classList.remove('hidden');
+      }
     }
     function saveQuickProduct(autoAdd) {
       const type = document.getElementById('qaType').value === 'product' ? 'product' : 'service';
@@ -1995,7 +2054,15 @@
     function openRestockModal(id) {
       const p = state.products.find(x => x.id === id);
       if (!p) return;
-      openModal(`${L('إضافة كمية', 'Add Stock')} — ${esc(p.name)}`, `<div class="space-y-3"><div class="grid grid-cols-2 gap-2"><div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('الكمية المضافة (عدد)', 'Added Quantity')}</label><input id="rsQty" type="text" inputmode="numeric" value="10" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none"/></div><div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('تكلفة القطعة', 'Unit Cost')}</label><input id="rsCost" type="text" inputmode="decimal" value="${p.costPrice}" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none"/></div></div><button type="button" onclick="confirmRestock(${id})" class="w-full py-3 rounded-xl text-white text-sm font-extrabold" style="background:var(--rm-primary)">${L('تأكيد الإضافة', 'Confirm')}</button></div>`);
+      openModal(`${L('إضافة كمية', 'Add Stock')} — ${esc(p.name)}`, `<div class="space-y-3"><div class="grid grid-cols-2 gap-2"><div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('الكمية المضافة (عدد)', 'Added Quantity')}</label><input id="rsQty" type="text" inputmode="numeric" value="10" oninput="updateRestockPreview()" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none"/></div><div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('تكلفة القطعة الواحدة', 'Unit Cost')}</label><input id="rsCost" type="text" inputmode="decimal" value="${p.costPrice}" oninput="updateRestockPreview()" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none"/></div></div><div id="rsLiveSummary" class="rm-well rounded-xl p-2.5 text-xs flex items-center justify-between"></div><button type="button" onclick="confirmRestock(${id})" class="w-full py-3 rounded-xl text-white text-sm font-extrabold" style="background:var(--rm-primary)">${L('تأكيد الإضافة', 'Confirm')}</button></div>`);
+      updateRestockPreview();
+    }
+    function updateRestockPreview() {
+      const box = document.getElementById('rsLiveSummary');
+      if (!box) return;
+      const qty = Math.max(0, Math.floor(parseNum(document.getElementById('rsQty')?.value || '0')));
+      const cost = Math.max(0, parseNum(document.getElementById('rsCost')?.value || '0'));
+      box.innerHTML = `<span style="color:var(--rm-text-sec)">${L('إجمالي تكلفة الدفعة', 'Batch Total Cost')}</span><span class="font-extrabold tabular-nums">${fmtMoney(qty * cost)}</span>`;
     }
     function confirmRestock(id) {
       const p = state.products.find(x => x.id === id);

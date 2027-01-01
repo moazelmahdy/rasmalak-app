@@ -580,7 +580,9 @@ export default function InventoryScreen() {
 
         <View style={styles.twoCol}>
           <View style={[styles.field, { flex: 1 }]}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>سعر التكلفة</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              {itemMode === 'product' ? 'تكلفة القطعة الواحدة' : 'تكلفة الخدمة'}
+            </Text>
             <TextInput
               value={costPrice}
               onChangeText={setCostPrice}
@@ -591,7 +593,9 @@ export default function InventoryScreen() {
             />
           </View>
           <View style={[styles.field, { flex: 1 }]}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>سعر البيع *</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              {itemMode === 'product' ? 'سعر بيع القطعة الواحدة *' : 'سعر الخدمة *'}
+            </Text>
             <TextInput
               value={salePrice}
               onChangeText={setSalePrice}
@@ -606,7 +610,7 @@ export default function InventoryScreen() {
         {itemMode === 'product' ? (
           <View style={styles.twoCol}>
             <View style={[styles.field, { flex: 1 }]}>
-              <Text style={[styles.label, { color: colors.textSecondary }]}>الكمية الحالية</Text>
+              <Text style={[styles.label, { color: colors.textSecondary }]}>الكمية المتاحة (عدد القطع)</Text>
               <TextInput
                 value={stockQty}
                 onChangeText={setStockQty}
@@ -629,6 +633,71 @@ export default function InventoryScreen() {
             </View>
           </View>
         ) : null}
+
+        {(() => {
+          const previewCost = Math.max(0, parseAmount(costPrice));
+          const previewSale = Math.max(0, parseAmount(salePrice));
+          const previewQty = Math.max(0, Math.floor(parseAmount(stockQty)));
+          const previewCapital = previewCost * previewQty;
+          const previewUnitProfit = previewSale - previewCost;
+          const showPreview =
+            (itemMode === 'product' && (previewCost > 0 || previewSale > 0)) ||
+            (itemMode !== 'product' && previewSale > 0);
+          if (!showPreview) return null;
+          return (
+            <View
+              style={[
+                styles.previewBox,
+                { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+              ]}
+            >
+              {itemMode === 'product' ? (
+                <>
+                  <View style={styles.previewRow}>
+                    <Text style={[styles.previewLabel, { color: colors.textSecondary }]}>
+                      إجمالي رأس المال (التكلفة × العدد)
+                    </Text>
+                    <Text style={[styles.previewValue, { color: colors.text }]}>
+                      {formatMoney(previewCapital, currency)}
+                      {previewCost > 0 && previewQty > 0
+                        ? ` (${formatMoney(previewCost, currency)} × ${previewQty})`
+                        : ''}
+                    </Text>
+                  </View>
+                  {previewSale > 0 ? (
+                    <View style={styles.previewRow}>
+                      <Text style={[styles.previewLabel, { color: colors.textSecondary }]}>
+                        ربح القطعة الواحدة
+                      </Text>
+                      <Text
+                        style={[
+                          styles.previewValue,
+                          { color: previewUnitProfit >= 0 ? colors.success : colors.danger },
+                        ]}
+                      >
+                        {formatMoney(previewUnitProfit, currency)}
+                      </Text>
+                    </View>
+                  ) : null}
+                </>
+              ) : (
+                <View style={styles.previewRow}>
+                  <Text style={[styles.previewLabel, { color: colors.textSecondary }]}>
+                    صافي ربح الخدمة
+                  </Text>
+                  <Text
+                    style={[
+                      styles.previewValue,
+                      { color: previewUnitProfit >= 0 ? colors.success : colors.danger },
+                    ]}
+                  >
+                    {formatMoney(previewUnitProfit, currency)}
+                  </Text>
+                </View>
+              )}
+            </View>
+          );
+        })()}
 
         <View style={styles.field}>
           <Text style={[styles.label, { color: colors.textSecondary }]}>كود / SKU (اختياري)</Text>
@@ -681,7 +750,7 @@ export default function InventoryScreen() {
             />
           </View>
           <View style={[styles.field, { flex: 1 }]}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>تحديث سعر التكلفة</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>تكلفة القطعة الواحدة</Text>
             <TextInput
               value={newCost}
               onChangeText={setNewCost}
@@ -692,6 +761,30 @@ export default function InventoryScreen() {
             />
           </View>
         </View>
+
+        {(() => {
+          const batchQty = Math.max(0, Math.floor(parseAmount(addQty)));
+          if (batchQty <= 0) return null;
+          const unitCost =
+            parseAmount(newCost) > 0 ? parseAmount(newCost) : (restockTarget?.costPrice ?? 0);
+          return (
+            <View
+              style={[
+                styles.previewBox,
+                { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+              ]}
+            >
+              <View style={styles.previewRow}>
+                <Text style={[styles.previewLabel, { color: colors.textSecondary }]}>
+                  إجمالي تكلفة الدفعة
+                </Text>
+                <Text style={[styles.previewValue, { color: colors.text }]}>
+                  {formatMoney(unitCost * batchQty, currency)}
+                </Text>
+              </View>
+            </View>
+          );
+        })()}
 
         <View style={styles.field}>
           <Text style={[styles.label, { color: colors.textSecondary }]}>ملاحظة الإضافة (اختياري)</Text>
@@ -899,4 +992,19 @@ const styles = StyleSheet.create({
   movementTitle: { fontSize: 13, fontWeight: '700' },
   movementMeta: { fontSize: 11, marginTop: 2 },
   movementDelta: { fontSize: 16, fontWeight: '900' },
+  previewBox: {
+    borderWidth: 1,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 10,
+    gap: 6,
+  },
+  previewRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  previewLabel: { fontSize: 12, fontWeight: '600', flexShrink: 1 },
+  previewValue: { fontSize: 12, fontWeight: '800' },
 });
