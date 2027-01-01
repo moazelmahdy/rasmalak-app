@@ -68,7 +68,7 @@ const STATUS_TONE: Record<OrderStatus, BadgeTone> = {
 
 export default function OrdersScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ openReminders?: string }>();
+  const params = useLocalSearchParams<{ openReminders?: string; filter?: string }>();
   const { settings, colors, refreshTick, triggerRefresh } = useApp();
   const currency = settings?.currency ?? 'EGP';
 
@@ -90,6 +90,15 @@ export default function OrdersScreen() {
       setRemindersModalOpen(true);
     }
   }, [params.openReminders]);
+
+  useEffect(() => {
+    if (
+      params.filter &&
+      ['all', 'shipping', 'credit_deposit', 'delivered', 'returned', 'quote'].includes(params.filter)
+    ) {
+      setStatusFilter(params.filter as OrderListFilter);
+    }
+  }, [params.filter]);
 
   // Return modal state
   const [returnTarget, setReturnTarget] = useState<Order | null>(null);

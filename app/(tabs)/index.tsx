@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -11,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import * as SecureStore from 'expo-secure-store';
 import {
   Award,
   ChevronDown,
@@ -118,6 +120,42 @@ export default function ProfitsScreen() {
   const [goalInput, setGoalInput] = useState('');
   const [dueCount, setDueCount] = useState(0);
   const [lowStockCount, setLowStockCount] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    const key = 'rasmalak_monthly_profit_goal_v1';
+    const loadGoal = async () => {
+      try {
+        const raw =
+          Platform.OS === 'web'
+            ? (typeof window !== 'undefined' ? window.localStorage.getItem(key) : null)
+            : await SecureStore.getItemAsync(key);
+        const parsed = Number(raw || '0');
+        if (active && Number.isFinite(parsed) && parsed > 0) {
+          setMonthlyGoal(parsed);
+        }
+      } catch {
+        // ignore storage errors
+      }
+    };
+    void loadGoal();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const persistMonthlyGoal = useCallback(async (val: number) => {
+    const key = 'rasmalak_monthly_profit_goal_v1';
+    try {
+      if (Platform.OS === 'web') {
+        if (typeof window !== 'undefined') window.localStorage.setItem(key, String(val));
+      } else {
+        await SecureStore.setItemAsync(key, String(val));
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   const loadData = useCallback(async () => {
     const activeMonths = multiSelect ? selectedMonths : undefined;
@@ -646,7 +684,7 @@ export default function ProfitsScreen() {
             </Pressable>
           ) : lowStockCount > 0 ? (
             <Pressable
-              onPress={() => router.push('/(tabs)/inventory')}
+              onPress={() => router.push({ pathname: '/(tabs)/inventory', params: { filter: 'low_stock' } })}
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -708,7 +746,7 @@ export default function ProfitsScreen() {
                 </Text>
               </View>
               <Pressable
-                onPress={() => router.push('/(tabs)/orders')}
+                onPress={() => router.push({ pathname: '/(tabs)/orders', params: { filter: 'credit_deposit' } })}
                 style={[
                   styles.capitalBox,
                   { backgroundColor: colors.warningBg, borderColor: 'rgba(245,158,11,0.45)' },
@@ -1438,6 +1476,7 @@ export default function ProfitsScreen() {
             onPress={() => {
               const val = Math.max(0, parseAmount(goalInput));
               setMonthlyGoal(val);
+              void persistMonthlyGoal(val);
               setGoalModalOpen(false);
             }}
             style={[styles.primaryBtn, { flex: 1, backgroundColor: colors.primary }]}
@@ -1450,6 +1489,7 @@ export default function ProfitsScreen() {
             <Pressable
               onPress={() => {
                 setMonthlyGoal(0);
+                void persistMonthlyGoal(0);
                 setGoalInput('');
                 setGoalModalOpen(false);
               }}

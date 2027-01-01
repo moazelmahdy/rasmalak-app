@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useLocalSearchParams } from 'expo-router';
 import {
   AlertTriangle,
   ArrowDownToLine,
@@ -60,10 +61,20 @@ const MOVEMENT_LABELS: Record<StockMovement['movementType'], string> = {
 };
 
 export default function InventoryScreen() {
+  const params = useLocalSearchParams<{ filter?: string }>();
   const { settings, subscription, colors, refreshTick, triggerRefresh } = useApp();
   const currency = settings?.currency ?? 'EGP';
 
   const [filter, setFilter] = useState<InventoryFilter>('all');
+
+  useEffect(() => {
+    if (
+      params.filter &&
+      ['all', 'product', 'service', 'low_stock'].includes(params.filter)
+    ) {
+      setFilter(params.filter as InventoryFilter);
+    }
+  }, [params.filter]);
   const [search, setSearch] = useState('');
   const [refreshing, setRefreshing] = useState(false);
 
