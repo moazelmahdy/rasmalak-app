@@ -3,7 +3,8 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { Calendar, ChevronLeft, ChevronRight, Lock } from 'lucide-react-native';
 import { RADIUS, SPACING } from '@/config/theme';
 import { useApp } from '@/context/AppContext';
-import { ARABIC_MONTHS } from '@/utils/format';
+import { getMonthNames } from '@/utils/format';
+import { tr } from '@/utils/i18n';
 
 interface MonthYearPickerProps {
   year: number;
@@ -26,7 +27,8 @@ export function MonthYearPicker({
   selectedMonths = [],
   onMultiSelectChange,
 }: MonthYearPickerProps) {
-  const { colors } = useApp();
+  const { colors, language } = useApp();
+  const monthsList = getMonthNames(language);
   const now = new Date();
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth() + 1;
@@ -37,8 +39,12 @@ export function MonthYearPicker({
       (nextYear !== currentYear || nextMonth !== currentMonth)
     ) {
       Alert.alert(
-        'ميزة Pro',
-        'الباقة المجانية تعرض الشهر الحالي فقط. فعّل باقة Pro لمتابعة كل الشهور ومقارنة السنة بالكامل.'
+        tr(language, 'ميزة Pro', 'Pro Feature'),
+        tr(
+          language,
+          'الباقة المجانية تعرض الشهر الحالي فقط. فعّل باقة Pro لمتابعة كل الشهور ومقارنة السنة بالكامل.',
+          'The free plan shows the current month only. Upgrade to Pro to view all months and full-year comparisons.'
+        )
       );
       return;
     }
@@ -76,7 +82,7 @@ export function MonthYearPicker({
           <Pressable
             onPress={() => handleSelect(year - 1, month)}
             style={[styles.navBtn, { backgroundColor: colors.surfaceAlt }]}
-            accessibilityLabel="السنة السابقة"
+            accessibilityLabel={tr(language, 'السنة السابقة', 'Previous year')}
           >
             <ChevronRight size={18} color={colors.textSecondary} />
           </Pressable>
@@ -87,7 +93,7 @@ export function MonthYearPicker({
           <Pressable
             onPress={() => handleSelect(year + 1, month)}
             style={[styles.navBtn, { backgroundColor: colors.surfaceAlt }]}
-            accessibilityLabel="السنة التالية"
+            accessibilityLabel={tr(language, 'السنة التالية', 'Next year')}
           >
             <ChevronLeft size={18} color={colors.textSecondary} />
           </Pressable>
@@ -119,7 +125,7 @@ export function MonthYearPicker({
                   { color: multiSelect ? colors.textInverse : colors.textSecondary },
                 ]}
               >
-                تحديد متعدد
+                {tr(language, 'تحديد متعدد', 'Multi-select')}
               </Text>
             </Pressable>
           ) : null}
@@ -144,7 +150,7 @@ export function MonthYearPicker({
                   { color: month === null && !multiSelect ? colors.textInverse : colors.textSecondary },
                 ]}
               >
-                السنة بالكامل
+                {tr(language, 'السنة بالكامل', 'Full Year')}
               </Text>
             </Pressable>
           ) : null}
@@ -156,7 +162,7 @@ export function MonthYearPicker({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.monthsStrip}
       >
-        {ARABIC_MONTHS.map((name, idx) => {
+        {monthsList.map((name, idx) => {
           const m = idx + 1;
           const active = multiSelect ? selectedMonths.includes(m) : month === m;
           const locked =

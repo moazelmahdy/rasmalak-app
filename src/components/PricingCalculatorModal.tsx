@@ -5,6 +5,7 @@ import type { CurrencyCode } from '@/config/currencies';
 import { RADIUS, SPACING } from '@/config/theme';
 import { useApp } from '@/context/AppContext';
 import { formatMoney, formatPercent, parseAmount } from '@/utils/format';
+import { tr } from '@/utils/i18n';
 
 interface PricingCalculatorModalProps {
   visible: boolean;
@@ -17,7 +18,7 @@ export function PricingCalculatorModal({
   onClose,
   currency,
 }: PricingCalculatorModalProps) {
-  const { colors } = useApp();
+  const { colors, language } = useApp();
   const [unitCost, setUnitCost] = useState('');
   const [variableExtras, setVariableExtras] = useState('');
   const [salePrice, setSalePrice] = useState('');
@@ -58,14 +59,24 @@ export function PricingCalculatorModal({
   ];
 
   return (
-    <AppModal visible={visible} title="حاسبة التسعير ونقطة التعادل" onClose={onClose}>
+    <AppModal
+      visible={visible}
+      title={tr(language, 'حاسبة التسعير ونقطة التعادل', 'Pricing & Break-even Calculator')}
+      onClose={onClose}
+    >
       <Text style={[styles.hint, { color: colors.textMuted }]}>
-        احسب مكسب القطعة الحقيقي وعدد القطع المطلوب بيعها لتغطية مصاريفك الثابتة قبل ما تبدأ بيع.
+        {tr(
+          language,
+          'احسب مكسب القطعة الحقيقي وعدد القطع المطلوب بيعها لتغطية مصاريفك الثابتة قبل ما تبدأ بيع.',
+          'Calculate real profit per unit and how many units you need to sell to cover fixed expenses.'
+        )}
       </Text>
 
       <View style={styles.grid}>
         <View style={styles.field}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>تكلفة شراء/تصنيع القطعة</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            {tr(language, 'تكلفة شراء/تصنيع القطعة', 'Unit Cost')}
+          </Text>
           <TextInput
             value={unitCost}
             onChangeText={setUnitCost}
@@ -76,7 +87,9 @@ export function PricingCalculatorModal({
           />
         </View>
         <View style={styles.field}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>تغليف/شحن متغير للقطعة</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            {tr(language, 'تغليف/شحن متغير للقطعة', 'Extra Cost per Unit')}
+          </Text>
           <TextInput
             value={variableExtras}
             onChangeText={setVariableExtras}
@@ -90,7 +103,9 @@ export function PricingCalculatorModal({
 
       <View style={styles.grid}>
         <View style={styles.field}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>سعر البيع المقترح</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            {tr(language, 'سعر البيع المقترح', 'Proposed Sale Price')}
+          </Text>
           <TextInput
             value={salePrice}
             onChangeText={setSalePrice}
@@ -101,7 +116,9 @@ export function PricingCalculatorModal({
           />
         </View>
         <View style={styles.field}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>مصاريف ثابتة (إعلانات/شهر)</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            {tr(language, 'مصاريف ثابتة (إعلانات/شهر)', 'Fixed Monthly Expenses')}
+          </Text>
           <TextInput
             value={fixedMonthly}
             onChangeText={setFixedMonthly}
@@ -120,11 +137,15 @@ export function PricingCalculatorModal({
         ]}
       >
         <View style={styles.row}>
-          <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>إجمالي تكلفة القطعة</Text>
+          <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>
+            {tr(language, 'إجمالي تكلفة القطعة', 'Total Unit Cost')}
+          </Text>
           <Text style={[styles.rowVal, { color: colors.text }]}>{formatMoney(calc.totalUnitCost, currency)}</Text>
         </View>
         <View style={styles.row}>
-          <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>صافي الربح لكل قطعة</Text>
+          <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>
+            {tr(language, 'صافي الربح لكل قطعة', 'Net Profit per Unit')}
+          </Text>
           <Text
             style={[
               styles.rowVal,
@@ -136,18 +157,24 @@ export function PricingCalculatorModal({
           </Text>
         </View>
         <View style={styles.row}>
-          <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>هامش الربح من البيع</Text>
+          <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>
+            {tr(language, 'هامش الربح من البيع', 'Profit Margin')}
+          </Text>
           <Text style={[styles.rowVal, { color: colors.text }]}>{formatPercent(calc.marginPct)}</Text>
         </View>
         <View style={styles.row}>
-          <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>نسبة الزيادة على التكلفة</Text>
+          <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>
+            {tr(language, 'نسبة الزيادة على التكلفة', 'Markup on Cost')}
+          </Text>
           <Text style={[styles.rowVal, { color: colors.text }]}>{formatPercent(calc.markupPct)}</Text>
         </View>
 
         <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
         <View style={styles.row}>
-          <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>نقطة التعادل (عدد القطع)</Text>
+          <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>
+            {tr(language, 'نقطة التعادل (عدد القطع)', 'Break-even Units')}
+          </Text>
           <Text style={[styles.rowVal, styles.bold, { color: colors.primary }]}>
             {calc.breakEvenUnits !== null ? `${calc.breakEvenUnits} قطعة` : 'سعر البيع أقل من التكلفة'}
           </Text>

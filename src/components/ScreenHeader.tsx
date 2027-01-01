@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { RADIUS, SPACING } from '@/config/theme';
 import { useApp } from '@/context/AppContext';
 import { listPaymentReminders } from '@/db/repositories/ordersRepo';
+import { tr } from '@/utils/i18n';
 
 interface ScreenHeaderProps {
   title: string;
@@ -14,7 +15,7 @@ interface ScreenHeaderProps {
 
 export function ScreenHeader({ title, subtitle, rightSlot }: ScreenHeaderProps) {
   const router = useRouter();
-  const { subscription, colors, refreshTick } = useApp();
+  const { subscription, colors, refreshTick, language } = useApp();
   const [dueRemindersCount, setDueRemindersCount] = useState(0);
 
   useEffect(() => {
@@ -82,8 +83,12 @@ export function ScreenHeader({ title, subtitle, rightSlot }: ScreenHeaderProps) 
               {subscription.tier === 'pro'
                 ? 'Pro'
                 : subscription.isTrialActive
-                  ? `تجربة ${subscription.trialDaysRemaining}ي`
-                  : 'مجاني'}
+                  ? tr(
+                      language,
+                      `تجربة ${subscription.trialDaysRemaining}ي`,
+                      `Trial ${subscription.trialDaysRemaining}d`
+                    )
+                  : tr(language, 'مجاني', 'Free')}
             </Text>
           </Pressable>
         ) : null}
@@ -93,7 +98,7 @@ export function ScreenHeader({ title, subtitle, rightSlot }: ScreenHeaderProps) 
             router.push({ pathname: '/(tabs)/orders', params: { openReminders: '1' } })
           }
           style={[styles.iconBtn, { backgroundColor: colors.headerControlBg }]}
-          accessibilityLabel="تذكيرات السداد"
+          accessibilityLabel={tr(language, 'تذكيرات السداد', 'Payment reminders')}
         >
           <Bell size={17} color={colors.headerText} />
           {dueRemindersCount > 0 ? (
