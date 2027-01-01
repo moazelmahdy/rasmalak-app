@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سياسة الخصوصية — راس مالك (RasMalak)</title>
+  <style>
+    :root {
+      --primary: #0F766E;
+      --primary-dark: #0D6B63;
+      --primary-light: #14B8A6;
+      --primary-soft: #E6F7F5;
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --text: #0F172A;
+      --text-secondary: #475569;
+      --border: #E2E8F0;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.75;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 65%, var(--primary-light) 100%);
+      color: #FFFFFF;
+      padding: 40px 20px 32px;
+      text-align: center;
+    }
+
+    .hero-inner {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #FFFFFF;
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      font-weight: 800;
+    }
+
+    .hero p {
+      margin: 0;
+      font-size: 14px;
+      opacity: 0.92;
+    }
+
+    .nav {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .nav a {
+      text-decoration: none;
+      color: #FFFFFF;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 7px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      transition: background 0.15s ease;
+    }
+
+    .nav a:hover,
+    .nav a.active {
+      background: #FFFFFF;
+      color: var(--primary-dark);
+    }
+
+    .container {
+      max-width: 820px;
+      margin: -18px auto 48px;
+      padding: 0 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 24px;
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.05);
+    }
+
+    .highlight {
+      background: var(--primary-soft);
+      border-right: 4px solid var(--primary);
+      padding: 14px 16px;
+      border-radius: 10px;
+      margin-bottom: 24px;
+      font-size: 14px;
+      color: var(--primary-dark);
+      font-weight: 600;
+    }
+
+    section {
+      margin-bottom: 24px;
+    }
+
+    section:last-child {
+      margin-bottom: 0;
+    }
+
+    h2 {
+      margin: 0 0 10px;
+      font-size: 18px;
+      color: var(--primary-dark);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+
+    p {
+      margin: 0 0 10px;
+      color: var(--text-secondary);
+      font-size: 15px;
+    }
+
+    ul {
+      margin: 8px 0 0;
+      padding-right: 20px;
+      color: var(--text-secondary);
+      font-size: 15px;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    a.inline-link {
+      color: var(--primary);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    a.inline-link:hover {
+      text-decoration: underline;
+    }
+
+    .english-box {
+      direction: ltr;
+      text-align: left;
+      margin-top: 28px;
+      padding: 20px;
+      background: #F1F5F9;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .english-box h2 {
+      border-bottom-color: #CBD5E1;
+      font-size: 17px;
+    }
+
+    .english-box ul {
+      padding-right: 0;
+      padding-left: 20px;
+    }
+
+    .footer {
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 13px;
+      padding: 20px 16px 36px;
+    }
+
+    @media (max-width: 600px) {
+      .hero h1 {
+        font-size: 22px;
+      }
+
+      .card {
+        padding: 22px 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="badge">راس مالك • RasMalak</div>
+      <h1>سياسة الخصوصية</h1>
+      <p>آخر تحديث: 1 يناير 2027 (January 1, 2027)</p>
+      <nav class="nav" aria-label="التنقل">
+        <a href="./">معاينة التطبيق</a>
+        <a href="./privacy.html" class="active">سياسة الخصوصية</a>
+        <a href="./terms.html">شروط الاستخدام</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <article class="card">
+      <div class="highlight">
+        نحن في تطبيق «راس مالك (RasMalak)» نحترم خصوصية التجار وأصحاب المشاريع. بيانات متجرك الأساسية تُحفظ محلياً على جهازك، والربط السحابي اختياري بالكامل وبمعزل تام لكل حساب.
+      </div>
+
+      <section>
+        <h2>1. البيانات المخزنة محلياً على جهازك (Offline-first)</h2>
+        <p>يعمل تطبيق «راس مالك» بشكل أساسي بدون إنترنت، ويحفظ بيانات متجرك داخل قاعدة بيانات محلية (SQLite) على هاتفك فقط، وتشمل:</p>
+        <ul>
+          <li>المنتجات والخدمات والأسعار والكميات وحركات المخزون.</li>
+          <li>الطلبات وعروض الأسعار وبنود الفواتير.</li>
+          <li>بيانات العملاء ونقاط الولاء وقسائم الخصم (Vouchers).</li>
+          <li>المصاريف وإعدادات المتجر (الاسم، رقم الهاتف، العملة، سياسة الإلغاء والاسترداد).</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>2. حساب التاجر وتسجيل الدخول الاختياري</h2>
+        <p>يمكنك استخدام التطبيق دون إنشاء حساب. وفي حال اختيارك ربط حساب تاجر عبر البريد الإلكتروني وكلمة المرور أو باستخدام <strong>تسجيل الدخول بحساب Google</strong> عبر خدمة <strong>Supabase Auth</strong>:</p>
+        <ul>
+          <li>نجمع <strong>عنوان البريد الإلكتروني</strong> و<strong>معرّف الحساب الفريد (User ID)</strong> فقط لأغراض تسجيل الدخول، التحقق من حالة الاشتراك، وحفظ نسختك الاحتياطية.</li>
+          <li><strong>لا نصل أبداً</strong> إلى رسائل Gmail أو ملفات Google Drive أو جهات الاتصال أو أي خدمات أخرى مرتبطة بحسابك في Google.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>3. النسخ الاحتياطي السحابي والحماية (Supabase)</h2>
+        <p>عند تفعيلك لخيار رفع النسخة الاحتياطية إلى السحابة:</p>
+        <ul>
+          <li>تُحفظ <strong>آخر نسخة نصية ورقمية فقط</strong> (بدون صور منتجات) في جدول <code>merchant_backups</code> على خوادم Supabase.</li>
+          <li>تُنقل البيانات عبر اتصال مشفر ببروتوكول <strong>HTTPS/TLS</strong>.</li>
+          <li>البيانات معزولة تماماً على مستوى قاعدة البيانات باستخدام سياسات الأمان <strong>PostgreSQL Row Level Security (RLS)</strong> وفق الشرط <code>auth.uid() = user_id</code>، بحيث لا يمكن لأي مستخدم الاطلاع على بيانات مستخدم آخر أو تعديلها.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>4. عدم بيع أو مشاركة البيانات</h2>
+        <p>نحن <strong>لا نبيع</strong> و<strong>لا نؤجّر</strong> و<strong>لا نشارك</strong> بياناتك الشخصية أو بيانات متجرك وعملائك مع أي معلنين أو جهات تسويقية أو أطراف ثالثة لأغراض تجارية.</p>
+      </section>
+
+      <section>
+        <h2>5. خدمات الطرف الثالث المستخدمة</h2>
+        <p>يعتمد التطبيق عند الحاجة على الخدمات التالية فقط، ولكل منها سياسة خصوصيتها الخاصة:</p>
+        <ul>
+          <li><strong>Supabase:</strong> لإدارة حسابات التجار، حالة باقة Pro، والنسخ الاحتياطي السحابي الاختياري.</li>
+          <li><strong>Google Sign-In:</strong> خيار اختياري لتسجيل الدخول السريع بحساب Google.</li>
+          <li><strong>Google Play / Apple App Store:</strong> لإدارة الاشتراكات والمدفوعات عند الاشتراك عبر المتجر.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>6. حقوقك وحذف الحساب والبيانات</h2>
+        <p>لك الحق الكامل في التحكم ببياناتك وحذفها في أي وقت:</p>
+        <ul>
+          <li><strong>البيانات المحلية على الجهاز:</strong> يمكنك حذف بيانات المتجر من إعدادات التطبيق أو حذف التطبيق من جهازك لإزالة قاعدة البيانات المحلية بالكامل.</li>
+          <li><strong>البيانات السحابية وحذف الحساب:</strong> يمكنك تسجيل الخروج من شاشة «حساب التاجر»، ولطلب الحذف النهائي لحسابك السحابي ونسختك الاحتياطية يمكنك فتح طلب عبر صفحة الدعم الرسمية:
+            <a class="inline-link" href="https://github.com/moazelmahdy/rasmalak-app/issues" target="_blank" rel="noopener noreferrer">github.com/moazelmahdy/rasmalak-app/issues</a>.
+          </li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>7. تحديثات سياسة الخصوصية</h2>
+        <p>قد نقوم بتحديث هذه السياسة عند إضافة ميزات جديدة للتطبيق، وسيتم نشر أي تعديل على هذه الصفحة مع تحديث تاريخ «آخر تحديث» أعلى الصفحة.</p>
+      </section>
+
+      <div class="english-box" lang="en">
+        <h2>English Summary — Privacy Policy</h2>
+        <p><strong>Effective / Last updated:</strong> January 1, 2027</p>
+        <p><strong>RasMalak (راس مالك)</strong> is an offline-first business management app for small merchants and online sellers.</p>
+        <ul>
+          <li><strong>Local Storage:</strong> Your products, orders, quotes, customers, expenses, loyalty points/vouchers, and store settings are stored locally on your device using SQLite.</li>
+          <li><strong>Optional Sign-In:</strong> You can optionally sign in using Email/Password or Google Sign-In (via Supabase Auth). We only store your email address and unique user ID. We never access Gmail, Google Drive, or any other Google services.</li>
+          <li><strong>Optional Cloud Backup:</strong> If you enable cloud backup, only your latest text/numeric snapshot (no product photos) is stored in Supabase (<code>merchant_backups</code>), transmitted over HTTPS, and isolated per user via PostgreSQL Row Level Security (<code>auth.uid() = user_id</code>).</li>
+          <li><strong>No Data Selling:</strong> We never sell or share your personal or store data with advertisers or third parties.</li>
+          <li><strong>Third-Party Services:</strong> Supabase (optional auth, backup &amp; Pro status), Google Sign-In (optional), and Google Play / Apple App Store (store subscriptions).</li>
+          <li><strong>Data &amp; Account Deletion:</strong> Delete local data in-app or by uninstalling the app. To request permanent deletion of your cloud account and backup, submit a request via our support page: <a class="inline-link" href="https://github.com/moazelmahdy/rasmalak-app/issues" target="_blank" rel="noopener noreferrer">github.com/moazelmahdy/rasmalak-app/issues</a>.</li>
+        </ul>
+      </div>
+    </article>
+  </main>
+
+  <footer class="footer">
+    © 2027 راس مالك (RasMalak) — جميع الحقوق محفوظة.
+  </footer>
+</body>
+</html>
