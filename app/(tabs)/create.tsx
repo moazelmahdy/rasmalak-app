@@ -189,8 +189,12 @@ export default function CreateOrderScreen() {
       const count = await getActiveCatalogCount();
       if (count >= limit) {
         Alert.alert(
-          'وصلت للحد المجاني',
-          `الباقة المجانية تسمح بـ ${limit} منتجات/خدمات. فعّل باقة Pro لإضافة عدد غير محدود.`
+          tr(language, 'وصلت للحد المجاني', 'Free Limit Reached'),
+          tr(
+            language,
+            `الباقة المجانية تسمح بـ ${limit} منتجات/خدمات. فعّل باقة Pro لإضافة عدد غير محدود.`,
+            `The free plan allows ${limit} products/services. Upgrade to Pro for unlimited items.`
+          )
         );
         return;
       }
@@ -205,12 +209,18 @@ export default function CreateOrderScreen() {
 
   const handleQuickAddSave = async () => {
     if (!qaName.trim()) {
-      Alert.alert('تنبيه', 'اكتب اسم المنتج أو الخدمة.');
+      Alert.alert(
+        tr(language, 'تنبيه', 'Notice'),
+        tr(language, 'اكتب اسم المنتج أو الخدمة.', 'Enter the product or service name.')
+      );
       return;
     }
     const sale = parseAmount(qaSale);
     if (sale <= 0) {
-      Alert.alert('تنبيه', 'اكتب سعر بيع أكبر من صفر.');
+      Alert.alert(
+        tr(language, 'تنبيه', 'Notice'),
+        tr(language, 'اكتب سعر بيع أكبر من صفر.', 'Enter a selling price greater than zero.')
+      );
       return;
     }
 
@@ -229,7 +239,12 @@ export default function CreateOrderScreen() {
       triggerRefresh();
       setQuickAddOpen(false);
     } catch (err) {
-      Alert.alert('خطأ', err instanceof Error ? err.message : 'تعذر إضافة الصنف.');
+      Alert.alert(
+        tr(language, 'خطأ', 'Error'),
+        err instanceof Error
+          ? err.message
+          : tr(language, 'تعذر إضافة الصنف.', 'Could not add item.')
+      );
     } finally {
       setQaSaving(false);
     }
@@ -265,11 +280,17 @@ export default function CreateOrderScreen() {
 
   const handleSave = async () => {
     if (!customerName.trim()) {
-      Alert.alert('تنبيه', 'اكتب اسم العميل أو اختره من القائمة.');
+      Alert.alert(
+        tr(language, 'تنبيه', 'Notice'),
+        tr(language, 'اكتب اسم العميل أو اختره من القائمة.', 'Enter customer name or pick one from the list.')
+      );
       return;
     }
     if (cart.length === 0) {
-      Alert.alert('تنبيه', 'اختر منتج أو خدمة واحدة على الأقل.');
+      Alert.alert(
+        tr(language, 'تنبيه', 'Notice'),
+        tr(language, 'اختر منتج أو خدمة واحدة على الأقل.', 'Select at least one product or service.')
+      );
       return;
     }
 
@@ -279,8 +300,12 @@ export default function CreateOrderScreen() {
       const used = await countMonthlyOrders(now.getFullYear(), now.getMonth() + 1);
       if (used >= monthlyLimit) {
         Alert.alert(
-          'وصلت للحد الشهري المجاني',
-          `الباقة المجانية تشمل ${monthlyLimit} فواتير شهرياً (الفواتير المحذوفة لا تُخصم). فعّل Pro لفواتير غير محدودة.`
+          tr(language, 'وصلت للحد الشهري المجاني', 'Monthly Free Limit Reached'),
+          tr(
+            language,
+            `الباقة المجانية تشمل ${monthlyLimit} فواتير شهرياً (الفواتير المحذوفة لا تُخصم). فعّل Pro لفواتير غير محدودة.`,
+            `The free plan includes ${monthlyLimit} invoices/month (deleted ones do not count). Upgrade to Pro for unlimited invoices.`
+          )
         );
         return;
       }
@@ -288,17 +313,21 @@ export default function CreateOrderScreen() {
 
     const resolvedRefundPolicy =
       refundPolicyType === 'refundable'
-        ? 'مسترد بالكامل حسب حالة المنتج.'
+        ? tr(language, 'مسترد بالكامل حسب حالة المنتج.', 'Fully refundable depending on item condition.')
         : refundPolicyType === 'until_date'
           ? refundUntilDate.trim()
-            ? `مسترد حتى تاريخ ${refundUntilDate.trim()}.`
-            : 'مسترد خلال مدة محددة.'
+            ? tr(
+                language,
+                `مسترد حتى تاريخ ${refundUntilDate.trim()}.`,
+                `Refundable until ${refundUntilDate.trim()}.`
+              )
+            : tr(language, 'مسترد خلال مدة محددة.', 'Refundable within a specified period.')
           : refundPolicyType === 'exchange_only'
-            ? 'استبدال فقط بدون استرداد نقدي.'
+            ? tr(language, 'استبدال فقط بدون استرداد نقدي.', 'Exchange only, no cash refund.')
             : refundPolicyType === 'non_refundable'
-              ? 'هذا الطلب غير قابل للاسترداد أو الاستبدال.'
+              ? tr(language, 'هذا الطلب غير قابل للاسترداد أو الاستبدال.', 'This order is non-refundable and non-exchangeable.')
               : refundPolicyType === 'deposit_non_refundable'
-                ? 'العربون غير مسترد في حالة الإلغاء.'
+                ? tr(language, 'العربون غير مسترد في حالة الإلغاء.', 'Deposit is non-refundable upon cancellation.')
                 : refundPolicyType === 'custom'
                   ? refundCustomText.trim() || null
                   : null;
@@ -356,15 +385,25 @@ export default function CreateOrderScreen() {
       triggerRefresh();
 
       Alert.alert(
-        isQuote ? 'تم حفظ عرض السعر' : 'تم تسجيل الطلب بنجاح',
-        `رقم السجل #${created.orderNumber}`,
+        isQuote
+          ? tr(language, 'تم حفظ عرض السعر', 'Quote Saved')
+          : tr(language, 'تم تسجيل الطلب بنجاح', 'Order Created Successfully'),
+        tr(language, `رقم السجل #${created.orderNumber}`, `Record #${created.orderNumber}`),
         [
-          { text: 'معاينة الإيصال', onPress: () => router.push(`/order/${created.id}`) },
-          { text: 'تمام', style: 'cancel' },
+          {
+            text: tr(language, 'معاينة الإيصال', 'View Receipt'),
+            onPress: () => router.push(`/order/${created.id}`),
+          },
+          { text: tr(language, 'تمام', 'OK'), style: 'cancel' },
         ]
       );
     } catch (err) {
-      Alert.alert('تنبيه', err instanceof Error ? err.message : 'تعذر حفظ الطلب.');
+      Alert.alert(
+        tr(language, 'تنبيه', 'Notice'),
+        err instanceof Error
+          ? err.message
+          : tr(language, 'تعذر حفظ الطلب.', 'Could not save order.')
+      );
     } finally {
       setSaving(false);
     }
@@ -507,7 +546,11 @@ export default function CreateOrderScreen() {
 
             {products.length === 0 ? (
               <Text style={{ color: colors.textMuted, fontSize: 12 }}>
-                اضغط «+ منتج/خدمة سريعة» عشان تضيف صنف فوراً وتكمل الطلب.
+                {tr(
+                  language,
+                  'اضغط «+ منتج/خدمة سريعة» عشان تضيف صنف فوراً وتكمل الطلب.',
+                  'Tap "+ Quick Add" to add a product or service and continue your order.'
+                )}
               </Text>
             ) : (
               <>
@@ -528,9 +571,18 @@ export default function CreateOrderScreen() {
                   <TextInput
                     value={productSearch}
                     onChangeText={setProductSearch}
-                    placeholder="ابحث باسم المنتج أو الخدمة الموجودة..."
+                    placeholder={tr(
+                      language,
+                      'ابحث باسم المنتج أو الخدمة الموجودة...',
+                      'Search products or services...'
+                    )}
                     placeholderTextColor={colors.textMuted}
-                    style={{ flex: 1, fontSize: 12, color: colors.text, textAlign: 'right' }}
+                    style={{
+                      flex: 1,
+                      fontSize: 12,
+                      color: colors.text,
+                      textAlign: language === 'en' ? 'left' : 'right',
+                    }}
                   />
                 </View>
 
@@ -547,12 +599,16 @@ export default function CreateOrderScreen() {
                     }}
                   >
                     <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary }}>
-                      عرض كل الأصناف ({products.length})
+                      {tr(
+                        language,
+                        `عرض كل الأصناف (${products.length})`,
+                        `Show all items (${products.length})`
+                      )}
                     </Text>
                   </Pressable>
                 ) : filteredProducts.length === 0 ? (
                   <Text style={{ color: colors.textMuted, fontSize: 12, textAlign: 'center', paddingVertical: 8 }}>
-                    لا يوجد صنف مطابق للبحث.
+                    {tr(language, 'لا يوجد صنف مطابق للبحث.', 'No matching items found.')}
                   </Text>
                 ) : (
                   <View style={{ gap: 8 }}>
@@ -576,7 +632,9 @@ export default function CreateOrderScreen() {
                             </Text>
                             <Text style={[styles.prodChipPrice, { color: colors.textMuted }]}>
                               {formatMoney(p.salePrice, currency)}
-                              {p.type === 'product' ? ` • متاح ${p.stockQty}` : ' • خدمة'}
+                              {p.type === 'product'
+                                ? tr(language, ` • متاح ${p.stockQty}`, ` • ${p.stockQty} left`)
+                                : tr(language, ' • خدمة', ' • Service')}
                             </Text>
                           </Pressable>
                         );
@@ -585,7 +643,7 @@ export default function CreateOrderScreen() {
                     {!productSearch.trim() && showAllProducts ? (
                       <Pressable onPress={() => setShowAllProducts(false)} style={{ alignItems: 'center', paddingVertical: 4 }}>
                         <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textMuted }}>
-                          إخفاء القائمة ▲
+                          {tr(language, 'إخفاء القائمة ▲', 'Hide list ▲')}
                         </Text>
                       </Pressable>
                     ) : null}
@@ -628,7 +686,9 @@ export default function CreateOrderScreen() {
 
           {/* الدفع والشحن والخصم */}
           <View style={cardStyle}>
-            <Text style={[styles.cardTitle, { color: colors.text }]}>حالة وطريقة الدفع</Text>
+            <Text style={[styles.cardTitle, { color: colors.text }]}>
+              {tr(language, 'حالة وطريقة الدفع', 'Payment Status & Method')}
+            </Text>
             <View style={styles.chipRow}>
               {PAYMENT_TYPES.map((pt) => {
                 const active = paymentType === pt;
@@ -647,7 +707,7 @@ export default function CreateOrderScreen() {
                         { color: active ? colors.textInverse : colors.textSecondary },
                       ]}
                     >
-                      {PAYMENT_TYPE_LABELS[pt]}
+                      {getPaymentTypeLabel(pt, language)}
                     </Text>
                   </Pressable>
                 );
@@ -656,7 +716,9 @@ export default function CreateOrderScreen() {
 
             {paymentType === 'deposit' ? (
               <View style={styles.field}>
-                <Text style={[styles.label, { color: colors.textSecondary }]}>مبلغ العربون المدفوع</Text>
+                <Text style={[styles.label, { color: colors.textSecondary }]}>
+                  {tr(language, 'مبلغ العربون المدفوع', 'Deposit Paid')}
+                </Text>
                 <TextInput
                   value={depositInput}
                   onChangeText={setDepositInput}
@@ -668,7 +730,9 @@ export default function CreateOrderScreen() {
               </View>
             ) : null}
 
-            <Text style={[styles.label, { color: colors.textSecondary }]}>طريقة الدفع</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              {tr(language, 'طريقة الدفع', 'Payment Method')}
+            </Text>
             <View style={styles.chipRow}>
               {PAYMENT_METHODS.map((pm) => {
                 const active = paymentMethod === pm;
@@ -687,7 +751,7 @@ export default function CreateOrderScreen() {
                         { color: active ? colors.textInverse : colors.textSecondary },
                       ]}
                     >
-                      {PAYMENT_METHOD_LABELS[pm]}
+                      {getPaymentMethodLabel(pm, language)}
                     </Text>
                   </Pressable>
                 );
@@ -707,7 +771,11 @@ export default function CreateOrderScreen() {
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                   <Text style={{ fontSize: 12, fontWeight: '800', color: colors.text }}>
-                    🔔 تذكير موعد سداد المتبقي (اختياري)
+                    {tr(
+                      language,
+                      '🔔 تذكير موعد سداد المتبقي (اختياري)',
+                      '🔔 Payment Due Reminder (optional)'
+                    )}
                   </Text>
                   {paymentDueDate ? (
                     <Pressable
@@ -720,18 +788,18 @@ export default function CreateOrderScreen() {
                       }}
                     >
                       <Text style={{ fontSize: 11, fontWeight: '800', color: colors.danger }}>
-                        ✕ إلغاء التذكير
+                        {tr(language, '✕ إلغاء التذكير', '✕ Clear')}
                       </Text>
                     </Pressable>
                   ) : null}
                 </View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
                   {[
-                    { label: 'اليوم', days: 0 },
-                    { label: 'بعد 3 أيام', days: 3 },
-                    { label: 'بعد أسبوع', days: 7 },
-                    { label: 'بعد أسبوعين', days: 14 },
-                    { label: 'بعد شهر', days: 30 },
+                    { label: tr(language, 'اليوم', 'Today'), days: 0 },
+                    { label: tr(language, 'بعد 3 أيام', 'In 3 days'), days: 3 },
+                    { label: tr(language, 'بعد أسبوع', 'In 1 week'), days: 7 },
+                    { label: tr(language, 'بعد أسبوعين', 'In 2 weeks'), days: 14 },
+                    { label: tr(language, 'بعد شهر', 'In 1 month'), days: 30 },
                   ].map((opt) => {
                     const target = new Date(Date.now() + opt.days * 86400000)
                       .toISOString()
@@ -739,7 +807,7 @@ export default function CreateOrderScreen() {
                     const active = paymentDueDate === target;
                     return (
                       <Pressable
-                        key={opt.label}
+                        key={opt.days}
                         onPress={() => setPaymentDueDate(active ? '' : target)}
                         style={{
                           paddingHorizontal: 10,
@@ -766,7 +834,11 @@ export default function CreateOrderScreen() {
                 <TextInput
                   value={paymentDueDate}
                   onChangeText={setPaymentDueDate}
-                  placeholder="📅 اضغط هنا لاختيار تاريخ مخصص (YYYY-MM-DD)"
+                  placeholder={tr(
+                    language,
+                    '📅 اضغط هنا لاختيار تاريخ مخصص (YYYY-MM-DD)',
+                    '📅 Enter custom date (YYYY-MM-DD)'
+                  )}
                   placeholderTextColor={colors.textMuted}
                   style={[inputStyle, { paddingVertical: 8, textAlign: 'center', width: '90%', alignSelf: 'center' }]}
                 />
@@ -775,7 +847,9 @@ export default function CreateOrderScreen() {
 
             <View style={styles.twoCol}>
               <View style={[styles.field, { flex: 1 }]}>
-                <Text style={[styles.label, { color: colors.textSecondary }]}>مصاريف الشحن</Text>
+                <Text style={[styles.label, { color: colors.textSecondary }]}>
+                  {tr(language, 'مصاريف الشحن', 'Shipping Fee')}
+                </Text>
                 <TextInput
                   value={shippingInput}
                   onChangeText={setShippingInput}
@@ -786,7 +860,9 @@ export default function CreateOrderScreen() {
                 />
               </View>
               <View style={[styles.field, { flex: 1 }]}>
-                <Text style={[styles.label, { color: colors.textSecondary }]}>خصم للعميل</Text>
+                <Text style={[styles.label, { color: colors.textSecondary }]}>
+                  {tr(language, 'خصم للعميل', 'Discount')}
+                </Text>
                 <TextInput
                   value={discountInput}
                   onChangeText={setDiscountInput}
@@ -810,7 +886,7 @@ export default function CreateOrderScreen() {
                 }}
               >
                 <Text style={{ fontSize: 12, fontWeight: '800', color: colors.text }}>
-                  🎁 فاوتشر ولاء متاح للعميل
+                  {tr(language, '🎁 فاوتشر ولاء متاح للعميل', '🎁 Loyalty Voucher Available')}
                 </Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
                   {activeVouchers.map((v) => {
@@ -860,7 +936,11 @@ export default function CreateOrderScreen() {
                   style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
                 >
                   <Text style={{ fontSize: 13, fontWeight: '800', color: colors.text }}>
-                    إضافة مدة صلاحية للعرض (العرض ساري إلى)
+                    {tr(
+                      language,
+                      'إضافة مدة صلاحية للعرض (العرض ساري إلى)',
+                      'Add quote validity period'
+                    )}
                   </Text>
                   <Text
                     style={{
@@ -869,13 +949,15 @@ export default function CreateOrderScreen() {
                       color: quoteValidityEnabled ? colors.primary : colors.textMuted,
                     }}
                   >
-                    {quoteValidityEnabled ? 'مفعل ✓' : 'إلغاء / غير مفعل'}
+                    {quoteValidityEnabled
+                      ? tr(language, 'مفعل ✓', 'On ✓')
+                      : tr(language, 'إلغاء / غير مفعل', 'Off')}
                   </Text>
                 </Pressable>
                 {quoteValidityEnabled ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textSecondary }}>
-                      عدد الأيام:
+                      {tr(language, 'عدد الأيام:', 'Days:')}
                     </Text>
                     <TextInput
                       value={quoteValidDaysInput}
@@ -893,7 +975,7 @@ export default function CreateOrderScreen() {
             <TextInput
               value={notes}
               onChangeText={setNotes}
-              placeholder="ملاحظات على الطلب (اختياري)"
+              placeholder={tr(language, 'ملاحظات على الطلب (اختياري)', 'Order notes (optional)')}
               placeholderTextColor={colors.textMuted}
               style={inputStyle}
             />
@@ -907,19 +989,25 @@ export default function CreateOrderScreen() {
             ]}
           >
             <View style={styles.sumRow}>
-              <Text style={[styles.sumLabel, { color: colors.textSecondary }]}>الإجمالي النهائي</Text>
+              <Text style={[styles.sumLabel, { color: colors.textSecondary }]}>
+                {tr(language, 'الإجمالي النهائي', 'Final Total')}
+              </Text>
               <Text style={[styles.sumGrand, { color: colors.primary }]}>
                 {formatMoney(totals.totalAmount, currency)}
               </Text>
             </View>
             <View style={styles.sumRow}>
-              <Text style={[styles.sumLabel, { color: colors.textSecondary }]}>المدفوع الآن</Text>
+              <Text style={[styles.sumLabel, { color: colors.textSecondary }]}>
+                {tr(language, 'المدفوع الآن', 'Paid Now')}
+              </Text>
               <Text style={[styles.sumVal, { color: colors.text }]}>
                 {formatMoney(totals.paidAmount, currency)}
               </Text>
             </View>
             <View style={styles.sumRow}>
-              <Text style={[styles.sumLabel, { color: colors.textSecondary }]}>المتبقي على العميل</Text>
+              <Text style={[styles.sumLabel, { color: colors.textSecondary }]}>
+                {tr(language, 'المتبقي على العميل', 'Remaining Balance')}
+              </Text>
               <Text style={[styles.sumVal, { color: colors.warning }]}>
                 {formatMoney(totals.remainingAmount, currency)}
               </Text>
@@ -927,7 +1015,7 @@ export default function CreateOrderScreen() {
             <View style={[styles.sumDivider, { backgroundColor: colors.border }]} />
             <View style={styles.sumRow}>
               <Text style={[styles.sumProfitLabel, { color: colors.text }]}>
-                صافي الربح المتوقع من الطلب
+                {tr(language, 'صافي الربح المتوقع من الطلب', 'Expected Net Profit')}
               </Text>
               <Text
                 style={[
@@ -948,10 +1036,10 @@ export default function CreateOrderScreen() {
             <ShoppingBag size={18} color={colors.textInverse} />
             <Text style={[styles.submitBtnText, { color: colors.textInverse }]}>
               {saving
-                ? 'جاري الحفظ...'
+                ? tr(language, 'جاري الحفظ...', 'Saving...')
                 : isQuote
-                  ? 'حفظ عرض السعر'
-                  : 'تأكيد الطلب وخصم المخزون'}
+                  ? tr(language, 'حفظ عرض السعر', 'Save Price Quote')
+                  : tr(language, 'تأكيد الطلب وخصم المخزون', 'Confirm Order & Deduct Stock')}
             </Text>
           </Pressable>
         </ScrollView>
@@ -960,7 +1048,7 @@ export default function CreateOrderScreen() {
       {/* مودال اختيار عميل */}
       <AppModal
         visible={customerPickerOpen}
-        title="اختر عميل"
+        title={tr(language, 'اختر عميل', 'Select Customer')}
         onClose={() => {
           setCustomerPickerOpen(false);
           setCustomerSearch('');
@@ -984,14 +1072,23 @@ export default function CreateOrderScreen() {
           <TextInput
             value={customerSearch}
             onChangeText={setCustomerSearch}
-            placeholder="ابحث باسم العميل أو رقم الجوال..."
+            placeholder={tr(
+              language,
+              'ابحث باسم العميل أو رقم الجوال...',
+              'Search by name or phone...'
+            )}
             placeholderTextColor={colors.textMuted}
-            style={{ flex: 1, fontSize: 14, color: colors.text, textAlign: 'right' }}
+            style={{
+              flex: 1,
+              fontSize: 14,
+              color: colors.text,
+              textAlign: language === 'en' ? 'left' : 'right',
+            }}
           />
         </View>
         {filteredCustomers.length === 0 ? (
           <Text style={{ textAlign: 'center', color: colors.textMuted, paddingVertical: 16, fontSize: 13 }}>
-            لا يوجد عميل مطابق للبحث.
+            {tr(language, 'لا يوجد عميل مطابق للبحث.', 'No matching customer found.')}
           </Text>
         ) : (
           filteredCustomers.map((c) => (
@@ -1009,8 +1106,10 @@ export default function CreateOrderScreen() {
               <View style={{ flex: 1 }}>
                 <Text style={[styles.cartName, { color: colors.text }]}>{c.name}</Text>
                 <Text style={{ fontSize: 12, color: colors.textMuted }}>
-                  {c.phone || 'بدون رقم'}
-                  {c.returnCount >= 2 ? ` • ⚠️ ${c.returnCount} مرتجعات` : ''}
+                  {c.phone || tr(language, 'بدون رقم', 'No phone')}
+                  {c.returnCount >= 2
+                    ? tr(language, ` • ⚠️ ${c.returnCount} مرتجعات`, ` • ⚠️ ${c.returnCount} returns`)
+                    : ''}
                 </Text>
               </View>
               {selectedCustomer?.id === c.id ? <Check size={18} color={colors.primary} /> : null}
@@ -1022,7 +1121,7 @@ export default function CreateOrderScreen() {
       {/* مودال إضافة منتج/خدمة سريعة من نفس الشاشة */}
       <AppModal
         visible={quickAddOpen}
-        title="إضافة منتج أو خدمة سريعة"
+        title={tr(language, 'إضافة منتج أو خدمة سريعة', 'Quick Add Product / Service')}
         onClose={() => setQuickAddOpen(false)}
       >
         <View style={styles.segmentRow}>
@@ -1043,7 +1142,7 @@ export default function CreateOrderScreen() {
                 { color: qaType === 'product' ? colors.textInverse : colors.textSecondary },
               ]}
             >
-              منتج بمخزون
+              {tr(language, 'منتج بمخزون', 'Stocked Product')}
             </Text>
           </Pressable>
           <Pressable
@@ -1063,13 +1162,15 @@ export default function CreateOrderScreen() {
                 { color: qaType === 'service' ? colors.textInverse : colors.textSecondary },
               ]}
             >
-              خدمة بدون مخزون
+              {tr(language, 'خدمة بدون مخزون', 'Service (no stock)')}
             </Text>
           </Pressable>
         </View>
 
         <View style={styles.field}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>الاسم *</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            {tr(language, 'الاسم *', 'Name *')}
+          </Text>
           <TextInput
             value={qaName}
             onChangeText={setQaName}
@@ -1080,7 +1181,9 @@ export default function CreateOrderScreen() {
         <View style={styles.twoCol}>
           <View style={[styles.field, { flex: 1 }]}>
             <Text style={[styles.label, { color: colors.textSecondary }]}>
-              {qaType === 'product' ? 'تكلفة القطعة الواحدة' : 'تكلفة الخدمة'}
+              {qaType === 'product'
+                ? tr(language, 'تكلفة القطعة الواحدة', 'Unit Cost')
+                : tr(language, 'تكلفة الخدمة', 'Service Cost')}
             </Text>
             <TextInput
               value={qaCost}
@@ -1093,7 +1196,9 @@ export default function CreateOrderScreen() {
           </View>
           <View style={[styles.field, { flex: 1 }]}>
             <Text style={[styles.label, { color: colors.textSecondary }]}>
-              {qaType === 'product' ? 'سعر بيع القطعة الواحدة *' : 'سعر الخدمة *'}
+              {qaType === 'product'
+                ? tr(language, 'سعر بيع القطعة الواحدة *', 'Unit Sale Price *')
+                : tr(language, 'سعر الخدمة *', 'Service Price *')}
             </Text>
             <TextInput
               value={qaSale}
@@ -1108,7 +1213,9 @@ export default function CreateOrderScreen() {
 
         {qaType === 'product' ? (
           <View style={styles.field}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>الكمية المتاحة (عدد القطع)</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              {tr(language, 'الكمية المتاحة (عدد القطع)', 'Available Qty (units)')}
+            </Text>
             <TextInput
               value={qaStock}
               onChangeText={setQaStock}
@@ -1141,7 +1248,7 @@ export default function CreateOrderScreen() {
                 <>
                   <View style={styles.previewRow}>
                     <Text style={[styles.previewLabel, { color: colors.textSecondary }]}>
-                      إجمالي رأس المال (التكلفة × العدد)
+                      {tr(language, 'إجمالي رأس المال (التكلفة × العدد)', 'Total Capital (cost × qty)')}
                     </Text>
                     <Text style={[styles.previewValue, { color: colors.text }]}>
                       {formatMoney(previewCapital, currency)}
@@ -1153,7 +1260,7 @@ export default function CreateOrderScreen() {
                   {previewSale > 0 ? (
                     <View style={styles.previewRow}>
                       <Text style={[styles.previewLabel, { color: colors.textSecondary }]}>
-                        ربح القطعة الواحدة
+                        {tr(language, 'ربح القطعة الواحدة', 'Profit per Unit')}
                       </Text>
                       <Text
                         style={[
@@ -1169,7 +1276,7 @@ export default function CreateOrderScreen() {
               ) : (
                 <View style={styles.previewRow}>
                   <Text style={[styles.previewLabel, { color: colors.textSecondary }]}>
-                    صافي ربح الخدمة
+                    {tr(language, 'صافي ربح الخدمة', 'Service Net Profit')}
                   </Text>
                   <Text
                     style={[
@@ -1191,7 +1298,9 @@ export default function CreateOrderScreen() {
           style={[styles.submitBtn, { backgroundColor: colors.primary }, qaSaving && { opacity: 0.6 }]}
         >
           <Text style={[styles.submitBtnText, { color: colors.textInverse }]}>
-            {qaSaving ? 'جاري الحفظ...' : 'حفظ في المخزون وإضافة للطلب مباشرة'}
+            {qaSaving
+              ? tr(language, 'جاري الحفظ...', 'Saving...')
+              : tr(language, 'حفظ في المخزون وإضافة للطلب مباشرة', 'Save to Inventory & Add to Order')}
           </Text>
         </Pressable>
       </AppModal>

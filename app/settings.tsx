@@ -113,15 +113,26 @@ export default function SettingsScreen() {
   const handlePickLogo = async () => {
     if (!subscription?.limits.customBranding) {
       Alert.alert(
-        'ميزة Pro',
-        'رفع لوجو المتجر وتخصيص لون البراند متاح في باقة Pro أو خلال فترة التجربة المجانية.'
+        tr(language, 'ميزة Pro', 'Pro Feature'),
+        tr(
+          language,
+          'رفع لوجو المتجر وتخصيص لون البراند متاح في باقة Pro أو خلال فترة التجربة المجانية.',
+          'Uploading a store logo and custom brand color is available on Pro or during the free trial.'
+        )
       );
       return;
     }
 
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
-      Alert.alert('إذن الصور مطلوب', 'اسمح للتطبيق بالوصول للصور لاختيار لوجو المتجر.');
+      Alert.alert(
+        tr(language, 'إذن الصور مطلوب', 'Photos Permission Required'),
+        tr(
+          language,
+          'اسمح للتطبيق بالوصول للصور لاختيار لوجو المتجر.',
+          'Allow photo library access to pick your store logo.'
+        )
+      );
       return;
     }
 
@@ -145,7 +156,14 @@ export default function SettingsScreen() {
   const handlePickQrImage = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
-      Alert.alert('إذن الصور مطلوب', 'اسمح للتطبيق بالوصول للصور لرفع صورة QR.');
+      Alert.alert(
+        tr(language, 'إذن الصور مطلوب', 'Photos Permission Required'),
+        tr(
+          language,
+          'اسمح للتطبيق بالوصول للصور لرفع صورة QR.',
+          'Allow photo library access to upload a QR image.'
+        )
+      );
       return;
     }
 
@@ -190,9 +208,15 @@ export default function SettingsScreen() {
       });
       setLoyaltyEditing(false);
       setPolicyEditing(false);
-      Alert.alert('تم الحفظ', 'تم تحديث إعدادات متجرك بنجاح.');
+      Alert.alert(
+        tr(language, 'تم الحفظ', 'Saved'),
+        tr(language, 'تم تحديث إعدادات متجرك بنجاح.', 'Store settings updated successfully.')
+      );
     } catch {
-      Alert.alert('خطأ', 'تعذر حفظ الإعدادات.');
+      Alert.alert(
+        tr(language, 'خطأ', 'Error'),
+        tr(language, 'تعذر حفظ الإعدادات.', 'Could not save settings.')
+      );
     } finally {
       setSaving(false);
     }
@@ -202,25 +226,44 @@ export default function SettingsScreen() {
     try {
       await seedDemoData();
       triggerRefresh();
-      Alert.alert('تم التحميل', 'تمت إضافة بيانات تجريبية للسوق المصري (جنيه مصري، إنستاباي، فودافون كاش).');
+      Alert.alert(
+        tr(language, 'تم التحميل', 'Loaded'),
+        tr(
+          language,
+          'تمت إضافة بيانات تجريبية للسوق المصري (جنيه مصري، إنستاباي، فودافون كاش).',
+          'Sample demo data has been added successfully.'
+        )
+      );
     } catch (err) {
-      Alert.alert('تنبيه', err instanceof Error ? err.message : 'تعذر تحميل البيانات.');
+      Alert.alert(
+        tr(language, 'تنبيه', 'Notice'),
+        err instanceof Error
+          ? err.message
+          : tr(language, 'تعذر تحميل البيانات.', 'Could not load demo data.')
+      );
     }
   };
 
   const handleClearAll = () => {
     Alert.alert(
-      'مسح كل البيانات',
-      'هل أنت متأكد من مسح كل المنتجات والطلبات والعملاء والمصاريف؟',
+      tr(language, 'مسح كل البيانات', 'Clear All Data'),
+      tr(
+        language,
+        'هل أنت متأكد من مسح كل المنتجات والطلبات والعملاء والمصاريف؟',
+        'Are you sure you want to delete all products, orders, customers, and expenses?'
+      ),
       [
-        { text: 'إلغاء', style: 'cancel' },
+        { text: tr(language, 'إلغاء', 'Cancel'), style: 'cancel' },
         {
-          text: 'مسح نهائي',
+          text: tr(language, 'مسح نهائي', 'Delete All'),
           style: 'destructive',
           onPress: async () => {
             await clearAllBusinessData();
             triggerRefresh();
-            Alert.alert('تم المسح', 'تم تفريغ قاعدة البيانات المحلية.');
+            Alert.alert(
+              tr(language, 'تم المسح', 'Cleared'),
+              tr(language, 'تم تفريغ قاعدة البيانات المحلية.', 'Local database has been cleared.')
+            );
           },
         },
       ]
@@ -232,7 +275,7 @@ export default function SettingsScreen() {
     if (res.restored) {
       await saveSettings({ isProSubscribed: true });
     }
-    Alert.alert('حالة الاشتراك', res.message);
+    Alert.alert(tr(language, 'حالة الاشتراك', 'Subscription Status'), res.message);
   };
 
   const cardStyle = [
@@ -259,18 +302,29 @@ export default function SettingsScreen() {
             <Crown size={20} color="#FBBF24" />
             <Text style={styles.planTitle}>
               {subscription?.tier === 'pro'
-                ? 'أنت على باقة Pro (مفعّلة)'
+                ? tr(language, 'أنت على باقة Pro (مفعّلة)', 'You are on Pro (Active)')
                 : subscription?.isTrialActive
-                  ? `تجربة Pro مجانية — متبقي ${subscription.trialDaysRemaining} يوم`
-                  : 'الباقة المجانية'}
+                  ? tr(
+                      language,
+                      `تجربة Pro مجانية — متبقي ${subscription.trialDaysRemaining} يوم`,
+                      `Free Pro Trial — ${subscription.trialDaysRemaining} days left`
+                    )
+                  : tr(language, 'الباقة المجانية', 'Free Plan')}
             </Text>
           </View>
           <Text style={styles.planDesc}>
-            المجاني: {PLAN_CONFIG.limits.free.maxMonthlyInvoices} فواتير/شهر (المحذوفة لا تُخصم) •{' '}
-            {PLAN_CONFIG.limits.free.maxCatalogItems} منتجات/خدمات • قالب واحد بعلامة مائية • أرباح الشهر الحالي.
+            {tr(
+              language,
+              `المجاني: ${PLAN_CONFIG.limits.free.maxMonthlyInvoices} فواتير/شهر (المحذوفة لا تُخصم) • ${PLAN_CONFIG.limits.free.maxCatalogItems} منتجات/خدمات • قالب واحد بعلامة مائية • أرباح الشهر الحالي.`,
+              `Free: ${PLAN_CONFIG.limits.free.maxMonthlyInvoices} invoices/month (deleted ones don't count) • ${PLAN_CONFIG.limits.free.maxCatalogItems} items • 1 watermarked template • current month profit.`
+            )}
           </Text>
           <Text style={styles.planDesc}>
-            Pro: كل المميزات بلا حدود • 3 قوالب بدون علامة مائية • لوجو ولون المتجر • كل الشهور والسنين • حملات واتساب سريعة • نسخ سحابي.
+            {tr(
+              language,
+              'Pro: كل المميزات بلا حدود • 3 قوالب بدون علامة مائية • لوجو ولون المتجر • كل الشهور والسنين • حملات واتساب سريعة • نسخ سحابي.',
+              'Pro: Unlimited features • 3 watermark-free templates • store logo & color • full history • WhatsApp campaigns • cloud backup.'
+            )}
           </Text>
 
           <Pressable
@@ -278,7 +332,9 @@ export default function SettingsScreen() {
             style={[styles.restoreBtn, { backgroundColor: 'rgba(20, 184, 166, 0.2)' }]}
           >
             <RefreshCw size={15} color="#99F6E4" />
-            <Text style={styles.restoreBtnText}>استعادة اشتراك المتجر (RevenueCat)</Text>
+            <Text style={styles.restoreBtnText}>
+              {tr(language, 'استعادة الاشتراك', 'Restore Subscription')}
+            </Text>
           </Pressable>
         </View>
 
@@ -296,12 +352,20 @@ export default function SettingsScreen() {
           </View>
           <View style={{ flex: 1 }}>
             <Text style={[styles.cardTitle, { color: colors.text }]}>
-              حساب التاجر والنسخ السحابي
+              {tr(language, 'حساب التاجر والنسخ السحابي', 'Merchant Account & Cloud Backup')}
             </Text>
             <Text style={[styles.accountSub, { color: colors.textMuted }]}>
               {isLinked
-                ? `مربوط بحساب: ${settings?.accountEmail || 'حساب تاجر'}`
-                : 'وضع محلي (بدون حساب) — اضغط لربط حسابك وحفظ بياناتك'}
+                ? tr(
+                    language,
+                    `مربوط بحساب: ${settings?.accountEmail || 'حساب تاجر'}`,
+                    `Linked to: ${settings?.accountEmail || 'Merchant Account'}`
+                  )
+                : tr(
+                    language,
+                    'وضع محلي (بدون حساب) — اضغط لربط حسابك وحفظ بياناتك',
+                    'Local mode (no account) — tap to link and back up your data'
+                  )}
             </Text>
           </View>
           <ChevronLeft size={18} color={colors.textMuted} />
@@ -359,7 +423,9 @@ export default function SettingsScreen() {
 
         {/* كارت مظهر التطبيق (نهاري / ليلي) */}
         <View style={cardStyle}>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>مظهر التطبيق (نهاري / ليلي)</Text>
+          <Text style={[styles.cardTitle, { color: colors.text }]}>
+            {tr(language, 'مظهر التطبيق (نهاري / ليلي)', 'Appearance (Light / Dark)')}
+          </Text>
           <View style={styles.themeRow}>
             <Pressable
               onPress={() => void saveSettings({ themeMode: 'light' })}
@@ -378,7 +444,7 @@ export default function SettingsScreen() {
                   { color: !isDark ? '#FFFFFF' : colors.textSecondary },
                 ]}
               >
-                الوضع النهاري
+                {tr(language, 'الوضع النهاري', 'Light Mode')}
               </Text>
             </Pressable>
             <Pressable
@@ -398,7 +464,7 @@ export default function SettingsScreen() {
                   { color: isDark ? '#FFFFFF' : colors.textSecondary },
                 ]}
               >
-                الوضع الليلي
+                {tr(language, 'الوضع الليلي', 'Dark Mode')}
               </Text>
             </Pressable>
           </View>
@@ -406,7 +472,9 @@ export default function SettingsScreen() {
 
         {/* بيانات المتجر واللوجو والعملة */}
         <View style={cardStyle}>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>بيانات المتجر والعملة</Text>
+          <Text style={[styles.cardTitle, { color: colors.text }]}>
+            {tr(language, 'بيانات المتجر والعملة', 'Store Details & Currency')}
+          </Text>
 
           <View style={styles.logoSection}>
             {logoUri ? (
@@ -415,7 +483,7 @@ export default function SettingsScreen() {
                 <Pressable
                   onPress={() => setLogoUri(null)}
                   style={[styles.logoRemoveBtn, { backgroundColor: colors.danger }]}
-                  accessibilityLabel="حذف اللوجو"
+                  accessibilityLabel={tr(language, 'حذف اللوجو', 'Remove Logo')}
                 >
                   <X size={13} color="#FFFFFF" />
                 </Pressable>
@@ -431,7 +499,9 @@ export default function SettingsScreen() {
               </View>
             )}
             <View style={{ flex: 1, gap: 6 }}>
-              <Text style={[styles.label, { color: colors.text }]}>لوجو المتجر (يظهر في الإيصالات)</Text>
+              <Text style={[styles.label, { color: colors.text }]}>
+                {tr(language, 'لوجو المتجر (يظهر في الإيصالات)', 'Store Logo (shown on receipts)')}
+              </Text>
               <Pressable
                 onPress={handlePickLogo}
                 style={[
@@ -440,24 +510,30 @@ export default function SettingsScreen() {
                 ]}
               >
                 <Text style={[styles.pickLogoText, { color: colors.primary }]}>
-                  {logoUri ? 'تغيير اللوجو' : 'رفع لوجو من الصور'}
+                  {logoUri
+                    ? tr(language, 'تغيير اللوجو', 'Change Logo')
+                    : tr(language, 'رفع لوجو من الصور', 'Upload Logo')}
                 </Text>
               </Pressable>
             </View>
           </View>
 
           <View style={styles.field}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>اسم المتجر / المشروع</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              {tr(language, 'اسم المتجر / المشروع', 'Store / Business Name')}
+            </Text>
             <TextInput value={storeName} onChangeText={setStoreName} style={inputStyle} />
           </View>
 
           <View style={styles.field}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>رقم تليفون المتجر (واتساب)</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              {tr(language, 'رقم تليفون المتجر (واتساب)', 'Store Phone (WhatsApp)')}
+            </Text>
             <TextInput
               value={phone}
               onChangeText={setPhone}
               keyboardType="phone-pad"
-              placeholder="مثال: 01012345678"
+              placeholder={tr(language, 'مثال: 01012345678', 'e.g. 01012345678')}
               placeholderTextColor={colors.textMuted}
               style={inputStyle}
             />
@@ -465,7 +541,7 @@ export default function SettingsScreen() {
 
           <View style={styles.field}>
             <Text style={[styles.label, { color: colors.textSecondary }]}>
-              الكاش الافتتاحي (لحساب توتال رأس المال)
+              {tr(language, 'الكاش الافتتاحي (لحساب توتال رأس المال)', 'Opening Cash (for total capital)')}
             </Text>
             <TextInput
               value={openingCash}
@@ -479,7 +555,7 @@ export default function SettingsScreen() {
 
           <View style={styles.field}>
             <Text style={[styles.label, { color: colors.textSecondary }]}>
-              لون البراند (يظهر في الإيصال في Pro)
+              {tr(language, 'لون البراند (يظهر في الإيصال في Pro)', 'Brand Color (shown on Pro receipts)')}
             </Text>
             <View style={styles.colorRow}>
               {BRAND_COLOR_PRESETS.map((hex) => (
@@ -498,7 +574,11 @@ export default function SettingsScreen() {
 
           <View style={[styles.field, { gap: 8 }]}>
             <Text style={[styles.label, { color: colors.textSecondary }]}>
-              📜 سياسة الإلغاء والاستبدال والاسترداد (تظهر في كل الفواتير)
+              {tr(
+                language,
+                '📜 سياسة الإلغاء والاستبدال والاسترداد (تظهر في كل الفواتير)',
+                '📜 Return & Refund Policy (shown on all receipts)'
+              )}
             </Text>
             <View style={styles.themeRow}>
               <Pressable
@@ -521,7 +601,7 @@ export default function SettingsScreen() {
                     { color: returnPolicyEnabled ? '#FFFFFF' : colors.textSecondary },
                   ]}
                 >
-                  تشغيل
+                  {tr(language, 'تشغيل', 'On')}
                 </Text>
               </Pressable>
               <Pressable
@@ -544,7 +624,7 @@ export default function SettingsScreen() {
                     { color: !returnPolicyEnabled ? colors.danger : colors.textSecondary },
                   ]}
                 >
-                  إيقاف
+                  {tr(language, 'إيقاف', 'Off')}
                 </Text>
               </Pressable>
             </View>
@@ -554,12 +634,54 @@ export default function SettingsScreen() {
                 <View style={{ gap: 8 }}>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 2 }}>
                     {[
-                      { label: 'مسترد بالكامل', text: 'مسترد بالكامل خلال 3 أيام بشرط بقاء المنتج بحالته الأصلية.' },
-                      { label: 'مسترد خلال 7 أيام', text: 'الاسترجاع والاسترداد متاح خلال 7 أيام من الاستلام.' },
-                      { label: 'مسترد خلال 14 يوم', text: 'الاسترجاع والاسترداد متاح خلال 14 يوم من الاستلام.' },
-                      { label: 'استبدال فقط', text: 'الاستبدال فقط خلال 3 أيام من الاستلام بدون استرداد نقدي.' },
-                      { label: 'غير مسترد', text: 'الطلبات المؤكدة غير قابلة للاسترداد أو الاستبدال.' },
-                      { label: 'العربون غير مسترد', text: 'العربون غير مسترد في حالة إلغاء الطلب من العميل.' },
+                      {
+                        label: tr(language, 'مسترد بالكامل', 'Full Refund'),
+                        text: tr(
+                          language,
+                          'مسترد بالكامل خلال 3 أيام بشرط بقاء المنتج بحالته الأصلية.',
+                          'Full refund within 3 days in original condition.'
+                        ),
+                      },
+                      {
+                        label: tr(language, 'مسترد خلال 7 أيام', '7-Day Refund'),
+                        text: tr(
+                          language,
+                          'الاسترجاع والاسترداد متاح خلال 7 أيام من الاستلام.',
+                          'Returns and refunds accepted within 7 days of delivery.'
+                        ),
+                      },
+                      {
+                        label: tr(language, 'مسترد خلال 14 يوم', '14-Day Refund'),
+                        text: tr(
+                          language,
+                          'الاسترجاع والاسترداد متاح خلال 14 يوم من الاستلام.',
+                          'Returns and refunds accepted within 14 days of delivery.'
+                        ),
+                      },
+                      {
+                        label: tr(language, 'استبدال فقط', 'Exchange Only'),
+                        text: tr(
+                          language,
+                          'الاستبدال فقط خلال 3 أيام من الاستلام بدون استرداد نقدي.',
+                          'Exchange only within 3 days of delivery; no cash refunds.'
+                        ),
+                      },
+                      {
+                        label: tr(language, 'غير مسترد', 'Non-refundable'),
+                        text: tr(
+                          language,
+                          'الطلبات المؤكدة غير قابلة للاسترداد أو الاستبدال.',
+                          'Confirmed orders are non-refundable and non-exchangeable.'
+                        ),
+                      },
+                      {
+                        label: tr(language, 'العربون غير مسترد', 'Deposit Non-refundable'),
+                        text: tr(
+                          language,
+                          'العربون غير مسترد في حالة إلغاء الطلب من العميل.',
+                          'Deposit is non-refundable if cancelled by the customer.'
+                        ),
+                      },
                     ].map((preset) => {
                       const active = returnPolicy.trim() === preset.text;
                       return (
@@ -593,7 +715,11 @@ export default function SettingsScreen() {
                     onChangeText={setReturnPolicy}
                     multiline
                     numberOfLines={3}
-                    placeholder="اكتب سياسة الإلغاء والاسترداد الخاصة بمتجرك..."
+                    placeholder={tr(
+                      language,
+                      'اكتب سياسة الإلغاء والاسترداد الخاصة بمتجرك...',
+                      'Write your store return & refund policy...'
+                    )}
                     placeholderTextColor={colors.textMuted}
                     style={[inputStyle, { minHeight: 74, textAlignVertical: 'top' }]}
                   />
@@ -611,7 +737,11 @@ export default function SettingsScreen() {
                 >
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                     <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary }}>
-                      ✓ السياسة مثبتة وتظهر في كل الفواتير
+                      {tr(
+                        language,
+                        '✓ السياسة مثبتة وتظهر في كل الفواتير',
+                        '✓ Policy active on all receipts'
+                      )}
                     </Text>
                     <Pressable
                       onPress={() => setPolicyEditing(true)}
@@ -625,12 +755,12 @@ export default function SettingsScreen() {
                       }}
                     >
                       <Text style={{ fontSize: 11, fontWeight: '800', color: colors.primary }}>
-                        ✏️ تعديل
+                        {tr(language, '✏️ تعديل', '✏️ Edit')}
                       </Text>
                     </Pressable>
                   </View>
                   <Text style={{ fontSize: 12, color: colors.text, fontWeight: '600', lineHeight: 18 }}>
-                    {returnPolicy || 'لم يتم كتابة نص السياسة بعد.'}
+                    {returnPolicy || tr(language, 'لم يتم كتابة نص السياسة بعد.', 'No policy text entered yet.')}
                   </Text>
                 </View>
               )
@@ -643,11 +773,15 @@ export default function SettingsScreen() {
           <View style={styles.qrCardHeader}>
             <QrCode size={18} color={colors.primary} />
             <Text style={[styles.cardTitle, { color: colors.text }]}>
-              باركود QR على الإيصالات
+              {tr(language, 'باركود QR على الإيصالات', 'Receipt QR Code')}
             </Text>
           </View>
           <Text style={[styles.helperText, { color: colors.textMuted }]}>
-            مش لازم ترفع صورة — التطبيق بيولّد الباركود تلقائياً من رابطك أو رقم واتسابك. أو تقدر ترفع صورة QR جاهزة زي باركود إنستاباي أو المحفظة.
+            {tr(
+              language,
+              'مش لازم ترفع صورة — التطبيق بيولّد الباركود تلقائياً من رابطك أو رقم واتسابك. أو تقدر ترفع صورة QR جاهزة زي باركود إنستاباي أو المحفظة.',
+              'The app generates a QR automatically from your link or WhatsApp number, or you can upload your own payment QR image.'
+            )}
           </Text>
 
           <View style={styles.themeRow}>
@@ -668,7 +802,7 @@ export default function SettingsScreen() {
                   { color: qrMode === 'auto' ? '#FFFFFF' : colors.textSecondary },
                 ]}
               >
-                توليد تلقائي (رابط/واتساب)
+                {tr(language, 'توليد تلقائي (رابط/واتساب)', 'Auto (Link / WhatsApp)')}
               </Text>
             </Pressable>
 
@@ -689,7 +823,7 @@ export default function SettingsScreen() {
                   { color: qrMode === 'upload' ? '#FFFFFF' : colors.textSecondary },
                 ]}
               >
-                رفع صورة QR جاهزة
+                {tr(language, 'رفع صورة QR جاهزة', 'Upload QR Image')}
               </Text>
             </Pressable>
           </View>
@@ -697,14 +831,22 @@ export default function SettingsScreen() {
           {qrMode === 'auto' ? (
             <View style={styles.field}>
               <Text style={[styles.label, { color: colors.textSecondary }]}>
-                رابط إنستجرام / إنستاباي / متجرك (اختياري)
+                {tr(
+                  language,
+                  'رابط إنستجرام / إنستاباي / متجرك (اختياري)',
+                  'Store / Instagram / Payment link (optional)'
+                )}
               </Text>
               <TextInput
                 value={storeLink}
                 onChangeText={setStoreLink}
                 autoCapitalize="none"
                 keyboardType="url"
-                placeholder="لو سيبته فاضي هيعمل QR لرقم الواتساب تلقائياً"
+                placeholder={tr(
+                  language,
+                  'لو سيبته فاضي هيعمل QR لرقم الواتساب تلقائياً',
+                  'Leave empty to generate WhatsApp QR automatically'
+                )}
                 placeholderTextColor={colors.textMuted}
                 style={inputStyle}
               />
@@ -721,7 +863,7 @@ export default function SettingsScreen() {
                   <Pressable
                     onPress={() => setQrImageUri(null)}
                     style={[styles.logoRemoveBtn, { backgroundColor: colors.danger }]}
-                    accessibilityLabel="حذف صورة QR"
+                    accessibilityLabel={tr(language, 'حذف صورة QR', 'Remove QR Image')}
                   >
                     <X size={13} color="#FFFFFF" />
                   </Pressable>
@@ -738,7 +880,11 @@ export default function SettingsScreen() {
               )}
               <View style={{ flex: 1, gap: 6 }}>
                 <Text style={[styles.label, { color: colors.text }]}>
-                  سكرين شوت QR إنستاباي أو المحفظة أو صفحتك
+                  {tr(
+                    language,
+                    'سكرين شوت QR إنستاباي أو المحفظة أو صفحتك',
+                    'Payment or store QR screenshot'
+                  )}
                 </Text>
                 <Pressable
                   onPress={handlePickQrImage}
@@ -748,7 +894,9 @@ export default function SettingsScreen() {
                   ]}
                 >
                   <Text style={[styles.pickLogoText, { color: colors.primary }]}>
-                    {qrImageUri ? 'تغيير صورة QR' : 'رفع صورة QR من الاستوديو'}
+                    {qrImageUri
+                      ? tr(language, 'تغيير صورة QR', 'Change QR Image')
+                      : tr(language, 'رفع صورة QR من الاستوديو', 'Upload QR Image')}
                   </Text>
                 </Pressable>
               </View>
@@ -756,11 +904,17 @@ export default function SettingsScreen() {
           )}
 
           <View style={styles.field}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>النص تحت الباركود</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              {tr(language, 'النص تحت الباركود', 'Label below QR')}
+            </Text>
             <TextInput
               value={qrLabel}
               onChangeText={setQrLabel}
-              placeholder="مثال: امسح للدفع عبر إنستاباي أو للتواصل"
+              placeholder={tr(
+                language,
+                'مثال: امسح للدفع عبر إنستاباي أو للتواصل',
+                'e.g. Scan to pay or contact us'
+              )}
               placeholderTextColor={colors.textMuted}
               style={inputStyle}
             />
@@ -773,18 +927,26 @@ export default function SettingsScreen() {
             ]}
           >
             <Text style={[styles.label, { color: colors.textSecondary }]}>
-              معاينة الباركود كما سيظهر على الإيصال:
+              {tr(
+                language,
+                'معاينة الباركود كما سيظهر على الإيصال:',
+                'QR preview on receipt:'
+              )}
             </Text>
             {(qrMode === 'upload' && qrImageUri) || (qrMode === 'auto' && previewQrValue) ? (
               <StoreQrCode
                 value={qrMode === 'auto' ? previewQrValue : null}
                 imageUri={qrMode === 'upload' ? qrImageUri : null}
                 size={84}
-                label={qrLabel || 'امسح للتواصل مع المتجر'}
+                label={qrLabel || tr(language, 'امسح للتواصل مع المتجر', 'Scan to contact store')}
               />
             ) : (
               <Text style={[styles.helperText, { color: colors.textMuted, textAlign: 'center' }]}>
-                مكان الـ QR فارغ حالياً في الفواتير — ارفع صورة QR الخاصة بك ليظهر في كل الإيصالات تلقائياً.
+                {tr(
+                  language,
+                  'مكان الـ QR فارغ حالياً في الفواتير — ارفع صورة QR الخاصة بك ليظهر في كل الإيصالات تلقائياً.',
+                  'QR spot is empty on receipts — upload your QR image to show it automatically.'
+                )}
               </Text>
             )}
           </View>
@@ -794,10 +956,14 @@ export default function SettingsScreen() {
         <View style={cardStyle}>
           <View style={{ gap: 6 }}>
             <Text style={[styles.cardTitle, { color: colors.text }]}>
-              ⭐ برنامج نقاط الولاء والفاوتشر
+              {tr(language, '⭐ برنامج نقاط الولاء والفاوتشر', '⭐ Loyalty Points & Vouchers')}
             </Text>
             <Text style={[styles.helperText, { color: colors.textMuted }]}>
-              اختياري: شغّله لو حابب تكافئ عملاءك بنقاط تتحول لفاوتشر خصم.
+              {tr(
+                language,
+                'اختياري: شغّله لو حابب تكافئ عملاءك بنقاط تتحول لفاوتشر خصم.',
+                'Optional: enable to reward customers with points redeemable for discount vouchers.'
+              )}
             </Text>
           </View>
           <View style={styles.themeRow}>
@@ -821,7 +987,7 @@ export default function SettingsScreen() {
                   { color: loyaltyEnabled ? '#FFFFFF' : colors.textSecondary },
                 ]}
               >
-                تشغيل
+                {tr(language, 'تشغيل', 'On')}
               </Text>
             </Pressable>
             <Pressable
@@ -844,7 +1010,7 @@ export default function SettingsScreen() {
                   { color: !loyaltyEnabled ? colors.danger : colors.textSecondary },
                 ]}
               >
-                إيقاف
+                {tr(language, 'إيقاف', 'Off')}
               </Text>
             </Pressable>
           </View>
@@ -854,7 +1020,7 @@ export default function SettingsScreen() {
               <View style={{ gap: 10, paddingTop: 6 }}>
                 <View style={styles.field}>
                   <Text style={[styles.label, { color: colors.textSecondary }]}>
-                    كل كام مبلغ مشتريات = 1 نقطة؟
+                    {tr(language, 'كل كام مبلغ مشتريات = 1 نقطة؟', 'Spend per 1 point')}
                   </Text>
                   <TextInput
                     value={loyaltyEarnAmount}
@@ -868,7 +1034,9 @@ export default function SettingsScreen() {
 
                 <View style={{ flexDirection: 'row', gap: 10 }}>
                   <View style={[styles.field, { flex: 1 }]}>
-                    <Text style={[styles.label, { color: colors.textSecondary }]}>كل كم نقطة؟</Text>
+                    <Text style={[styles.label, { color: colors.textSecondary }]}>
+                      {tr(language, 'كل كم نقطة؟', 'Points to redeem')}
+                    </Text>
                     <TextInput
                       value={loyaltyRedeemPoints}
                       onChangeText={setLoyaltyRedeemPoints}
@@ -879,7 +1047,9 @@ export default function SettingsScreen() {
                     />
                   </View>
                   <View style={[styles.field, { flex: 1 }]}>
-                    <Text style={[styles.label, { color: colors.textSecondary }]}>تعمل كم فلوس؟</Text>
+                    <Text style={[styles.label, { color: colors.textSecondary }]}>
+                      {tr(language, 'تعمل كم فلوس؟', 'Voucher value')}
+                    </Text>
                     <TextInput
                       value={loyaltyRedeemValue}
                       onChangeText={setLoyaltyRedeemValue}
@@ -893,7 +1063,7 @@ export default function SettingsScreen() {
 
                 <View style={styles.field}>
                   <Text style={[styles.label, { color: colors.textSecondary }]}>
-                    مدة صلاحية الفاوتشر (بالأيام)
+                    {tr(language, 'مدة صلاحية الفاوتشر (بالأيام)', 'Voucher validity (days)')}
                   </Text>
                   <TextInput
                     value={loyaltyVoucherDays}
@@ -918,7 +1088,7 @@ export default function SettingsScreen() {
               >
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary }}>
-                    ✓ الإعدادات مثبتة ومفعّلة
+                    {tr(language, '✓ الإعدادات مثبتة ومفعّلة', '✓ Settings active')}
                   </Text>
                   <Pressable
                     onPress={() => setLoyaltyEditing(true)}
@@ -932,18 +1102,30 @@ export default function SettingsScreen() {
                     }}
                   >
                     <Text style={{ fontSize: 11, fontWeight: '800', color: colors.primary }}>
-                      ✏️ تعديل
+                      {tr(language, '✏️ تعديل', '✏️ Edit')}
                     </Text>
                   </Pressable>
                 </View>
                 <Text style={{ fontSize: 12, color: colors.text, fontWeight: '700' }}>
-                  • كل {loyaltyEarnAmount || 10} مشتريات = 1 نقطة
+                  {tr(
+                    language,
+                    `• كل ${loyaltyEarnAmount || 10} مشتريات = 1 نقطة`,
+                    `• Every ${loyaltyEarnAmount || 10} spent = 1 point`
+                  )}
                 </Text>
                 <Text style={{ fontSize: 12, color: colors.text, fontWeight: '700' }}>
-                  • كل {loyaltyRedeemPoints || 100} نقطة = {loyaltyRedeemValue || 20} خصم
+                  {tr(
+                    language,
+                    `• كل ${loyaltyRedeemPoints || 100} نقطة = ${loyaltyRedeemValue || 20} خصم`,
+                    `• Every ${loyaltyRedeemPoints || 100} points = ${loyaltyRedeemValue || 20} discount`
+                  )}
                 </Text>
                 <Text style={{ fontSize: 12, color: colors.text, fontWeight: '700' }}>
-                  • مدة صلاحية الفاوتشر: {loyaltyVoucherDays || 30} يوم
+                  {tr(
+                    language,
+                    `• مدة صلاحية الفاوتشر: ${loyaltyVoucherDays || 30} يوم`,
+                    `• Voucher validity: ${loyaltyVoucherDays || 30} days`
+                  )}
                 </Text>
               </View>
             )
@@ -1018,26 +1200,34 @@ export default function SettingsScreen() {
         >
           <Save size={16} color={colors.textInverse} />
           <Text style={[styles.saveBtnText, { color: colors.textInverse }]}>
-            {saving ? 'جاري الحفظ...' : 'حفظ الإعدادات'}
+            {saving
+              ? tr(language, 'جاري الحفظ...', 'Saving...')
+              : tr(language, 'حفظ الإعدادات', 'Save Settings')}
           </Text>
         </Pressable>
 
         {/* أدوات تجربة سريعة */}
         <View style={cardStyle}>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>أدوات الاختبار والبيانات المحلية</Text>
+          <Text style={[styles.cardTitle, { color: colors.text }]}>
+            {tr(language, 'أدوات الاختبار والبيانات المحلية', 'Test Tools & Local Data')}
+          </Text>
           <Pressable
             onPress={handleSeedDemo}
             style={[styles.demoBtn, { backgroundColor: colors.primarySoft }]}
           >
             <Database size={16} color={colors.primary} />
-            <Text style={[styles.demoBtnText, { color: colors.primary }]}>تحميل بيانات تجريبية للسوق المصري</Text>
+            <Text style={[styles.demoBtnText, { color: colors.primary }]}>
+              {tr(language, 'تحميل بيانات تجريبية للسوق المصري', 'Load Sample Demo Data')}
+            </Text>
           </Pressable>
           <Pressable
             onPress={handleClearAll}
             style={[styles.clearBtn, { backgroundColor: colors.dangerBg }]}
           >
             <Trash2 size={16} color={colors.danger} />
-            <Text style={[styles.clearBtnText, { color: colors.danger }]}>مسح كل بيانات المتجر</Text>
+            <Text style={[styles.clearBtnText, { color: colors.danger }]}>
+              {tr(language, 'مسح كل بيانات المتجر', 'Clear All Store Data')}
+            </Text>
           </Pressable>
         </View>
 
