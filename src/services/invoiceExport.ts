@@ -664,3 +664,124 @@ export async function exportInventoryReportAsPdf(params: {
   }
   return uri;
 }
+
+export async function exportFullProfitSummaryAsPdf(params: {
+  periodLabel: string;
+  collectedSales: number;
+  totalOrderValue: number;
+  cogs: number;
+  expenses: number;
+  netProfit: number;
+  accrualProfit: number;
+  marginPercent: number;
+  ordersCount: number;
+  returnedCount: number;
+  totalCapital: number;
+  netCash: number;
+  inventoryCostValue: number;
+  customerReceivables: number;
+  settings: StoreSettings;
+}): Promise<string> {
+  const {
+    periodLabel,
+    collectedSales,
+    totalOrderValue,
+    cogs,
+    expenses,
+    netProfit,
+    accrualProfit,
+    marginPercent,
+    ordersCount,
+    returnedCount,
+    totalCapital,
+    netCash,
+    inventoryCostValue,
+    customerReceivables,
+    settings,
+  } = params;
+  const currency = settings.currency;
+  const avgOrder = ordersCount > 0 ? totalOrderValue / ordersCount : 0;
+
+  const html = `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <style>
+    body { font-family: 'IBM Plex Sans Arabic', 'Arial', sans-serif; color: #0F172A; margin: 0; padding: 24px; background: #fff; }
+    .box { max-width: 720px; margin: 0 auto; border: 1.5px solid #CBD5E1; border-radius: 14px; overflow: hidden; }
+    .head { background: #0E222E; color: #fff; padding: 20px 22px; display: flex; justify-content: space-between; align-items: center; }
+    .head h1 { margin: 0; font-size: 18px; }
+    .head p { margin: 4px 0 0; font-size: 12px; color: #CBD5E1; }
+    .hero { background: ${netProfit >= 0 ? '#0D6B63' : '#991B1B'}; color: #fff; padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; }
+    .hero .val { font-size: 26px; font-weight: 900; }
+    .hero .lbl { font-size: 12px; opacity: 0.9; }
+    .section { padding: 16px 22px; border-bottom: 1px solid #E2E8F0; }
+    .section h2 { margin: 0 0 10px; font-size: 14px; color: #0E222E; }
+    .row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 13px; border-bottom: 1px dashed #E2E8F0; }
+    .row:last-child { border-bottom: none; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .tile { background: #F1F5F9; border-radius: 10px; padding: 10px; text-align: center; }
+    .tile span { display: block; font-size: 11px; color: #64748B; }
+    .tile strong { display: block; font-size: 15px; margin-top: 3px; }
+    .foot { padding: 12px 22px; text-align: center; font-size: 11px; color: #64748B; background: #F8FAFC; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="head">
+      <div>
+        <h1>تقرير الأرباح والخسائر الشامل</h1>
+        <p>${escapeHtml(settings.storeName)} • ${escapeHtml(periodLabel)}</p>
+      </div>
+      <div style="font-size:12px;color:#99F6E4;font-weight:700;">راس مالك</div>
+    </div>
+    <div class="hero">
+      <div>
+        <div class="lbl">صافي الربح (كاش فعلي)</div>
+        <div class="val">${escapeHtml(formatMoney(netProfit, currency))}</div>
+      </div>
+      <div style="text-align:left;">
+        <div class="lbl">هامش الربح</div>
+        <div style="font-size:18px;font-weight:800;">${marginPercent.toFixed(1)}%</div>
+      </div>
+    </div>
+    <div class="section">
+      <h2>تفاصيل قائمة الدخل</h2>
+      <div class="row"><span>المبيعات المحصّلة (كاش)</span><strong>${escapeHtml(formatMoney(collectedSales, currency))}</strong></div>
+      <div class="row"><span>إجمالي المبيعات (شامل الآجل)</span><strong>${escapeHtml(formatMoney(totalOrderValue, currency))}</strong></div>
+      <div class="row"><span>تكلفة البضاعة المباعة</span><strong style="color:#B91C1C;">- ${escapeHtml(formatMoney(cogs, currency))}</strong></div>
+      <div class="row"><span>المصاريف المسجلة</span><strong style="color:#B91C1C;">- ${escapeHtml(formatMoney(expenses, currency))}</strong></div>
+      <div class="row"><strong>الربح المتوقع شامل الآجل</strong><strong style="color:${accrualProfit >= 0 ? '#15803D' : '#B91C1C'};">${escapeHtml(formatMoney(accrualProfit, currency))}</strong></div>
+    </div>
+    <div class="section">
+      <h2>مؤشرات الأداء</h2>
+      <div class="grid">
+        <div class="tile"><span>عدد الطلبات</span><strong>${ordersCount}</strong></div>
+        <div class="tile"><span>متوسط قيمة الطلب</span><strong>${escapeHtml(formatMoney(avgOrder, currency))}</strong></div>
+        <div class="tile"><span>المرتجعات</span><strong>${returnedCount}</strong></div>
+      </div>
+    </div>
+    <div class="section" style="border-bottom:none;">
+      <h2>ملخص رأس المال الحالي</h2>
+      <div class="row"><strong>إجمالي رأس المال</strong><strong>${escapeHtml(formatMoney(totalCapital, currency))}</strong></div>
+      <div class="row"><span>صافي الكاش</span><strong>${escapeHtml(formatMoney(netCash, currency))}</strong></div>
+      <div class="row"><span>قيمة المخزون بالتكلفة</span><strong>${escapeHtml(formatMoney(inventoryCostValue, currency))}</strong></div>
+      <div class="row"><span>آجل عند العملاء</span><strong style="color:#B45309;">${escapeHtml(formatMoney(customerReceivables, currency))}</strong></div>
+    </div>
+    <div class="foot">تم إنشاء التقرير بواسطة تطبيق راس مالك</div>
+  </div>
+</body>
+</html>`.trim();
+
+  const { uri } = await Print.printToFileAsync({ html });
+  const canShare = await Sharing.isAvailableAsync();
+  if (canShare) {
+    await Sharing.shareAsync(uri, {
+      mimeType: 'application/pdf',
+      dialogTitle: `تقرير أرباح وخسائر — ${periodLabel}`,
+      UTI: 'com.adobe.pdf',
+    });
+  }
+  return uri;
+}
+

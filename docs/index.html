@@ -342,6 +342,8 @@
       profitMonth: nowDate.getMonth() + 1,
       profitMulti: false,
       profitMonths: [nowDate.getMonth() + 1],
+      profitMode: 'cash', // 'cash' | 'accrual'
+      hideAmounts: false,
       showPeriodExpenses: false,
       showYearlyBreakdown: false,
       yearlySort: 'chronological',
@@ -486,18 +488,33 @@
     }
 
     // Analytics
+    function fmtPriv(val) {
+      return ui.hideAmounts ? '•••••' : fmtMoney(val);
+    }
     function computePeriodRaw(year, month) {
       const ords = state.orders.filter(o => matchesPeriod(o.createdAt, year, month));
-      let collectedSales = 0, cogs = 0, ordersCount = 0;
+      let collectedSales = 0, totalOrderValue = 0, cogs = 0, ordersCount = 0, returnedCount = 0;
       for (const o of ords) {
         if (o.status === 'shipping' || o.status === 'delivered') {
           collectedSales += o.paidAmount;
+          totalOrderValue += o.totalAmount;
           cogs += o.totalCost;
           ordersCount++;
+        } else if (o.status === 'returned') {
+          returnedCount++;
         }
       }
       const expenses = state.expenses.filter(e => matchesPeriod(e.expenseDate, year, month)).reduce((s, e) => s + e.amount, 0);
-      return { collectedSales, cogs, expenses, netProfit: collectedSales - cogs - expenses, ordersCount };
+      return {
+        collectedSales,
+        totalOrderValue,
+        cogs,
+        expenses,
+        netProfit: collectedSales - cogs - expenses,
+        accrualProfit: totalOrderValue - cogs - expenses,
+        ordersCount,
+        returnedCount,
+      };
     }
 
     function getProfitSummary(year, month) {
@@ -507,6 +524,8 @@
         : computePeriodRaw(year - 1, null);
       const profitDelta = cur.netProfit - prev.netProfit;
       const profitDeltaPercent = Math.abs(prev.netProfit) > 0.01 ? (profitDelta / Math.abs(prev.netProfit)) * 100 : null;
+      const accrualDelta = cur.accrualProfit - prev.accrualProfit;
+      const accrualDeltaPercent = Math.abs(prev.accrualProfit) > 0.01 ? (accrualDelta / Math.abs(prev.accrualProfit)) * 100 : null;
       const prodMap = new Map();
       for (const o of state.orders) {
         if ((o.status === 'shipping' || o.status === 'delivered') && matchesPeriod(o.createdAt, year, month)) {
@@ -522,7 +541,18 @@
       const productPerf = [...prodMap.values()].map(p => ({ ...p, marginPercent: p.revenue > 0 ? (p.grossProfit / p.revenue) * 100 : 0 }));
       const topProduct = [...productPerf].sort((a, b) => b.grossProfit - a.grossProfit)[0] || null;
       const marginPercent = cur.collectedSales > 0 ? (cur.netProfit / cur.collectedSales) * 100 : 0;
-      return { ...cur, marginPercent, profitDelta, profitDeltaPercent, topProduct, productPerf };
+      const accrualMarginPercent = cur.totalOrderValue > 0 ? (cur.accrualProfit / cur.totalOrderValue) * 100 : 0;
+      return {
+        ...cur,
+        marginPercent,
+        accrualMarginPercent,
+        profitDelta,
+        profitDeltaPercent,
+        accrualDelta,
+        accrualDeltaPercent,
+        topProduct,
+        productPerf,
+      };
     }
 
     function getTotalCapital() {
@@ -596,6 +626,7 @@
           <p class="text-xs text-slate-300 truncate mt-0.5">${esc(sub)}</p>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
+          ${ui.tab === 'profits' ? `<button onclick="openFullProfitPdfModal()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-black bg-white text-slate-900 shadow-sm"><span>📄</span><span>${L('PDF شامل', 'Full PDF')}</span></button>` : ''}
           ${ui.tab === 'inventory' ? `<button onclick="openCalcModal()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-bold text-teal-200" style="background:rgba(255,255,255,0.12)">${ICONS.calc}<span>${L('التسعير', 'Pricing')}</span></button>` : ''}
           <button onclick="openSettings()" class="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border" style="${isPro ? 'background:rgba(245,158,11,0.2);border-color:rgba(251,191,36,0.4);color:#FDE68A' : 'background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.2);color:#E2E8F0'}">${ICONS.crown}<span>${planLabel}</span></button>
           <button onclick="openRemindersModal()" class="relative w-8 h-8 rounded-full flex items-center justify-center text-white" style="background:rgba(255,255,255,0.12)" aria-label="${L('تذكيرات السداد', 'Payment reminders')}">${ICONS.bell}${dueCnt > 0 ? `<span class="absolute -top-1 -left-1 min-w-[16px] h-[16px] px-1 rounded-full text-[10px] font-black flex items-center justify-center text-white" style="background:var(--rm-danger)">${dueCnt}</span>` : ''}</button>
@@ -724,66 +755,94 @@
         : ui.profitMonth !== null
           ? `${getMonthNames()[ui.profitMonth - 1]} ${ui.profitYear}`
           : L(`سنة ${ui.profitYear} بالكامل`, `Full year ${ui.profitYear}`);
-      const isPos = summary.netProfit >= 0;
 
-      let yearlySection = '';
-      if (ui.profitMonth === null && !ui.profitMulti) {
-        const rawRows = getMonthNames().map((name, i) => ({ m: i + 1, name, ...computePeriodRaw(ui.profitYear, i + 1) }));
-        const yTabs = [['chronological', 'ترتيب الشهور'], ['most_sales', 'الأكثر مبيعاً'], ['least_sales', 'الأقل مبيعاً'], ['highest_profit', 'أعلى صافي ربح']];
-        const rows = [...rawRows].sort((a, b) => {
-          if (ui.yearlySort === 'most_sales') return b.collectedSales - a.collectedSales || b.ordersCount - a.ordersCount;
-          if (ui.yearlySort === 'least_sales') return a.collectedSales - b.collectedSales || a.ordersCount - b.ordersCount;
-          if (ui.yearlySort === 'highest_profit') return b.netProfit - a.netProfit;
-          return a.m - b.m;
-        });
-        const topSalesM = [...rawRows].sort((a, b) => b.collectedSales - a.collectedSales)[0];
-        const lowSalesM = [...rawRows].sort((a, b) => a.collectedSales - b.collectedSales)[0];
-        const topProfitM = [...rawRows].sort((a, b) => b.netProfit - a.netProfit)[0];
-        const lowProfitM = [...rawRows].sort((a, b) => a.netProfit - b.netProfit)[0];
-        const mCards = [
-          ['🏆 أكثر شهر مبيعاً', topSalesM.name, fmtMoney(topSalesM.collectedSales)],
-          ['📉 أقل شهر مبيعاً', lowSalesM.name, fmtMoney(lowSalesM.collectedSales)],
-          ['📈 أعلى شهر ربحاً', topProfitM.name, fmtMoney(topProfitM.netProfit)],
-          ['⚠️ أقل شهر ربحاً', lowProfitM.name, fmtMoney(lowProfitM.netProfit)],
-        ];
-        const maxVal = Math.max(1, ...rawRows.map(r => Math.max(Math.abs(r.netProfit), r.collectedSales)));
-        yearlySection = `
-          <div class="rm-card rounded-2xl p-4 space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <button type="button" onclick="ui.showYearlyBreakdown=!ui.showYearlyBreakdown;render()" class="flex-1 flex items-center gap-1.5 text-right py-0.5">
-                <span class="text-sm font-extrabold">تفاصيل أرباح الشهور (${ui.profitYear})</span>
-                <span class="text-xs font-black" style="color:var(--rm-muted)">${ui.showYearlyBreakdown ? '▴' : '▾'}</span>
-              </button>
-              <button type="button" onclick="openYearlyPdfModal()" aria-label="تصدير PDF" class="px-2.5 py-1.5 rounded-full text-xs font-black border shrink-0 flex items-center gap-1" style="background:var(--rm-primary-soft);color:var(--rm-primary);border-color:var(--rm-primary-light)">
-                <span>📄</span>
-                <span>PDF</span>
-              </button>
-            </div>
-            ${ui.showYearlyBreakdown ? `
-              <div class="space-y-2.5 pt-2 border-t" style="border-color:var(--rm-border)">
-                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                  ${yTabs.map(([k, l]) => `<button type="button" onclick="ui.yearlySort='${k}';render()" class="px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 border" style="${ui.yearlySort === k ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${l}</button>`).join('')}
-                </div>
-                <div class="grid grid-cols-2 gap-1.5">
-                  ${mCards.map(([t, n, sub]) => `<div class="rm-well rounded-xl p-2"><div class="text-[10px] font-bold" style="color:var(--rm-muted)">${t}</div><div class="text-xs font-extrabold">${n}</div><div class="text-[11px] font-bold" style="color:var(--rm-primary)">${sub}</div></div>`).join('')}
-                </div>
-                ${rows.map(r => {
-                  const pct = Math.min(100, Math.round((Math.abs(r.netProfit) / maxVal) * 100));
-                  return `
-                    <button onclick="pickMonth('profits', ${ui.profitYear}, ${r.m}, false)" class="w-full text-right space-y-1 py-1">
-                      <div class="flex items-center justify-between text-xs">
-                        <span class="font-bold w-14">${r.name}</span>
-                        <span style="color:var(--rm-muted)">${r.ordersCount} طلب • ${fmtMoney(r.collectedSales)}</span>
-                        <span class="font-extrabold tabular-nums" style="color:${r.netProfit >= 0 ? 'var(--rm-success)' : 'var(--rm-danger)'}">${fmtMoney(r.netProfit)}</span>
-                      </div>
-                      <div class="h-2 rounded-full overflow-hidden" style="background:var(--rm-well)">
-                        <div class="h-full rounded-full" style="width:${pct}%;background:${r.netProfit >= 0 ? 'var(--rm-primary)' : 'var(--rm-danger)'}"></div>
-                      </div>
-                    </button>`;
-                }).join('')}
-              </div>` : ''}
-          </div>`;
+      const isAccrual = ui.profitMode === 'accrual';
+      const activeProfit = isAccrual ? summary.accrualProfit : summary.netProfit;
+      const activeSales = isAccrual ? summary.totalOrderValue : summary.collectedSales;
+      const activeMargin = isAccrual ? summary.accrualMarginPercent : summary.marginPercent;
+      const activeDelta = isAccrual ? summary.accrualDelta : summary.profitDelta;
+      const activeDeltaPct = isAccrual ? summary.accrualDeltaPercent : summary.profitDeltaPercent;
+      const isPos = activeProfit >= 0;
+      const avgOrder = summary.ordersCount > 0 ? summary.totalOrderValue / summary.ordersCount : 0;
+
+      // Optional monthly profit goal
+      const goalVal = Number(state.settings.monthlyProfitGoal || 0);
+      const goalPct = goalVal > 0 ? Math.max(0, Math.min(100, Math.round((activeProfit / goalVal) * 100))) : 0;
+
+      // Smart actionable alert bar (only shown if needed)
+      const dueCount = getDueRemindersList().filter(r => r.isDue).length;
+      const lowStockCount = state.products.filter(p => p.type === 'product' && p.stockQty <= p.lowStockThreshold).length;
+      let alertBarHtml = '';
+      if (dueCount > 0) {
+        alertBarHtml = `
+          <button type="button" onclick="ui.orderFilter='credit_deposit';ui.tab='orders';ui.subView=null;render()" class="w-full rounded-xl px-3 py-2.5 flex items-center justify-between gap-2 border text-xs font-extrabold" style="background:var(--rm-warning-bg);border-color:rgba(245,158,11,0.45);color:var(--rm-warning)">
+            <span class="truncate">🔔 ${L(`${dueCount} طلب آجل حان ميعادهم • عرض`, `${dueCount} credit orders due • View`)}</span>
+            <span class="shrink-0">‹</span>
+          </button>`;
+      } else if (lowStockCount > 0) {
+        alertBarHtml = `
+          <button type="button" onclick="ui.invFilter='low_stock';ui.tab='inventory';ui.subView=null;render()" class="w-full rounded-xl px-3 py-2.5 flex items-center justify-between gap-2 border text-xs font-extrabold" style="background:var(--rm-danger-bg);border-color:rgba(220,38,38,0.35);color:var(--rm-danger)">
+            <span class="truncate">⚠️ ${L(`${lowStockCount} منتجات أوشكت على النفاد • عرض`, `${lowStockCount} low-stock items • View`)}</span>
+            <span class="shrink-0">‹</span>
+          </button>`;
       }
+
+      // Yearly breakdown collapsible card (always accessible right between Product Perf & Expenses)
+      const rawRows = getMonthNames().map((name, i) => ({ m: i + 1, name, ...computePeriodRaw(ui.profitYear, i + 1) }));
+      const yTabs = [['chronological', L('ترتيب الشهور', 'By Month')], ['most_sales', L('الأكثر مبيعاً', 'Top Sales')], ['least_sales', L('الأقل مبيعاً', 'Lowest Sales')], ['highest_profit', L('أعلى صافي ربح', 'Top Profit')]];
+      const rows = [...rawRows].sort((a, b) => {
+        if (ui.yearlySort === 'most_sales') return b.collectedSales - a.collectedSales || b.ordersCount - a.ordersCount;
+        if (ui.yearlySort === 'least_sales') return a.collectedSales - b.collectedSales || a.ordersCount - b.ordersCount;
+        if (ui.yearlySort === 'highest_profit') return b.netProfit - a.netProfit;
+        return a.m - b.m;
+      });
+      const topSalesM = [...rawRows].sort((a, b) => b.collectedSales - a.collectedSales)[0];
+      const lowSalesM = [...rawRows].sort((a, b) => a.collectedSales - b.collectedSales)[0];
+      const topProfitM = [...rawRows].sort((a, b) => b.netProfit - a.netProfit)[0];
+      const lowProfitM = [...rawRows].sort((a, b) => a.netProfit - b.netProfit)[0];
+      const mCards = [
+        [L('🏆 أكثر شهر مبيعاً', '🏆 Top Sales Month'), topSalesM.name, fmtPriv(topSalesM.collectedSales)],
+        [L('📉 أقل شهر مبيعاً', '📉 Lowest Sales Month'), lowSalesM.name, fmtPriv(lowSalesM.collectedSales)],
+        [L('📈 أعلى شهر ربحاً', '📈 Top Profit Month'), topProfitM.name, fmtPriv(topProfitM.netProfit)],
+        [L('⚠️ أقل شهر ربحاً', '⚠️ Lowest Profit Month'), lowProfitM.name, fmtPriv(lowProfitM.netProfit)],
+      ];
+      const maxVal = Math.max(1, ...rawRows.map(r => Math.max(Math.abs(r.netProfit), r.collectedSales)));
+      const yearlySection = `
+        <div class="rm-card rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" onclick="ui.showYearlyBreakdown=!ui.showYearlyBreakdown;render()" class="flex-1 flex items-center gap-1.5 text-right py-0.5">
+              <span class="text-sm font-extrabold">${L(`تفاصيل أرباح الشهور (${ui.profitYear})`, `Monthly Profits (${ui.profitYear})`)}</span>
+              <span class="text-xs font-black" style="color:var(--rm-muted)">${ui.showYearlyBreakdown ? '▴' : '▾'}</span>
+            </button>
+            <button type="button" onclick="openYearlyPdfModal()" aria-label="${L('تصدير PDF', 'Export PDF')}" class="px-2.5 py-1.5 rounded-full text-xs font-black border shrink-0 flex items-center gap-1" style="background:var(--rm-primary-soft);color:var(--rm-primary);border-color:var(--rm-primary-light)">
+              <span>📄</span>
+              <span>PDF</span>
+            </button>
+          </div>
+          ${ui.showYearlyBreakdown ? `
+            <div class="space-y-2.5 pt-2 border-t" style="border-color:var(--rm-border)">
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                ${yTabs.map(([k, l]) => `<button type="button" onclick="ui.yearlySort='${k}';render()" class="px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 border" style="${ui.yearlySort === k ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${l}</button>`).join('')}
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                ${mCards.map(([t, n, sub]) => `<div class="rm-well rounded-xl p-2"><div class="text-[10px] font-bold" style="color:var(--rm-muted)">${t}</div><div class="text-xs font-extrabold">${n}</div><div class="text-[11px] font-bold" style="color:var(--rm-primary)">${sub}</div></div>`).join('')}
+              </div>
+              ${rows.map(r => {
+                const pct = Math.min(100, Math.round((Math.abs(r.netProfit) / maxVal) * 100));
+                return `
+                  <button onclick="pickMonth('profits', ${ui.profitYear}, ${r.m}, false)" class="w-full text-right space-y-1 py-1">
+                    <div class="flex items-center justify-between text-xs">
+                      <span class="font-bold w-14">${r.name}</span>
+                      <span style="color:var(--rm-muted)">${r.ordersCount} ${L('طلب', 'orders')} • ${fmtPriv(r.collectedSales)}</span>
+                      <span class="font-extrabold tabular-nums" style="color:${r.netProfit >= 0 ? 'var(--rm-success)' : 'var(--rm-danger)'}">${fmtPriv(r.netProfit)}</span>
+                    </div>
+                    <div class="h-2 rounded-full overflow-hidden" style="background:var(--rm-well)">
+                      <div class="h-full rounded-full" style="width:${pct}%;background:${r.netProfit >= 0 ? 'var(--rm-primary)' : 'var(--rm-danger)'}"></div>
+                    </div>
+                  </button>`;
+              }).join('')}
+            </div>` : ''}
+        </div>`;
 
       const showQuickStart = ui.showQuickStartCard || (state.products.length === 0 && state.orders.length === 0);
       const quickStartHtml = showQuickStart ? `
@@ -826,57 +885,105 @@
 
       return `
         ${renderMonthPicker('profits', ui.profitYear, ui.profitMonth, true, restrict)}
-        <div class="p-4 space-y-3.5">
+        <div class="p-4 space-y-3">
           ${quickStartHtml}
+
           <!-- Hero P&L -->
           <div class="rounded-2xl p-4 text-white space-y-2.5 shadow-md" style="background:${isPos ? 'var(--rm-hero-profit)' : 'var(--rm-hero-loss)'}">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-bold opacity-90 truncate">صافي الربح — ${esc(periodLabel)}</span>
-              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white/20 shrink-0">هامش ${fmtPct(summary.marginPercent)}</span>
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <button type="button" onclick="ui.hideAmounts=!ui.hideAmounts;render()" aria-label="${L('إخفاء الأرقام', 'Toggle privacy')}" class="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-xs" style="background:rgba(255,255,255,0.16)">${ui.hideAmounts ? '🙈' : '👁'}</button>
+                <span class="text-xs font-bold opacity-95 truncate">${L('صافي الربح', 'Net Profit')} — ${esc(periodLabel)}</span>
+              </div>
+              <div class="flex items-center rounded-full p-0.5 shrink-0" style="background:rgba(9,15,26,0.28)">
+                <button type="button" onclick="ui.profitMode='cash';render()" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold transition" style="${!isAccrual ? 'background:#FFFFFF;color:#0E222E' : 'color:rgba(255,255,255,0.8)'}">${L('كاش فعلي', 'Cash')}</button>
+                <button type="button" onclick="ui.profitMode='accrual';render()" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold transition" style="${isAccrual ? 'background:#FFFFFF;color:#0E222E' : 'color:rgba(255,255,255,0.8)'}">${L('شامل الآجل', 'Incl. Credit')}</button>
+              </div>
             </div>
-            <div class="text-3xl font-black tabular-nums">${fmtMoney(summary.netProfit)}</div>
-            <div class="text-xs opacity-90 font-semibold">
-              ${summary.profitDelta >= 0 ? '▲' : '▼'} ${fmtMoney(Math.abs(summary.profitDelta))}
-              ${summary.profitDeltaPercent !== null ? `(${summary.profitDeltaPercent >= 0 ? '+' : ''}${summary.profitDeltaPercent.toFixed(0)}%) ` : ''}
-              مقارنة بـ ${ui.profitMonth !== null ? 'الشهر السابق' : 'السنة السابقة'}
+
+            <div class="flex items-end justify-between gap-2">
+              <div class="space-y-0.5">
+                <div class="text-3xl font-black tabular-nums leading-tight">${fmtPriv(activeProfit)}</div>
+                <div class="text-[11px] opacity-90 font-semibold">
+                  ${activeDelta >= 0 ? '▲' : '▼'} ${fmtPriv(Math.abs(activeDelta))}
+                  ${activeDeltaPct !== null ? `(${activeDeltaPct >= 0 ? '+' : ''}${activeDeltaPct.toFixed(0)}%) ` : ''}
+                  ${ui.profitMonth !== null ? L('مقارنة بالشهر السابق', 'vs prev month') : L('مقارنة بالسنة السابقة', 'vs prev year')}
+                </div>
+              </div>
+              <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-white/20 shrink-0">${L('هامش', 'Margin')} ${fmtPct(activeMargin)}</span>
             </div>
-            <div class="grid grid-cols-3 gap-2 rounded-xl p-2.5 text-center mt-1" style="background:rgba(9,15,26,0.28)">
-              <div><div class="text-xs opacity-80">المحصّل</div><div class="text-xs font-extrabold tabular-nums mt-0.5">${fmtMoney(summary.collectedSales)}</div></div>
-              <div class="border-x border-white/20 px-1"><div class="text-xs opacity-80">تكلفة بضاعة</div><div class="text-xs font-extrabold tabular-nums mt-0.5">- ${fmtMoney(summary.cogs)}</div></div>
-              <div><div class="text-xs opacity-80">المصاريف</div><div class="text-xs font-extrabold tabular-nums mt-0.5">- ${fmtMoney(summary.expenses)}</div></div>
+
+            <div class="grid grid-cols-3 gap-2 rounded-xl p-2.5 text-center" style="background:rgba(9,15,26,0.28)">
+              <div><div class="text-[11px] opacity-80">${isAccrual ? L('إجمالي البيع', 'Total Sales') : L('المحصّل', 'Collected')}</div><div class="text-xs font-extrabold tabular-nums mt-0.5">${fmtPriv(activeSales)}</div></div>
+              <div class="border-x border-white/20 px-1"><div class="text-[11px] opacity-80">${L('تكلفة البضاعة', 'COGS')}</div><div class="text-xs font-extrabold tabular-nums mt-0.5">- ${fmtPriv(summary.cogs)}</div></div>
+              <div><div class="text-[11px] opacity-80">${L('المصاريف', 'Expenses')}</div><div class="text-xs font-extrabold tabular-nums mt-0.5">- ${fmtPriv(summary.expenses)}</div></div>
+            </div>
+
+            ${goalVal > 0 ? `
+              <button type="button" onclick="openProfitGoalModal()" class="w-full pt-1 space-y-1 text-right">
+                <div class="flex items-center justify-between text-[11px] font-bold opacity-95">
+                  <span>${L('هدف الشهر', 'Monthly Goal')} ${goalPct}%</span>
+                  <span class="tabular-nums">${fmtPriv(activeProfit)} / ${fmtPriv(goalVal)} ✎</span>
+                </div>
+                <div class="h-1.5 rounded-full overflow-hidden" style="background:rgba(255,255,255,0.22)">
+                  <div class="h-full rounded-full bg-white" style="width:${goalPct}%"></div>
+                </div>
+              </button>` : `
+              <button type="button" onclick="openProfitGoalModal()" class="w-full pt-0.5 text-[11px] font-bold opacity-80 hover:opacity-100 text-right">
+                ${L('+ حدّد هدف ربح شهري اختياري', '+ Set optional monthly profit goal')}
+              </button>`}
+          </div>
+
+          <!-- 3 Compact KPI Mini-Cards -->
+          <div class="grid grid-cols-3 gap-2">
+            <div class="rm-card rounded-xl p-2.5 text-center">
+              <div class="text-[11px] font-semibold" style="color:var(--rm-muted)">${L('الطلبات', 'Orders')}</div>
+              <div class="text-base font-black tabular-nums mt-0.5">${summary.ordersCount}</div>
+            </div>
+            <div class="rm-card rounded-xl p-2.5 text-center">
+              <div class="text-[11px] font-semibold" style="color:var(--rm-muted)">${L('متوسط الطلب', 'Avg Order')}</div>
+              <div class="text-base font-black tabular-nums mt-0.5">${fmtPriv(avgOrder)}</div>
+            </div>
+            <div class="rm-card rounded-xl p-2.5 text-center">
+              <div class="text-[11px] font-semibold" style="color:var(--rm-muted)">${L('المرتجعات', 'Returns')}</div>
+              <div class="text-base font-black tabular-nums mt-0.5" style="color:${summary.returnedCount > 0 ? 'var(--rm-danger)' : 'var(--rm-text)'}">${summary.returnedCount}</div>
             </div>
           </div>
+
+          ${alertBarHtml}
 
           <!-- Total Capital -->
-          <div class="rm-card rounded-2xl p-4 space-y-3">
-            <div class="flex items-center gap-2" style="color:var(--rm-primary)">
-              ${ICONS.wallet}
-              <h2 class="text-sm font-extrabold" style="color:var(--rm-text)">إجمالي رأس المال والفلوس (التوتال)</h2>
+          <div class="rm-card rounded-2xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2" style="color:var(--rm-primary)">
+                ${ICONS.wallet}
+                <h2 class="text-sm font-extrabold" style="color:var(--rm-text)">${L('إجمالي رأس المال', 'Total Capital')}</h2>
+              </div>
+              <div class="text-xl font-black tabular-nums">${fmtPriv(capital.totalCapital)}</div>
             </div>
-            <div class="text-2xl font-black tabular-nums">${fmtMoney(capital.totalCapital)}</div>
             <div class="grid grid-cols-3 gap-2">
-              <div class="rm-well rounded-xl p-2.5"><div class="text-xs" style="color:var(--rm-muted)">صافي الكاش</div><div class="text-xs font-extrabold tabular-nums mt-1">${fmtMoney(capital.netCash)}</div></div>
-              <div class="rm-well rounded-xl p-2.5"><div class="text-xs" style="color:var(--rm-muted)">مخزون بالتكلفة</div><div class="text-xs font-extrabold tabular-nums mt-1">${fmtMoney(capital.inventoryCostValue)}</div></div>
-              <div class="rm-well rounded-xl p-2.5"><div class="text-xs" style="color:var(--rm-muted)">آجل عملاء</div><div class="text-xs font-extrabold tabular-nums mt-1" style="color:var(--rm-warning)">${fmtMoney(capital.customerReceivables)}</div></div>
+              <div class="rm-well rounded-xl p-2.5"><div class="text-[11px]" style="color:var(--rm-muted)">${L('صافي الكاش', 'Net Cash')}</div><div class="text-xs font-extrabold tabular-nums mt-1">${fmtPriv(capital.netCash)}</div></div>
+              <div class="rm-well rounded-xl p-2.5"><div class="text-[11px]" style="color:var(--rm-muted)">${L('مخزون بالتكلفة', 'Stock Value')}</div><div class="text-xs font-extrabold tabular-nums mt-1">${fmtPriv(capital.inventoryCostValue)}</div></div>
+              <button type="button" onclick="ui.orderFilter='credit_deposit';ui.tab='orders';ui.subView=null;render()" class="rounded-xl p-2.5 text-right border" style="background:var(--rm-warning-bg);border-color:rgba(245,158,11,0.45)">
+                <div class="text-[11px] font-bold flex items-center justify-between" style="color:var(--rm-warning)"><span>${L('آجل عملاء', 'Credit Due')}</span><span>‹</span></div>
+                <div class="text-xs font-extrabold tabular-nums mt-1" style="color:var(--rm-warning)">${fmtPriv(capital.customerReceivables)}</div>
+              </button>
             </div>
           </div>
 
-          <!-- THE SINGLE Quick Expense Tile -->
-          <button onclick="openAddExpenseModal()" class="w-full rounded-2xl p-3.5 text-white flex items-center justify-center gap-3 shadow-md" style="background:var(--rm-hero-cap)">
-            <span class="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style="background:var(--rm-primary)">${ICONS.plus}</span>
-            <div class="text-right">
-              <div class="text-xs font-extrabold leading-tight">تسجيل مصروف سريع</div>
-              <div class="text-xs text-slate-300">إعلانات • تغليف • مخصص</div>
-            </div>
+          <!-- Full-width Quick Expense Button -->
+          <button onclick="openAddExpenseModal()" class="w-full rounded-2xl p-3.5 text-white flex items-center justify-center gap-2.5 shadow-md" style="background:var(--rm-hero-cap)">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style="background:var(--rm-primary)">${ICONS.plus}</span>
+            <span class="text-sm font-extrabold">${L('تسجيل مصروف سريع', 'Quick Expense')}</span>
           </button>
 
-          <!-- Collapsible Product Performance Card + PDF -->
+          <!-- 3 Collapsible PDF Report Cards -->
           ${(() => {
             const tabs = [
-              ['highest_margin', 'أكثر هامش ربح'],
-              ['lowest_margin', 'أقل هامش ربح'],
-              ['most_sold', 'الأكثر مبيعاً'],
-              ['least_sold', 'الأقل مبيعاً'],
+              ['highest_margin', L('أكثر هامش ربح', 'Top Margin')],
+              ['lowest_margin', L('أقل هامش ربح', 'Lowest Margin')],
+              ['most_sold', L('الأكثر مبيعاً', 'Most Sold')],
+              ['least_sold', L('الأقل مبيعاً', 'Least Sold')],
             ];
             const sorted = [...summary.productPerf].sort((a, b) => {
               if (ui.perfSort === 'highest_margin') return b.marginPercent - a.marginPercent || b.grossProfit - a.grossProfit;
@@ -889,10 +996,10 @@
                 <div class="flex items-center justify-between gap-2">
                   <button type="button" onclick="ui.showProductPerf=!ui.showProductPerf;render()" class="flex-1 flex items-center gap-1.5 text-right py-0.5">
                     <span class="text-amber-500">${ICONS.award}</span>
-                    <span class="text-sm font-extrabold">تحليل أداء المنتجات (${sorted.length})</span>
+                    <span class="text-sm font-extrabold">${L(`تحليل أداء المنتجات (${sorted.length})`, `Product Performance (${sorted.length})`)}</span>
                     <span class="text-xs font-black" style="color:var(--rm-muted)">${ui.showProductPerf ? '▴' : '▾'}</span>
                   </button>
-                  <button type="button" onclick="openProductPerfPdfModal()" aria-label="تصدير PDF" class="px-2.5 py-1.5 rounded-full text-xs font-black border shrink-0 flex items-center gap-1" style="background:var(--rm-primary-soft);color:var(--rm-primary);border-color:var(--rm-primary-light)">
+                  <button type="button" onclick="openProductPerfPdfModal()" aria-label="${L('تصدير PDF', 'Export PDF')}" class="px-2.5 py-1.5 rounded-full text-xs font-black border shrink-0 flex items-center gap-1" style="background:var(--rm-primary-soft);color:var(--rm-primary);border-color:var(--rm-primary-light)">
                     <span>📄</span>
                     <span>PDF</span>
                   </button>
@@ -902,7 +1009,7 @@
                     <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                       ${tabs.map(([k, l]) => `<button type="button" onclick="ui.perfSort='${k}';render()" class="px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 border" style="${ui.perfSort === k ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${l}</button>`).join('')}
                     </div>
-                    ${sorted.length === 0 ? `<p class="text-xs" style="color:var(--rm-muted)">لا توجد مبيعات في ${esc(periodLabel)} بعد.</p>` : (() => {
+                    ${sorted.length === 0 ? `<p class="text-xs" style="color:var(--rm-muted)">${L(`لا توجد مبيعات في ${esc(periodLabel)} بعد.`, `No sales in ${esc(periodLabel)} yet.`)}</p>` : (() => {
                       const byUnitsDesc = [...sorted].sort((a, b) => b.unitsSold - a.unitsSold || b.revenue - a.revenue);
                       const byUnitsAsc = [...sorted].sort((a, b) => a.unitsSold - b.unitsSold || a.revenue - b.revenue);
                       const byMarginDesc = [...sorted].sort((a, b) => b.marginPercent - a.marginPercent || b.grossProfit - a.grossProfit);
@@ -912,10 +1019,10 @@
                       const totalProf = sorted.reduce((s, r) => s + r.grossProfit, 0);
                       const avgMargin = totalRev > 0 ? (totalProf / totalRev) * 100 : 0;
                       const cards = [
-                        ['🏆 الأكثر مبيعاً', byUnitsDesc[0].name, `${byUnitsDesc[0].unitsSold} قطعة`],
-                        ['📉 الأقل مبيعاً', byUnitsAsc[0].name, `${byUnitsAsc[0].unitsSold} قطعة`],
-                        ['📈 أكثر هامش ربح', byMarginDesc[0].name, `${byMarginDesc[0].marginPercent.toFixed(1)}%`],
-                        ['⚠️ أقل هامش ربح', byMarginAsc[0].name, `${byMarginAsc[0].marginPercent.toFixed(1)}%`],
+                        [L('🏆 الأكثر مبيعاً', '🏆 Most Sold'), byUnitsDesc[0].name, `${byUnitsDesc[0].unitsSold} ${L('قطعة', 'pcs')}`],
+                        [L('📉 الأقل مبيعاً', '📉 Least Sold'), byUnitsAsc[0].name, `${byUnitsAsc[0].unitsSold} ${L('قطعة', 'pcs')}`],
+                        [L('📈 أكثر هامش ربح', '📈 Top Margin'), byMarginDesc[0].name, `${byMarginDesc[0].marginPercent.toFixed(1)}%`],
+                        [L('⚠️ أقل هامش ربح', '⚠️ Lowest Margin'), byMarginAsc[0].name, `${byMarginAsc[0].marginPercent.toFixed(1)}%`],
                       ];
                       return `
                         <div class="grid grid-cols-2 gap-1.5">
@@ -926,22 +1033,22 @@
                             <div class="py-2 flex items-center justify-between gap-2" style="border-color:var(--rm-border)">
                               <div class="min-w-0">
                                 <div class="text-xs font-bold truncate">${esc(r.name)}</div>
-                                <div class="text-xs" style="color:var(--rm-muted)">مباع ${r.unitsSold} قطعة • ${fmtMoney(r.revenue)}</div>
+                                <div class="text-xs" style="color:var(--rm-muted)">${L('مباع', 'Sold')} ${r.unitsSold} ${L('قطعة', 'pcs')} • ${fmtPriv(r.revenue)}</div>
                               </div>
                               <div class="text-left shrink-0">
-                                <div class="text-xs font-extrabold tabular-nums" style="color:${r.grossProfit >= 0 ? 'var(--rm-success)' : 'var(--rm-danger)'}">${fmtMoney(r.grossProfit)}</div>
-                                <div class="text-[11px] font-bold" style="color:var(--rm-muted)">هامش ${r.marginPercent.toFixed(1)}%</div>
+                                <div class="text-xs font-extrabold tabular-nums" style="color:${r.grossProfit >= 0 ? 'var(--rm-success)' : 'var(--rm-danger)'}">${fmtPriv(r.grossProfit)}</div>
+                                <div class="text-[11px] font-bold" style="color:var(--rm-muted)">${L('هامش', 'Margin')} ${r.marginPercent.toFixed(1)}%</div>
                               </div>
                             </div>`).join('')}
                         </div>
                         <div class="rounded-xl p-2.5 flex items-center justify-between gap-2" style="background:var(--rm-success-bg)">
                           <div>
-                            <div class="text-xs font-black">المجموع (التوتال)</div>
-                            <div class="text-[11px] font-bold" style="color:var(--rm-text-sec)">${totalUnits} قطعة • مبيعات ${fmtMoney(totalRev)}</div>
+                            <div class="text-xs font-black">${L('المجموع (التوتال)', 'Total')}</div>
+                            <div class="text-[11px] font-bold" style="color:var(--rm-text-sec)">${totalUnits} ${L('قطعة', 'pcs')} • ${fmtPriv(totalRev)}</div>
                           </div>
                           <div class="text-left shrink-0">
-                            <div class="text-xs font-black tabular-nums" style="color:var(--rm-success)">${fmtMoney(totalProf)}</div>
-                            <div class="text-[11px] font-extrabold" style="color:var(--rm-text-sec)">هامش ${avgMargin.toFixed(1)}%</div>
+                            <div class="text-xs font-black tabular-nums" style="color:var(--rm-success)">${fmtPriv(totalProf)}</div>
+                            <div class="text-[11px] font-extrabold" style="color:var(--rm-text-sec)">${L('هامش', 'Margin')} ${avgMargin.toFixed(1)}%</div>
                           </div>
                         </div>`;
                     })()}
@@ -955,15 +1062,15 @@
           <div class="rm-card rounded-2xl p-4 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <button type="button" onclick="ui.showPeriodExpenses=!ui.showPeriodExpenses;render()" class="flex-1 flex items-center gap-1.5 text-right py-0.5">
-                <span class="text-sm font-extrabold">عرض مصاريف الفترة المحددة (${periodExpenses.length})</span>
+                <span class="text-sm font-extrabold">${L(`عرض مصاريف الفترة المحددة (${periodExpenses.length})`, `Period Expenses (${periodExpenses.length})`)}</span>
                 <span class="text-xs font-black" style="color:var(--rm-muted)">${ui.showPeriodExpenses ? '▴' : '▾'}</span>
               </button>
-              <button type="button" onclick="openExpensesPdfModal()" aria-label="تصدير PDF" class="px-2.5 py-1.5 rounded-full text-xs font-black border shrink-0 flex items-center gap-1" style="background:var(--rm-primary-soft);color:var(--rm-primary);border-color:var(--rm-primary-light)">
+              <button type="button" onclick="openExpensesPdfModal()" aria-label="${L('تصدير PDF', 'Export PDF')}" class="px-2.5 py-1.5 rounded-full text-xs font-black border shrink-0 flex items-center gap-1" style="background:var(--rm-primary-soft);color:var(--rm-primary);border-color:var(--rm-primary-light)">
                 <span>📄</span>
                 <span>PDF</span>
               </button>
             </div>
-            ${ui.showPeriodExpenses ? (periodExpenses.length === 0 ? `<p class="text-xs pt-2 border-t" style="color:var(--rm-muted);border-color:var(--rm-border)">لم تسجل مصاريف في ${esc(periodLabel)}. استخدم زر «تسجيل مصروف سريع» بالأعلى.</p>` : `
+            ${ui.showPeriodExpenses ? (periodExpenses.length === 0 ? `<p class="text-xs pt-2 border-t" style="color:var(--rm-muted);border-color:var(--rm-border)">${L(`لم تسجل مصاريف في ${esc(periodLabel)}.`, `No expenses recorded for ${esc(periodLabel)}.`)}</p>` : `
               <div class="divide-y pt-1 border-t" style="border-color:var(--rm-border)">
                 ${periodExpenses.map(e => {
                   const catLabel = e.customCategory || EXPENSE_CATEGORY_LABELS[e.category];
@@ -974,14 +1081,80 @@
                         <div class="text-xs mt-0.5" style="color:var(--rm-muted)">${fmtDate(e.expenseDate)}</div>
                       </div>
                       <div class="flex items-center gap-2 shrink-0">
-                        <span class="text-xs font-extrabold tabular-nums" style="color:var(--rm-danger)">- ${fmtMoney(e.amount)}</span>
-                        <button onclick="deleteExpense(${e.id})" class="p-1" style="color:var(--rm-muted)" aria-label="حذف">${ICONS.trash}</button>
+                        <span class="text-xs font-extrabold tabular-nums" style="color:var(--rm-danger)">- ${fmtPriv(e.amount)}</span>
+                        <button onclick="deleteExpense(${e.id})" class="p-1" style="color:var(--rm-muted)" aria-label="${L('حذف', 'Delete')}">${ICONS.trash}</button>
                       </div>
                     </div>`;
                 }).join('')}
               </div>`) : ''}
           </div>
         </div>`;
+    }
+
+    function openProfitGoalModal() {
+      const cur = Number(state.settings.monthlyProfitGoal || 0);
+      openModal(L('هدف الربح الشهري', 'Monthly Profit Goal'), `
+        <div class="space-y-3">
+          <div>
+            <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('المبلغ المستهدف شهرياً (اتركه 0 لإخفاء الشريط)', 'Monthly target amount (0 to hide bar)')}</label>
+            <input id="goalInput" type="text" inputmode="decimal" value="${cur > 0 ? cur : ''}" placeholder="0" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none" />
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="saveProfitGoal(false)" class="flex-1 py-3 rounded-xl text-white text-sm font-extrabold" style="background:var(--rm-primary)">${L('حفظ الهدف', 'Save Goal')}</button>
+            ${cur > 0 ? `<button type="button" onclick="saveProfitGoal(true)" class="px-4 py-3 rounded-xl text-xs font-extrabold border" style="background:var(--rm-well);border-color:var(--rm-border);color:var(--rm-danger)">${L('إزالة', 'Clear')}</button>` : ''}
+          </div>
+        </div>`);
+    }
+    function saveProfitGoal(clear) {
+      const val = clear ? 0 : Math.max(0, parseNum(document.getElementById('goalInput')?.value || '0'));
+      state.settings.monthlyProfitGoal = val;
+      saveState();
+      closeModal();
+      showToast(val > 0 ? L('تم حفظ هدف الربح الشهري', 'Monthly goal saved') : L('تم إخفاء هدف الشهر', 'Goal hidden'));
+      render();
+    }
+    function openFullProfitPdfModal() {
+      const activeMonthParam = ui.profitMulti ? ui.profitMonths : ui.profitMonth;
+      const summary = getProfitSummary(ui.profitYear, activeMonthParam);
+      const capital = getTotalCapital();
+      const periodLabel = ui.profitMulti
+        ? `${ui.profitMonths.map(m => getMonthNames()[m - 1]).join(' + ')} ${ui.profitYear}`
+        : ui.profitMonth !== null
+          ? `${getMonthNames()[ui.profitMonth - 1]} ${ui.profitYear}`
+          : L(`سنة ${ui.profitYear} بالكامل`, `Full year ${ui.profitYear}`);
+      openModal(`${L('تقرير أرباح وخسائر شامل', 'Full P&L Report')} — ${esc(periodLabel)}`, `
+        <div class="space-y-3 text-xs">
+          <div class="rounded-xl p-3 text-white flex items-center justify-between" style="background:var(--rm-header)">
+            <div>
+              <div class="font-extrabold text-sm">${esc(state.settings.storeName)}</div>
+              <div class="text-[11px] text-slate-300 mt-0.5">${L('الفترة:', 'Period:')} ${esc(periodLabel)}</div>
+            </div>
+            <div class="text-left">
+              <div class="text-[11px] text-slate-300">${L('صافي الربح (كاش)', 'Net Profit (Cash)')}</div>
+              <div class="text-base font-black tabular-nums">${fmtMoney(summary.netProfit)}</div>
+            </div>
+          </div>
+          <div class="rm-well rounded-xl p-3 space-y-2">
+            <div class="flex justify-between"><span>${L('المبيعات المحصّلة', 'Collected Sales')}</span><strong class="tabular-nums">${fmtMoney(summary.collectedSales)}</strong></div>
+            <div class="flex justify-between"><span>${L('إجمالي المبيعات (شامل الآجل)', 'Total Sales (Incl. Credit)')}</span><strong class="tabular-nums">${fmtMoney(summary.totalOrderValue)}</strong></div>
+            <div class="flex justify-between"><span>${L('تكلفة البضاعة', 'COGS')}</span><strong class="tabular-nums" style="color:var(--rm-danger)">- ${fmtMoney(summary.cogs)}</strong></div>
+            <div class="flex justify-between"><span>${L('المصاريف', 'Expenses')}</span><strong class="tabular-nums" style="color:var(--rm-danger)">- ${fmtMoney(summary.expenses)}</strong></div>
+            <div class="flex justify-between pt-2 border-t" style="border-color:var(--rm-border)"><strong>${L('الربح المتوقع شامل الآجل', 'Expected Profit (Incl. Credit)')}</strong><strong class="tabular-nums" style="color:${summary.accrualProfit >= 0 ? 'var(--rm-success)' : 'var(--rm-danger)'}">${fmtMoney(summary.accrualProfit)}</strong></div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="rm-well rounded-xl p-2"><div style="color:var(--rm-muted)">${L('الطلبات', 'Orders')}</div><div class="font-black text-sm mt-0.5">${summary.ordersCount}</div></div>
+            <div class="rm-well rounded-xl p-2"><div style="color:var(--rm-muted)">${L('المرتجعات', 'Returns')}</div><div class="font-black text-sm mt-0.5">${summary.returnedCount}</div></div>
+            <div class="rm-well rounded-xl p-2"><div style="color:var(--rm-muted)">${L('هامش الربح', 'Margin')}</div><div class="font-black text-sm mt-0.5">${fmtPct(summary.marginPercent)}</div></div>
+          </div>
+          <div class="rm-well rounded-xl p-3 space-y-1.5">
+            <div class="font-extrabold mb-1">${L('ملخص رأس المال الحالي', 'Current Capital Summary')}</div>
+            <div class="flex justify-between"><span>${L('إجمالي رأس المال', 'Total Capital')}</span><strong class="tabular-nums">${fmtMoney(capital.totalCapital)}</strong></div>
+            <div class="flex justify-between"><span>${L('صافي الكاش', 'Net Cash')}</span><strong class="tabular-nums">${fmtMoney(capital.netCash)}</strong></div>
+            <div class="flex justify-between"><span>${L('المخزون بالتكلفة', 'Stock Value')}</span><strong class="tabular-nums">${fmtMoney(capital.inventoryCostValue)}</strong></div>
+            <div class="flex justify-between"><span>${L('آجل عند العملاء', 'Credit Due')}</span><strong class="tabular-nums" style="color:var(--rm-warning)">${fmtMoney(capital.customerReceivables)}</strong></div>
+          </div>
+          <button type="button" onclick="window.print()" class="w-full py-3 rounded-xl text-white text-sm font-extrabold" style="background:var(--rm-primary)">${L('طباعة / حفظ PDF', 'Print / Save PDF')}</button>
+        </div>`);
     }
 
     // TAB 2: ORDERS

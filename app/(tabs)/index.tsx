@@ -16,6 +16,8 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronUp,
+  Eye,
+  EyeOff,
   FileText,
   Package,
   Plus,
@@ -33,10 +35,12 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { CARD_ELEVATION, RADIUS, SPACING } from '@/config/theme';
 import { useApp } from '@/context/AppContext';
 import { getDb } from '@/db/client';
+import { listPaymentReminders } from '@/db/repositories/ordersRepo';
 import { getActiveCatalogCount } from '@/db/repositories/productsRepo';
 import { seedDemoData } from '@/db/seedDemoData';
 import {
   exportExpensesReportAsPdf,
+  exportFullProfitSummaryAsPdf,
   exportProductPerformanceAsPdf,
   exportYearlyComparisonAsPdf,
 } from '@/services/invoiceExport';
@@ -106,11 +110,31 @@ export default function ProfitsScreen() {
   const [showProductPerf, setShowProductPerf] = useState(false);
   const [perfSort, setPerfSort] = useState<'highest_margin' | 'lowest_margin' | 'most_sold' | 'least_sold'>('highest_margin');
   const [exportingPerfPdf, setExportingPerfPdf] = useState(false);
+  const [exportingFullPdf, setExportingFullPdf] = useState(false);
+  const [profitMode, setProfitMode] = useState<'cash' | 'accrual'>('cash');
+  const [hideAmounts, setHideAmounts] = useState(false);
+  const [monthlyGoal, setMonthlyGoal] = useState(0);
+  const [goalModalOpen, setGoalModalOpen] = useState(false);
+  const [goalInput, setGoalInput] = useState('');
+  const [dueCount, setDueCount] = useState(0);
+  const [lowStockCount, setLowStockCount] = useState(0);
 
   const loadData = useCallback(async () => {
     const activeMonths = multiSelect ? selectedMonths : undefined;
     const db = await getDb();
-    const [pSummary, capSummary, expList, savedCustomCats, perfList, catalogCount, orderCountRow] = await Promise.all([
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const [
+      pSummary,
+      capSummary,
+      expList,
+      savedCustomCats,
+      perfList,
+      catalogCount,
+      orderCountRow,
+      breakdown,
+      reminders,
+      lowStockRow,
+    ] = await Promise.all([
       getPeriodProfitSummary({ year, month, months: activeMonths }),
       getTotalCapitalSummary(),
       listExpenses({ year, month, months: activeMonths, limit: 25 }),
@@ -118,6 +142,11 @@ export default function ProfitsScreen() {
       getPeriodProductPerformance({ year, month, months: activeMonths }),
       getActiveCatalogCount(),
       db.getFirstAsync<{ cnt: number }>('SELECT COUNT(*) AS cnt FROM orders WHERE is_deleted = 0'),
+      getYearlyMonthlyBreakdown(year),
+      listPaymentReminders(),
+      db.getFirstAsync<{ cnt: number }>(
+        "SELECT COUNT(*) AS cnt FROM products WHERE is_active = 1 AND item_type = 'product' AND stock_qty <= low_stock_threshold"
+      ),
     ]);
     setSummary(pSummary);
     setCapital(capSummary);
@@ -125,13 +154,9 @@ export default function ProfitsScreen() {
     setCustomCategories(savedCustomCats);
     setProductPerfRows(perfList);
     setIsNewStore(catalogCount === 0 && (orderCountRow?.cnt ?? 0) === 0);
-
-    if (month === null && !multiSelect) {
-      const breakdown = await getYearlyMonthlyBreakdown(year);
-      setYearlyRows(breakdown);
-    } else {
-      setYearlyRows([]);
-    }
+    setYearlyRows(breakdown);
+    setDueCount(reminders.filter((r) => (r.paymentDueDate ?? '').slice(0, 10) <= todayStr).length);
+    setLowStockCount(lowStockRow?.cnt ?? 0);
   }, [year, month, multiSelect, selectedMonths]);
 
   useEffect(() => {
@@ -218,6 +243,19 @@ export default function ProfitsScreen() {
       ? `${ARABIC_MONTHS[month - 1]} ${year}`
       : `سنة ${year} بالكامل`;
   const isProfitPositive = (summary?.netProfit ?? 0) >= 0;
+  const isAccrual = profitMode === 'accrual';
+  const collectedSales = summary?.collectedSales ?? 0;
+  const totalOrderValue = summary?.totalOrderValue ?? 0;
+  const cogsVal = summary?.cogs ?? 0;
+  const expVal = summary?.expenses ?? 0;
+  const accrualProfit = totalOrderValue - cogsVal - expVal;
+  const activeProfit = isAccrual ? accrualProfit : (summary?.netProfit ?? 0);
+  const activeSales = isAccrual ? totalOrderValue : collectedSales;
+  const activeMargin = activeSales > 0 ? (activeProfit / activeSales) * 100 : 0;
+  const activeIsPos = activeProfit >= 0;
+  const avgOrder = (summary?.ordersCount ?? 0) > 0 ? totalOrderValue / (summary?.ordersCount ?? 1) : 0;
+  const goalPct = monthlyGoal > 0 ? Math.max(0, Math.min(100, Math.round((activeProfit / monthlyGoal) * 100))) : 0;
+  const fmtPriv = (val: number) => (hideAmounts ? '•••••' : formatMoney(val, currency));
 
   const cardStyle = [
     styles.card,
@@ -235,6 +273,53 @@ export default function ProfitsScreen() {
         <ScreenHeader
           title={tr(language, 'الأرباح ورأس المال', 'Profits & Capital')}
           subtitle={settings?.storeName}
+          rightSlot={
+            <Pressable
+              disabled={exportingFullPdf || !settings || !summary || !capital}
+              onPress={async () => {
+                if (!settings || !summary || !capital) return;
+                setExportingFullPdf(true);
+                try {
+                  await exportFullProfitSummaryAsPdf({
+                    periodLabel,
+                    collectedSales,
+                    totalOrderValue,
+                    cogs: cogsVal,
+                    expenses: expVal,
+                    netProfit: summary.netProfit,
+                    accrualProfit,
+                    marginPercent: summary.marginPercent,
+                    ordersCount: summary.ordersCount,
+                    returnedCount: summary.returnedCount,
+                    totalCapital: capital.totalCapital,
+                    netCash: capital.netCash,
+                    inventoryCostValue: capital.inventoryCostValue,
+                    customerReceivables: capital.customerReceivables,
+                    settings,
+                  });
+                } catch {
+                  Alert.alert('خطأ', 'تعذر تصدير التقرير الشامل PDF.');
+                } finally {
+                  setExportingFullPdf(false);
+                }
+              }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 4,
+                backgroundColor: '#FFFFFF',
+                paddingHorizontal: 10,
+                paddingVertical: 5,
+                borderRadius: RADIUS.full,
+                opacity: exportingFullPdf ? 0.6 : 1,
+              }}
+            >
+              <FileText size={12} color="#0E222E" />
+              <Text style={{ fontSize: 11, fontWeight: '900', color: '#0E222E' }}>
+                {exportingFullPdf ? '...' : tr(language, 'PDF شامل', 'Full PDF')}
+              </Text>
+            </Pressable>
+          }
         />
 
         <MonthYearPicker
@@ -379,76 +464,221 @@ export default function ProfitsScreen() {
               styles.heroCard,
               CARD_ELEVATION,
               {
-                backgroundColor: isProfitPositive ? colors.heroProfitBg : colors.heroLossBg,
+                backgroundColor: activeIsPos ? colors.heroProfitBg : colors.heroLossBg,
                 shadowColor: colors.shadowColor,
               },
             ]}
           >
             <View style={styles.heroTopRow}>
-              <Text style={styles.heroLabel}>صافي الربح — {periodLabel}</Text>
-              <View style={styles.marginBadge}>
-                {isProfitPositive ? (
-                  <TrendingUp size={14} color="#99F6E4" />
-                ) : (
-                  <TrendingDown size={14} color="#FECACA" />
-                )}
-                <Text style={styles.marginBadgeText}>
-                  هامش {formatPercent(summary?.marginPercent ?? 0)}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                <Pressable
+                  onPress={() => setHideAmounts((prev) => !prev)}
+                  accessibilityLabel={tr(language, 'إخفاء الأرقام', 'Toggle privacy')}
+                  style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: RADIUS.full,
+                    backgroundColor: 'rgba(255,255,255,0.16)',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  {hideAmounts ? (
+                    <EyeOff size={14} color="#FFFFFF" />
+                  ) : (
+                    <Eye size={14} color="#FFFFFF" />
+                  )}
+                </Pressable>
+                <Text style={[styles.heroLabel, { flexShrink: 1 }]} numberOfLines={1}>
+                  {tr(language, 'صافي الربح', 'Net Profit')} — {periodLabel}
                 </Text>
+              </View>
+
+              <View
+                style={{
+                  flexDirection: 'row',
+                  backgroundColor: 'rgba(9,15,26,0.28)',
+                  borderRadius: RADIUS.full,
+                  padding: 2,
+                }}
+              >
+                <Pressable
+                  onPress={() => setProfitMode('cash')}
+                  style={{
+                    paddingHorizontal: 8,
+                    paddingVertical: 3,
+                    borderRadius: RADIUS.full,
+                    backgroundColor: !isAccrual ? '#FFFFFF' : 'transparent',
+                  }}
+                >
+                  <Text style={{ fontSize: 10, fontWeight: '800', color: !isAccrual ? '#0E222E' : 'rgba(255,255,255,0.82)' }}>
+                    {tr(language, 'كاش فعلي', 'Cash')}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setProfitMode('accrual')}
+                  style={{
+                    paddingHorizontal: 8,
+                    paddingVertical: 3,
+                    borderRadius: RADIUS.full,
+                    backgroundColor: isAccrual ? '#FFFFFF' : 'transparent',
+                  }}
+                >
+                  <Text style={{ fontSize: 10, fontWeight: '800', color: isAccrual ? '#0E222E' : 'rgba(255,255,255,0.82)' }}>
+                    {tr(language, 'شامل الآجل', 'Incl. Credit')}
+                  </Text>
+                </Pressable>
               </View>
             </View>
 
-            <Text style={styles.heroAmount}>
-              {formatMoney(summary?.netProfit ?? 0, currency)}
-            </Text>
-
-            {summary && summary.profitDelta !== null ? (
-              <Text style={styles.comparisonText}>
-                {summary.profitDelta >= 0 ? '▲' : '▼'}{' '}
-                {formatMoney(Math.abs(summary.profitDelta), currency)}{' '}
-                {summary.profitDeltaPercent !== null
-                  ? `(${summary.profitDeltaPercent >= 0 ? '+' : ''}${summary.profitDeltaPercent.toFixed(0)}%) `
-                  : ''}
-                مقارنة بـ {month !== null ? 'الشهر السابق' : 'السنة السابقة'}
-              </Text>
-            ) : null}
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 }}>
+              <View style={{ gap: 2 }}>
+                <Text style={styles.heroAmount}>{fmtPriv(activeProfit)}</Text>
+                {summary && summary.profitDelta !== null && !isAccrual ? (
+                  <Text style={styles.comparisonText}>
+                    {summary.profitDelta >= 0 ? '▲' : '▼'}{' '}
+                    {fmtPriv(Math.abs(summary.profitDelta))}{' '}
+                    {summary.profitDeltaPercent !== null
+                      ? `(${summary.profitDeltaPercent >= 0 ? '+' : ''}${summary.profitDeltaPercent.toFixed(0)}%) `
+                      : ''}
+                    {month !== null ? tr(language, 'مقارنة بالشهر السابق', 'vs prev month') : tr(language, 'مقارنة بالسنة السابقة', 'vs prev year')}
+                  </Text>
+                ) : null}
+              </View>
+              <View style={styles.marginBadge}>
+                {activeIsPos ? (
+                  <TrendingUp size={13} color="#99F6E4" />
+                ) : (
+                  <TrendingDown size={13} color="#FECACA" />
+                )}
+                <Text style={styles.marginBadgeText}>
+                  {tr(language, 'هامش', 'Margin')} {formatPercent(activeMargin)}
+                </Text>
+              </View>
+            </View>
 
             <View style={styles.pnlBreakdown}>
               <View style={styles.pnlCol}>
-                <Text style={styles.pnlColLabel}>المبيعات المحصّلة</Text>
-                <Text style={styles.pnlColVal}>
-                  {formatMoney(summary?.collectedSales ?? 0, currency)}
+                <Text style={styles.pnlColLabel}>
+                  {isAccrual ? tr(language, 'إجمالي البيع', 'Total Sales') : tr(language, 'المحصّل', 'Collected')}
                 </Text>
+                <Text style={styles.pnlColVal}>{fmtPriv(activeSales)}</Text>
               </View>
               <View style={styles.pnlDivider} />
               <View style={styles.pnlCol}>
-                <Text style={styles.pnlColLabel}>تكلفة البضاعة</Text>
-                <Text style={styles.pnlColVal}>
-                  - {formatMoney(summary?.cogs ?? 0, currency)}
-                </Text>
+                <Text style={styles.pnlColLabel}>{tr(language, 'تكلفة البضاعة', 'COGS')}</Text>
+                <Text style={styles.pnlColVal}>- {fmtPriv(cogsVal)}</Text>
               </View>
               <View style={styles.pnlDivider} />
               <View style={styles.pnlCol}>
-                <Text style={styles.pnlColLabel}>المصاريف</Text>
-                <Text style={styles.pnlColVal}>
-                  - {formatMoney(summary?.expenses ?? 0, currency)}
-                </Text>
+                <Text style={styles.pnlColLabel}>{tr(language, 'المصاريف', 'Expenses')}</Text>
+                <Text style={styles.pnlColVal}>- {fmtPriv(expVal)}</Text>
               </View>
+            </View>
+
+            <Pressable
+              onPress={() => {
+                setGoalInput(monthlyGoal > 0 ? String(monthlyGoal) : '');
+                setGoalModalOpen(true);
+              }}
+              style={{ marginTop: 4, gap: 4 }}
+            >
+              {monthlyGoal > 0 ? (
+                <>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Text style={{ fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.92)' }}>
+                      {tr(language, 'هدف الشهر', 'Monthly Goal')} {goalPct}%
+                    </Text>
+                    <Text style={{ fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.92)' }}>
+                      {fmtPriv(activeProfit)} / {fmtPriv(monthlyGoal)} ✎
+                    </Text>
+                  </View>
+                  <View style={{ height: 6, borderRadius: RADIUS.full, backgroundColor: 'rgba(255,255,255,0.22)', overflow: 'hidden' }}>
+                    <View style={{ height: '100%', width: `${goalPct}%`, borderRadius: RADIUS.full, backgroundColor: '#FFFFFF' }} />
+                  </View>
+                </>
+              ) : (
+                <Text style={{ fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.82)', textAlign: 'right' }}>
+                  {tr(language, '+ حدّد هدف ربح شهري اختياري', '+ Set optional monthly profit goal')}
+                </Text>
+              )}
+            </Pressable>
+          </View>
+
+          {/* 3 مؤشرات سريعة */}
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <View style={[cardStyle, { flex: 1, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 8, gap: 2 }]}>
+              <Text style={{ fontSize: 11, fontWeight: '600', color: colors.textMuted }}>{tr(language, 'الطلبات', 'Orders')}</Text>
+              <Text style={{ fontSize: 16, fontWeight: '900', color: colors.text }}>{summary?.ordersCount ?? 0}</Text>
+            </View>
+            <View style={[cardStyle, { flex: 1, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 8, gap: 2 }]}>
+              <Text style={{ fontSize: 11, fontWeight: '600', color: colors.textMuted }}>{tr(language, 'متوسط الطلب', 'Avg Order')}</Text>
+              <Text style={{ fontSize: 15, fontWeight: '900', color: colors.text }} numberOfLines={1}>{fmtPriv(avgOrder)}</Text>
+            </View>
+            <View style={[cardStyle, { flex: 1, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 8, gap: 2 }]}>
+              <Text style={{ fontSize: 11, fontWeight: '600', color: colors.textMuted }}>{tr(language, 'المرتجعات', 'Returns')}</Text>
+              <Text style={{ fontSize: 16, fontWeight: '900', color: (summary?.returnedCount ?? 0) > 0 ? colors.danger : colors.text }}>
+                {summary?.returnedCount ?? 0}
+              </Text>
             </View>
           </View>
 
-          {/* كارت إجمالي رأس المال والفلوس (التوتال) */}
+          {/* شريط التنبيه الذكي (يظهر فقط عند الحاجة) */}
+          {dueCount > 0 ? (
+            <Pressable
+              onPress={() => router.push({ pathname: '/(tabs)/orders', params: { openReminders: '1' } })}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                backgroundColor: colors.warningBg,
+                borderWidth: 1,
+                borderColor: 'rgba(245,158,11,0.45)',
+                borderRadius: RADIUS.md,
+                paddingHorizontal: 12,
+                paddingVertical: 10,
+              }}
+            >
+              <Text style={{ fontSize: 12, fontWeight: '800', color: colors.warning }}>
+                {tr(language, `🔔 ${dueCount} طلب آجل حان ميعادهم • عرض`, `🔔 ${dueCount} credit orders due • View`)}
+              </Text>
+              <ChevronLeft size={15} color={colors.warning} />
+            </Pressable>
+          ) : lowStockCount > 0 ? (
+            <Pressable
+              onPress={() => router.push('/(tabs)/inventory')}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                backgroundColor: colors.dangerBg,
+                borderWidth: 1,
+                borderColor: 'rgba(220,38,38,0.35)',
+                borderRadius: RADIUS.md,
+                paddingHorizontal: 12,
+                paddingVertical: 10,
+              }}
+            >
+              <Text style={{ fontSize: 12, fontWeight: '800', color: colors.danger }}>
+                {tr(language, `⚠️ ${lowStockCount} منتجات أوشكت على النفاد • عرض`, `⚠️ ${lowStockCount} low-stock items • View`)}
+              </Text>
+              <ChevronLeft size={15} color={colors.danger} />
+            </Pressable>
+          ) : null}
+
+          {/* كارت إجمالي رأس المال */}
           <View style={cardStyle}>
-            <View style={styles.cardTitleRow}>
-              <Wallet size={18} color={colors.primary} />
-              <Text style={[styles.cardTitle, { color: colors.text }]}>
-                إجمالي رأس المال والفلوس (التوتال)
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <View style={styles.cardTitleRow}>
+                <Wallet size={18} color={colors.primary} />
+                <Text style={[styles.cardTitle, { color: colors.text }]}>
+                  {tr(language, 'إجمالي رأس المال', 'Total Capital')}
+                </Text>
+              </View>
+              <Text style={{ fontSize: 19, fontWeight: '900', color: colors.text }}>
+                {fmtPriv(capital?.totalCapital ?? 0)}
               </Text>
             </View>
-
-            <Text style={[styles.totalCapitalValue, { color: colors.text }]}>
-              {formatMoney(capital?.totalCapital ?? 0, currency)}
-            </Text>
 
             <View style={styles.capitalGrid}>
               <View
@@ -458,10 +688,10 @@ export default function ProfitsScreen() {
                 ]}
               >
                 <Text style={[styles.capitalBoxLabel, { color: colors.textMuted }]}>
-                  صافي الكاش
+                  {tr(language, 'صافي الكاش', 'Net Cash')}
                 </Text>
                 <Text style={[styles.capitalBoxVal, { color: colors.text }]}>
-                  {formatMoney(capital?.netCash ?? 0, currency)}
+                  {fmtPriv(capital?.netCash ?? 0)}
                 </Text>
               </View>
               <View
@@ -471,29 +701,33 @@ export default function ProfitsScreen() {
                 ]}
               >
                 <Text style={[styles.capitalBoxLabel, { color: colors.textMuted }]}>
-                  المخزون بالتكلفة
+                  {tr(language, 'مخزون بالتكلفة', 'Stock Value')}
                 </Text>
                 <Text style={[styles.capitalBoxVal, { color: colors.text }]}>
-                  {formatMoney(capital?.inventoryCostValue ?? 0, currency)}
+                  {fmtPriv(capital?.inventoryCostValue ?? 0)}
                 </Text>
               </View>
-              <View
+              <Pressable
+                onPress={() => router.push('/(tabs)/orders')}
                 style={[
                   styles.capitalBox,
-                  { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+                  { backgroundColor: colors.warningBg, borderColor: 'rgba(245,158,11,0.45)' },
                 ]}
               >
-                <Text style={[styles.capitalBoxLabel, { color: colors.textMuted }]}>
-                  آجل عند العملاء
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                  <Text style={[styles.capitalBoxLabel, { color: colors.warning, fontWeight: '800' }]}>
+                    {tr(language, 'آجل عملاء', 'Credit Due')}
+                  </Text>
+                  <ChevronLeft size={12} color={colors.warning} />
+                </View>
                 <Text style={[styles.capitalBoxVal, { color: colors.warning }]}>
-                  {formatMoney(capital?.customerReceivables ?? 0, currency)}
+                  {fmtPriv(capital?.customerReceivables ?? 0)}
                 </Text>
-              </View>
+              </Pressable>
             </View>
           </View>
 
-          {/* الزر الوحيد لتسجيل مصروف سريع */}
+          {/* زر تسجيل مصروف سريع بعرض الشاشة */}
           <Pressable
             onPress={openExpenseModal}
             style={[
@@ -510,12 +744,11 @@ export default function ProfitsScreen() {
             ]}
           >
             <View style={[styles.quickExpIcon, { backgroundColor: colors.primary }]}>
-              <Plus size={20} color="#FFFFFF" />
+              <Plus size={18} color="#FFFFFF" />
             </View>
-            <View>
-              <Text style={[styles.quickExpTitle, { textAlign: 'right' }]}>تسجيل مصروف سريع</Text>
-              <Text style={[styles.quickExpSub, { textAlign: 'right' }]}>إعلانات • تغليف • مخصص</Text>
-            </View>
+            <Text style={styles.quickExpTitle}>
+              {tr(language, 'تسجيل مصروف سريع', 'Quick Expense')}
+            </Text>
           </Pressable>
 
           {/* تحليل أداء المنتجات — مطوي افتراضياً مع 4 فلاتر وتصدير PDF */}
@@ -1181,6 +1414,61 @@ export default function ProfitsScreen() {
             {savingExp ? 'جاري الحفظ...' : 'حفظ المصروف'}
           </Text>
         </Pressable>
+      </AppModal>
+      <AppModal
+        visible={goalModalOpen}
+        title={tr(language, 'هدف الربح الشهري', 'Monthly Profit Goal')}
+        onClose={() => setGoalModalOpen(false)}
+      >
+        <View style={styles.field}>
+          <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
+            {tr(language, 'المبلغ المستهدف شهرياً (اتركه 0 لإخفاء الشريط)', 'Monthly target amount (0 to hide bar)')}
+          </Text>
+          <TextInput
+            value={goalInput}
+            onChangeText={setGoalInput}
+            keyboardType="decimal-pad"
+            placeholder="0"
+            placeholderTextColor={colors.textMuted}
+            style={inputStyle}
+          />
+        </View>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Pressable
+            onPress={() => {
+              const val = Math.max(0, parseAmount(goalInput));
+              setMonthlyGoal(val);
+              setGoalModalOpen(false);
+            }}
+            style={[styles.primaryBtn, { flex: 1, backgroundColor: colors.primary }]}
+          >
+            <Text style={[styles.primaryBtnText, { color: colors.textInverse }]}>
+              {tr(language, 'حفظ الهدف', 'Save Goal')}
+            </Text>
+          </Pressable>
+          {monthlyGoal > 0 ? (
+            <Pressable
+              onPress={() => {
+                setMonthlyGoal(0);
+                setGoalInput('');
+                setGoalModalOpen(false);
+              }}
+              style={[
+                styles.primaryBtn,
+                {
+                  paddingHorizontal: 18,
+                  backgroundColor: colors.surfaceAlt,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <Text style={[styles.primaryBtnText, { color: colors.danger }]}>
+                {tr(language, 'إزالة', 'Clear')}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
       </AppModal>
     </SafeAreaView>
   );
