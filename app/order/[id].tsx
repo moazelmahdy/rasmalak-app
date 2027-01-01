@@ -21,21 +21,25 @@ import type { Order } from '@/types/models';
 import {
   formatMoney,
   formatShortDate,
+  getOrderStatusLabel,
+  getPaymentMethodLabel,
+  getPaymentTypeLabel,
   ORDER_STATUS_LABELS,
   PAYMENT_METHOD_LABELS,
   PAYMENT_TYPE_LABELS,
 } from '@/utils/format';
+import { tr } from '@/utils/i18n';
 
-const TEMPLATES: { id: InvoiceTemplateId; label: string; proOnly?: boolean }[] = [
-  { id: 'whatsapp_card', label: 'بطاقة واتساب' },
-  { id: 'boutique', label: 'فاخر بوتيك', proOnly: true },
-  { id: 'corporate', label: 'رسمي شركات', proOnly: true },
+const TEMPLATES: { id: InvoiceTemplateId; label: string; labelEn: string; proOnly?: boolean }[] = [
+  { id: 'whatsapp_card', label: 'بطاقة واتساب', labelEn: 'WhatsApp Card' },
+  { id: 'boutique', label: 'فاخر بوتيك', labelEn: 'Boutique', proOnly: true },
+  { id: 'corporate', label: 'رسمي شركات', labelEn: 'Corporate', proOnly: true },
 ];
 
 export default function OrderDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { settings, subscription, colors, triggerRefresh } = useApp();
+  const { settings, subscription, colors, triggerRefresh, language } = useApp();
   const currency = settings?.currency ?? 'EGP';
 
   const [order, setOrder] = useState<Order | null>(null);
@@ -245,7 +249,7 @@ export default function OrderDetailScreen() {
                 },
               ]}
             >
-              <Text style={styles.stampText}>{ORDER_STATUS_LABELS[order.status]}</Text>
+              <Text style={styles.stampText}>{getOrderStatusLabel(order.status, language)}</Text>
             </View>
           </View>
         )}
@@ -255,34 +259,35 @@ export default function OrderDetailScreen() {
             <View style={{ gap: 6 }}>
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <Text style={[styles.infoLine, { flex: 1 }]}>
-                  <Text style={{ fontWeight: '800' }}>العميل: </Text>
+                  <Text style={{ fontWeight: '800' }}>{tr(language, 'العميل: ', 'Customer: ')}</Text>
                   {order.customerName}
                 </Text>
                 <Text style={[styles.infoLine, { flex: 1 }]}>
-                  <Text style={{ fontWeight: '800' }}>رقم الجوال: </Text>
+                  <Text style={{ fontWeight: '800' }}>{tr(language, 'رقم الجوال: ', 'Phone: ')}</Text>
                   {order.customerPhone || '—'}
                 </Text>
               </View>
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <Text style={[styles.infoLine, { flex: 1 }]}>
-                  <Text style={{ fontWeight: '800' }}>التاريخ: </Text>
-                  {formatShortDate(order.createdAt)}
+                  <Text style={{ fontWeight: '800' }}>{tr(language, 'التاريخ: ', 'Date: ')}</Text>
+                  {formatShortDate(order.createdAt, language)}
                 </Text>
                 <Text style={[styles.infoLine, { flex: 1 }]}>
-                  <Text style={{ fontWeight: '800' }}>الدفع: </Text>
-                  {PAYMENT_TYPE_LABELS[order.paymentType]} ({PAYMENT_METHOD_LABELS[order.paymentMethod]})
+                  <Text style={{ fontWeight: '800' }}>{tr(language, 'الدفع: ', 'Payment: ')}</Text>
+                  {getPaymentTypeLabel(order.paymentType, language)} ({getPaymentMethodLabel(order.paymentMethod, language)})
                 </Text>
               </View>
             </View>
             {order.status === 'quote' && order.quoteValidDays && order.quoteValidDays > 0 ? (
               <Text style={[styles.infoLine, { color: '#7C3AED', fontWeight: '700', marginTop: 4 }]}>
-                العرض ساري إلى:{' '}
+                {tr(language, 'العرض ساري إلى:', 'Valid until:')}{' '}
                 {formatShortDate(
                   new Date(
                     new Date(order.createdAt).getTime() + order.quoteValidDays * 86400000
-                  ).toISOString()
+                  ).toISOString(),
+                  language
                 )}{' '}
-                ({order.quoteValidDays} أيام)
+                ({order.quoteValidDays} {tr(language, 'أيام', 'days')})
               </Text>
             ) : null}
           </View>
@@ -297,16 +302,18 @@ export default function OrderDetailScreen() {
               },
             ]}
           >
-            <Text style={[styles.th, { flex: 2 }]}>الصنف</Text>
-            <Text style={[styles.th, { flex: 0.7, textAlign: 'center' }]}>كمية</Text>
-            <Text style={[styles.th, { flex: 1.2, textAlign: 'left' }]}>الإجمالي</Text>
+            <Text style={[styles.th, { flex: 2 }]}>{tr(language, 'الصنف', 'Item')}</Text>
+            <Text style={[styles.th, { flex: 0.7, textAlign: 'center' }]}>{tr(language, 'كمية', 'Qty')}</Text>
+            <Text style={[styles.th, { flex: 1.2, textAlign: 'left' }]}>{tr(language, 'الإجمالي', 'Total')}</Text>
           </View>
 
           {(order.items ?? []).map((item) => (
             <View key={item.id} style={styles.tableRow}>
               <View style={{ flex: 2 }}>
                 <Text style={styles.tdName}>{item.itemName}</Text>
-                <Text style={styles.tdSub}>{formatMoney(item.unitPrice, currency)} / للوحدة</Text>
+                <Text style={styles.tdSub}>
+                  {formatMoney(item.unitPrice, currency)} {tr(language, '/ للوحدة', '/ unit')}
+                </Text>
               </View>
               <Text style={[styles.td, { flex: 0.7, textAlign: 'center' }]}>{item.quantity}</Text>
               <Text style={[styles.tdBold, { flex: 1.2, textAlign: 'left' }]}>
@@ -321,7 +328,7 @@ export default function OrderDetailScreen() {
               value={qrValue}
               imageUri={settings.qrImageUri}
               size={74}
-              label={settings.qrLabel || 'امسح للتواصل'}
+              label={settings.qrLabel || tr(language, 'امسح للتواصل', 'Scan to connect')}
             />
 
             <View
@@ -331,23 +338,23 @@ export default function OrderDetailScreen() {
               ]}
             >
               <View style={styles.totRow}>
-                <Text style={styles.totLabel}>الفرعي</Text>
+                <Text style={styles.totLabel}>{tr(language, 'الفرعي', 'Subtotal')}</Text>
                 <Text style={styles.totVal}>{formatMoney(order.subtotal, currency)}</Text>
               </View>
               {order.discount > 0 ? (
                 <View style={styles.totRow}>
-                  <Text style={styles.totLabel}>الخصم</Text>
+                  <Text style={styles.totLabel}>{tr(language, 'الخصم', 'Discount')}</Text>
                   <Text style={styles.totVal}>- {formatMoney(order.discount, currency)}</Text>
                 </View>
               ) : null}
               {order.shippingFee > 0 ? (
                 <View style={styles.totRow}>
-                  <Text style={styles.totLabel}>الشحن</Text>
+                  <Text style={styles.totLabel}>{tr(language, 'الشحن', 'Shipping')}</Text>
                   <Text style={styles.totVal}>{formatMoney(order.shippingFee, currency)}</Text>
                 </View>
               ) : null}
               <View style={[styles.totRow, styles.totGrandRow]}>
-                <Text style={styles.totGrandLabel}>الإجمالي</Text>
+                <Text style={styles.totGrandLabel}>{tr(language, 'الإجمالي', 'Total')}</Text>
                 <Text
                   style={[
                     styles.totGrandVal,

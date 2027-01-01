@@ -46,12 +46,13 @@ import {
 import { exportInventoryReportAsPdf } from '@/services/invoiceExport';
 import type { CatalogItemType, InventorySummary, Product, StockMovement } from '@/types/models';
 import { formatDateTime, formatMoney, formatNumber, parseAmount } from '@/utils/format';
+import { tr } from '@/utils/i18n';
 
-const FILTERS: { key: InventoryFilter; label: string }[] = [
-  { key: 'all', label: 'الكل' },
-  { key: 'product', label: 'منتجات بمخزون' },
-  { key: 'service', label: 'خدمات' },
-  { key: 'low_stock', label: 'أوشك على النفاد' },
+const FILTERS: { key: InventoryFilter; label: string; labelEn: string }[] = [
+  { key: 'all', label: 'الكل', labelEn: 'All' },
+  { key: 'product', label: 'منتجات بمخزون', labelEn: 'Stocked Products' },
+  { key: 'service', label: 'خدمات', labelEn: 'Services' },
+  { key: 'low_stock', label: 'أوشك على النفاد', labelEn: 'Low Stock' },
 ];
 
 const MOVEMENT_LABELS: Record<StockMovement['movementType'], string> = {
@@ -64,7 +65,7 @@ const MOVEMENT_LABELS: Record<StockMovement['movementType'], string> = {
 
 export default function InventoryScreen() {
   const params = useLocalSearchParams<{ filter?: string }>();
-  const { settings, subscription, colors, refreshTick, triggerRefresh } = useApp();
+  const { settings, subscription, colors, refreshTick, triggerRefresh, language } = useApp();
   const currency = settings?.currency ?? 'EGP';
 
   const [filter, setFilter] = useState<InventoryFilter>('all');
@@ -310,10 +311,10 @@ export default function InventoryScreen() {
             <Pressable
               onPress={() => setCalcModalOpen(true)}
               style={[styles.calcHeaderBtn, { backgroundColor: colors.headerControlBg }]}
-              accessibilityLabel="حاسبة التسعير"
+              accessibilityLabel={tr(language, 'حاسبة التسعير', 'Pricing Calculator')}
             >
               <Calculator size={15} color="#99F6E4" />
-              <Text style={styles.calcHeaderText}>التسعير</Text>
+              <Text style={styles.calcHeaderText}>{tr(language, 'التسعير', 'Pricing')}</Text>
             </Pressable>
           }
         />
@@ -331,8 +332,12 @@ export default function InventoryScreen() {
             ]}
           >
             <View style={styles.capitalHeader}>
-              <Text style={styles.capitalTitle}>توتال رأس المال في المخزون (بالتكلفة)</Text>
-              <Text style={styles.unitsBadge}>{formatNumber(summary?.totalUnits ?? 0)} قطعة</Text>
+              <Text style={styles.capitalTitle}>
+                {tr(language, 'توتال رأس المال في المخزون (بالتكلفة)', 'Inventory Value (At Cost)')}
+              </Text>
+              <Text style={styles.unitsBadge}>
+                {formatNumber(summary?.totalUnits ?? 0)} {tr(language, 'قطعة', 'pcs')}
+              </Text>
             </View>
             <Text style={styles.capitalValue}>
               {formatMoney(summary?.totalCostValue ?? 0, currency)}
@@ -340,13 +345,17 @@ export default function InventoryScreen() {
 
             <View style={styles.capitalSubRow}>
               <View style={styles.capitalSubBox}>
-                <Text style={styles.subLabel}>إجمالي قيمة البيع</Text>
+                <Text style={styles.subLabel}>
+                  {tr(language, 'إجمالي قيمة البيع', 'Retail Value')}
+                </Text>
                 <Text style={styles.subVal}>
                   {formatMoney(summary?.totalRetailValue ?? 0, currency)}
                 </Text>
               </View>
               <View style={styles.capitalSubBox}>
-                <Text style={styles.subLabel}>المكسب المتوقع</Text>
+                <Text style={styles.subLabel}>
+                  {tr(language, 'المكسب المتوقع', 'Expected Profit')}
+                </Text>
                 <Text style={styles.subVal}>
                   {formatMoney(summary?.expectedProfit ?? 0, currency)}
                 </Text>
@@ -365,7 +374,11 @@ export default function InventoryScreen() {
             >
               <AlertTriangle size={18} color={colors.warning} />
               <Text style={[styles.lowStockText, { color: colors.warning }]}>
-                عندك {summary?.lowStockCount} منتج أوشك على النفاد — اضغط للعرض والإضافة
+                {tr(
+                  language,
+                  `عندك ${summary?.lowStockCount} منتج أوشك على النفاد — اضغط للعرض والإضافة`,
+                  `${summary?.lowStockCount} items running low — tap to view & restock`
+                )}
               </Text>
             </Pressable>
           ) : null}
@@ -376,7 +389,7 @@ export default function InventoryScreen() {
           >
             <Plus size={18} color={colors.textInverse} />
             <Text style={[styles.addMainBtnText, { color: colors.textInverse }]}>
-              إضافة منتج أو خدمة جديدة
+              {tr(language, 'إضافة منتج أو خدمة جديدة', 'Add New Product or Service')}
             </Text>
           </Pressable>
 
@@ -391,7 +404,7 @@ export default function InventoryScreen() {
               <TextInput
                 value={search}
                 onChangeText={setSearch}
-                placeholder="ابحث باسم الصنف أو الكود..."
+                placeholder={tr(language, 'ابحث باسم الصنف أو الكود...', 'Search by item name or code...')}
                 placeholderTextColor={colors.textMuted}
                 style={[styles.searchInput, { color: colors.text }]}
               />
@@ -399,10 +412,14 @@ export default function InventoryScreen() {
             <Pressable
               onPress={async () => {
                 if (!settings || items.length === 0) {
-                  Alert.alert('تنبيه', 'لا توجد أصناف لتصديرها.');
+                  Alert.alert(
+                    tr(language, 'تنبيه', 'Notice'),
+                    tr(language, 'لا توجد أصناف لتصديرها.', 'No items to export.')
+                  );
                   return;
                 }
-                const filterLabel = FILTERS.find((f) => f.key === filter)?.label ?? 'الكل';
+                const found = FILTERS.find((f) => f.key === filter);
+                const filterLabel = found ? (language === 'en' ? found.labelEn : found.label) : tr(language, 'الكل', 'All');
                 await exportInventoryReportAsPdf({ items, filterLabel, settings });
               }}
               style={[
