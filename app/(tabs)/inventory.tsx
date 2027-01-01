@@ -19,6 +19,7 @@ import {
   FileText,
   History,
   PackagePlus,
+  Pencil,
   Plus,
   Search,
   Sparkles,
@@ -39,6 +40,7 @@ import {
   listProducts,
   listRecentStockMovements,
   restockProduct,
+  updateProduct,
   type InventoryFilter,
 } from '@/db/repositories/productsRepo';
 import { exportInventoryReportAsPdf } from '@/services/invoiceExport';
@@ -104,6 +106,15 @@ export default function InventoryScreen() {
   const [newCost, setNewCost] = useState('');
   const [restockNote, setRestockNote] = useState('');
   const [savingRestock, setSavingRestock] = useState(false);
+
+  // Edit product form state
+  const [editTarget, setEditTarget] = useState<Product | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editSku, setEditSku] = useState('');
+  const [editCost, setEditCost] = useState('');
+  const [editSale, setEditSale] = useState('');
+  const [editLowThreshold, setEditLowThreshold] = useState('3');
+  const [savingEdit, setSavingEdit] = useState(false);
 
   const loadData = useCallback(async () => {
     const [sum, list, mov] = await Promise.all([
@@ -221,6 +232,48 @@ export default function InventoryScreen() {
       Alert.alert('خطأ', err instanceof Error ? err.message : 'تعذر توريد الكمية.');
     } finally {
       setSavingRestock(false);
+    }
+  };
+
+  const openEditModal = (product: Product) => {
+    setEditTarget(product);
+    setEditName(product.name);
+    setEditSku(product.sku ?? '');
+    setEditCost(String(product.costPrice));
+    setEditSale(String(product.salePrice));
+    setEditLowThreshold(String(product.lowStockThreshold ?? 3));
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editTarget) return;
+    if (!editName.trim()) {
+      Alert.alert('تنبيه', 'اكتب اسم المنتج أو الخدمة.');
+      return;
+    }
+    const saleVal = parseAmount(editSale);
+    if (saleVal <= 0) {
+      Alert.alert('تنبيه', 'اكتب سعر بيع أكبر من صفر.');
+      return;
+    }
+    const costVal = Math.max(0, parseAmount(editCost));
+    const thresholdVal = Math.max(0, Math.floor(parseAmount(editLowThreshold || '3')));
+
+    setSavingEdit(true);
+    try {
+      await updateProduct({
+        id: editTarget.id,
+        name: editName.trim(),
+        sku: editSku.trim() || undefined,
+        costPrice: costVal,
+        salePrice: saleVal,
+        lowStockThreshold: editTarget.type === 'product' ? thresholdVal : undefined,
+      });
+      setEditTarget(null);
+      triggerRefresh();
+    } catch (err) {
+      Alert.alert('خطأ', err instanceof Error ? err.message : 'تعذر تعديل الصنف.');
+    } finally {
+      setSavingEdit(false);
     }
   };
 
@@ -450,13 +503,22 @@ export default function InventoryScreen() {
                         ) : null}
                       </View>
 
-                      <Pressable
-                        onPress={() => handleArchive(item)}
-                        style={styles.trashBtn}
-                        accessibilityLabel="حذف"
-                      >
-                        <Trash2 size={16} color={colors.textMuted} />
-                      </Pressable>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <Pressable
+                          onPress={() => openEditModal(item)}
+                          style={styles.trashBtn}
+                          accessibilityLabel="تعديل الصنف"
+                        >
+                          <Pencil size={16} color={colors.primary} />
+                        </Pressable>
+                        <Pressable
+                          onPress={() => handleArchive(item)}
+                          style={styles.trashBtn}
+                          accessibilityLabel="حذف"
+                        >
+                          <Trash2 size={16} color={colors.textMuted} />
+                        </Pressable>
+                      </View>
                     </View>
 
                     <View style={[styles.metricsRow, { backgroundColor: colors.surfaceAlt }]}>
@@ -718,6 +780,113 @@ export default function InventoryScreen() {
         >
           <Text style={[styles.primaryBtnText, { color: colors.textInverse }]}>
             {savingAdd ? 'جاري الحفظ...' : 'حفظ الصنف'}
+          </Text>
+        </Pressable>
+      </AppModal>
+
+      {/* مودال تعديل منتج أو خدمة */}
+      <AppModal
+        visible={Boolean(editTarget)}
+        title={`تعديل — ${editTarget?.name ?? ''}`}
+        onClose={() => setEditTarget(null)}
+      >
+        <View style={styles.field}>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>الاسم *</Text>
+          <TextInput
+            value={editName}
+            onChangeText={setEditName}
+            style={inputStyle}
+          />
+        </View>
+
+        <View style={styles.twoCol}>
+          <View style={[styles.field, { flex: 1 }]}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              {editTarget?.type === 'product' ? 'تكلفة القطعة الواحدة' : 'تكلفة الخدمة'}
+            </Text>
+            <TextInput
+              value={editCost}
+              onChangeText={setEditCost}
+              keyboardType="decimal-pad"
+              placeholder="0"
+              placeholderTextColor={colors.textMuted}
+              style={inputStyle}
+            />
+          </View>
+          <View style={[styles.field, { flex: 1 }]}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              {editTarget?.type === 'product' ? 'سعر بيع القطعة الواحدة *' : 'سعر الخدمة *'}
+            </Text>
+            <TextInput
+              value={editSale}
+              onChangeText={setEditSale}
+              keyboardType="decimal-pad"
+              placeholder="0"
+              placeholderTextColor={colors.textMuted}
+              style={inputStyle}
+            />
+          </View>
+        </View>
+
+        {(() => {
+          const eCost = Math.max(0, parseAmount(editCost));
+          const eSale = Math.max(0, parseAmount(editSale));
+          if (eSale <= 0) return null;
+          const eProfit = eSale - eCost;
+          return (
+            <View
+              style={[
+                styles.previewBox,
+                { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+              ]}
+            >
+              <View style={styles.previewRow}>
+                <Text style={[styles.previewLabel, { color: colors.textSecondary }]}>
+                  {editTarget?.type === 'product' ? 'ربح القطعة الواحدة' : 'صافي ربح الخدمة'}
+                </Text>
+                <Text
+                  style={[
+                    styles.previewValue,
+                    { color: eProfit >= 0 ? colors.success : colors.danger },
+                  ]}
+                >
+                  {formatMoney(eProfit, currency)}
+                </Text>
+              </View>
+            </View>
+          );
+        })()}
+
+        {editTarget?.type === 'product' ? (
+          <View style={styles.field}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>تنبيه النفاد عند</Text>
+            <TextInput
+              value={editLowThreshold}
+              onChangeText={setEditLowThreshold}
+              keyboardType="number-pad"
+              placeholder="3"
+              placeholderTextColor={colors.textMuted}
+              style={inputStyle}
+            />
+          </View>
+        ) : null}
+
+        <View style={styles.field}>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>كود / SKU (اختياري)</Text>
+          <TextInput
+            value={editSku}
+            onChangeText={setEditSku}
+            style={inputStyle}
+          />
+        </View>
+
+        <Pressable
+          onPress={handleSaveEdit}
+          disabled={savingEdit}
+          style={[styles.primaryBtn, { backgroundColor: colors.primary }, savingEdit && { opacity: 0.6 }]}
+        >
+          <Text style={[styles.primaryBtnText, { color: colors.textInverse }]}>
+            {savingEdit ? 'جاري الحفظ...' : 'حفظ التعديلات'}
           </Text>
         </Pressable>
       </AppModal>

@@ -1555,7 +1555,10 @@
         return `<div class="rm-card rounded-2xl p-3.5 space-y-2.5">
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-center flex-wrap gap-1.5"><span class="text-sm font-extrabold">${esc(p.name)}</span>${badgeHtml(p.customTypeLabel || (isProd ? 'منتج' : 'خدمة'), isProd ? 'info' : 'purple')}${isLow ? badgeHtml('أوشك على النفاد', 'danger') : ''}</div>
-            <button type="button" onclick="confirmDeleteProduct(${p.id})" style="color:var(--rm-muted)">${ICONS.trash}</button>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="openEditProductModal(${p.id})" aria-label="${L('تعديل', 'Edit')}" class="text-sm font-bold px-1" style="color:var(--rm-primary)">✎</button>
+              <button type="button" onclick="confirmDeleteProduct(${p.id})" aria-label="${L('حذف', 'Delete')}" style="color:var(--rm-muted)">${ICONS.trash}</button>
+            </div>
           </div>
           <div class="rm-well grid grid-cols-4 gap-1 rounded-xl p-2 text-center text-xs">
             <div><div style="color:var(--rm-muted)">تكلفة</div><div class="font-extrabold tabular-nums">${fmtMoney(p.costPrice)}</div></div>
@@ -2222,6 +2225,73 @@
       state.products.unshift(prod);
       if (autoAdd) ui.draft.cart.push({ productId: prod.id, qty: 1 });
       closeModal(); showToast(autoAdd ? 'تم الحفظ والإضافة للطلب' : 'تمت إضافة الصنف'); render();
+    }
+
+    function openEditProductModal(id) {
+      const p = state.products.find(x => x.id === id);
+      if (!p) return;
+      const isProd = p.type === 'product';
+      openModal(`${L('تعديل', 'Edit')} — ${esc(p.name)}`, `
+        <div class="space-y-3">
+          <div>
+            <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('اسم المنتج أو الخدمة *', 'Product or Service Name *')}</label>
+            <input id="epName" type="text" value="${esc(p.name)}" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${isProd ? L('تكلفة القطعة الواحدة', 'Unit Cost') : L('تكلفة الخدمة', 'Service Cost')}</label>
+              <input id="epCost" type="text" inputmode="decimal" value="${p.costPrice}" oninput="updateEditProductPreview(${isProd})" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none" />
+            </div>
+            <div>
+              <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${isProd ? L('سعر بيع القطعة الواحدة *', 'Unit Sale Price *') : L('سعر الخدمة *', 'Service Price *')}</label>
+              <input id="epSale" type="text" inputmode="decimal" value="${p.salePrice}" oninput="updateEditProductPreview(${isProd})" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none" />
+            </div>
+          </div>
+          <div id="epLiveSummary" class="rm-well rounded-xl p-2.5 text-xs flex items-center justify-between"></div>
+          ${isProd ? `
+          <div>
+            <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('تنبيه النفاد عند', 'Low-Stock Alert At')}</label>
+            <input id="epLow" type="number" value="${p.lowStockThreshold ?? 3}" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none" />
+          </div>` : ''}
+          <div>
+            <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('كود / SKU (اختياري)', 'Code / SKU (optional)')}</label>
+            <input id="epSku" type="text" value="${esc(p.sku || '')}" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none" />
+          </div>
+          <button type="button" onclick="saveEditedProduct(${id})" class="w-full py-3 rounded-xl text-white text-sm font-extrabold" style="background:var(--rm-primary)">${L('حفظ التعديلات', 'Save Changes')}</button>
+        </div>`);
+      updateEditProductPreview(isProd);
+    }
+    function updateEditProductPreview(isProd) {
+      const box = document.getElementById('epLiveSummary');
+      if (!box) return;
+      const cost = Math.max(0, parseNum(document.getElementById('epCost')?.value || '0'));
+      const sale = Math.max(0, parseNum(document.getElementById('epSale')?.value || '0'));
+      if (sale <= 0) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      const profit = sale - cost;
+      box.innerHTML = `<span style="color:var(--rm-text-sec)">${isProd ? L('ربح القطعة الواحدة', 'Profit per Piece') : L('صافي ربح الخدمة', 'Service Net Profit')}</span><span class="font-extrabold tabular-nums" style="color:${profit >= 0 ? 'var(--rm-success)' : 'var(--rm-danger)'}">${fmtMoney(profit)}</span>`;
+    }
+    function saveEditedProduct(id) {
+      const p = state.products.find(x => x.id === id);
+      if (!p) return;
+      const name = (document.getElementById('epName')?.value || '').trim();
+      const costPrice = Math.max(0, parseNum(document.getElementById('epCost')?.value || '0'));
+      const salePrice = Math.max(0, parseNum(document.getElementById('epSale')?.value || '0'));
+      if (!name || salePrice <= 0) return showToast(L('اكتب الاسم وسعر البيع', 'Enter name and sale price'));
+      p.name = name;
+      p.costPrice = costPrice;
+      p.salePrice = salePrice;
+      p.sku = (document.getElementById('epSku')?.value || '').trim() || null;
+      if (p.type === 'product') {
+        p.lowStockThreshold = Math.max(0, Math.floor(parseNum(document.getElementById('epLow')?.value || '3')));
+      }
+      saveState();
+      closeModal();
+      showToast(L('تم تعديل الصنف', 'Item updated'));
+      render();
     }
 
     function openRestockModal(id) {
