@@ -1367,11 +1367,11 @@
 
             <div class="px-4 pt-2.5 pb-4 space-y-3">
               <div class="border rounded-xl p-3 text-xs text-slate-700 space-y-1.5" style="background:#FBF9F5;border-color:#E8DFCE">
-                <div class="grid grid-cols-2 gap-x-3 gap-y-2">
+                <div class="grid grid-cols-2 gap-x-3 gap-y-2.5 items-center">
                   <div class="flex items-center gap-1.5">${icoUser}<span><strong class="text-slate-900">${L('العميل:', 'Customer:')}</strong> ${esc(o.customerName)}</span></div>
                   <div class="flex items-center gap-1.5">${icoPhone}<span><strong class="text-slate-900">${L('رقم الجوال:', 'Phone:')}</strong> <span dir="ltr" class="inline-block">${esc(o.customerPhone || '—')}</span></span></div>
                   <div class="flex items-center gap-1.5">${icoCal}<span><strong class="text-slate-900">${L('التاريخ:', 'Date:')}</strong> ${fmtDate(o.createdAt)}</span></div>
-                  <div class="flex items-center gap-1.5">${icoCard}<span><strong class="text-slate-900">${L('الدفع:', 'Payment:')}</strong> ${PAYMENT_TYPE_LABELS[o.paymentType]} (${PAYMENT_METHOD_LABELS[o.paymentMethod] || o.paymentMethod})</span></div>
+                  <div class="flex items-center gap-1.5">${icoCard}<span><strong class="text-slate-900">${L('الدفع:', 'Payment:')}</strong> ${PAYMENT_METHOD_LABELS[o.paymentMethod] || o.paymentMethod}</span></div>
                 </div>
                 ${o.status === 'quote' && o.quoteValidDays > 0 ? `<div class="font-bold text-violet-700 pt-1 border-t" style="border-color:#E8DFCE"><strong>${L('العرض ساري إلى:', 'Valid until:')}</strong> ${fmtDate(new Date(new Date(o.createdAt).getTime() + o.quoteValidDays * 86400000).toISOString())} (${o.quoteValidDays} ${L('أيام', 'days')})</div>` : ''}
               </div>

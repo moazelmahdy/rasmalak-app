@@ -284,9 +284,9 @@ export default function OrderDetailScreen() {
                 </View>
                 <View style={styles.infoItem}>
                   <CreditCard size={13} color="#64748B" />
-                  <Text style={[styles.infoLine, { flex: 1 }]}>
+                  <Text style={[styles.infoLine, { flex: 1 }]} numberOfLines={1}>
                     <Text style={{ fontWeight: '800', color: '#0F172A' }}>{tr(language, 'الدفع: ', 'Payment: ')}</Text>
-                    {getPaymentTypeLabel(order.paymentType, language)} ({getPaymentMethodLabel(order.paymentMethod, language)})
+                    {getPaymentMethodLabel(order.paymentMethod, language)}
                   </Text>
                 </View>
               </View>

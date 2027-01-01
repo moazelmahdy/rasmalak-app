@@ -172,7 +172,7 @@ export function buildReceiptHtml(params: {
         </div>
         <div class="meta-item">
           <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
-          <span><strong>الدفع:</strong> ${escapeHtml(PAYMENT_TYPE_LABELS[order.paymentType])} (${escapeHtml(PAYMENT_METHOD_LABELS[order.paymentMethod])})</span>
+          <span><strong>الدفع:</strong> ${escapeHtml(PAYMENT_METHOD_LABELS[order.paymentMethod])}</span>
         </div>
         ${order.status === 'quote' && order.quoteValidDays && order.quoteValidDays > 0
           ? `<div style="grid-column:1 / -1;color:#7C3AED;font-weight:700;font-size:12px;"><strong>العرض ساري إلى:</strong> ${escapeHtml(formatShortDate(new Date(new Date(order.createdAt).getTime() + order.quoteValidDays * 86400000).toISOString()))} (${order.quoteValidDays} أيام)</div>`
