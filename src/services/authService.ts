@@ -253,3 +253,94 @@ export async function syncCloudProStatus(): Promise<{
     return { synced: false, isPro: settings.isProSubscribed, proExpiresAt: null };
   }
 }
+
+export async function updateMerchantPassword(newPassword: string): Promise<AuthResult> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return { success: false, message: NOT_CONFIGURED_MSG };
+
+  if (!newPassword || newPassword.length < 6) {
+    return {
+      success: false,
+      message: 'كلمة السر الجديدة يجب أن لا تقل عن 6 حروف أو أرقام.',
+    };
+  }
+
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) {
+    return { success: false, message: error.message || 'تعذر تحديث كلمة السر.' };
+  }
+
+  return {
+    success: true,
+    message: 'تم تعديل كلمة السر بنجاح.',
+  };
+}
+
+export async function sendPasswordResetEmail(email: string): Promise<AuthResult> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return { success: false, message: NOT_CONFIGURED_MSG };
+
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail) {
+    return { success: false, message: 'اكتب بريدك الإلكتروني أولاً.' };
+  }
+
+  const redirectTo = Linking.createURL('auth/callback', { scheme: 'rasmalak' });
+  const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, { redirectTo });
+  if (error) {
+    return { success: false, message: error.message || 'تعذر إرسال رابط إعادة التعيين.' };
+  }
+
+  return {
+    success: true,
+    message: 'تم إرسال رابط إعادة تعيين كلمة السر إلى بريدك الإلكتروني.',
+  };
+}
+
+export async function deleteMerchantAccount(): Promise<AuthResult> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return { success: false, message: NOT_CONFIGURED_MSG };
+
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const userId = sessionData.session?.user?.id;
+    if (!userId) {
+      return { success: false, message: 'سجّل الدخول بحسابك أولاً لإتمام الحذف.' };
+    }
+
+    // Best-effort cleanup of cloud rows visible to the user
+    try {
+      await supabase.from('merchant_backups').delete().eq('user_id', userId);
+      await supabase.from('merchant_push_tokens').delete().eq('user_id', userId);
+    } catch {
+      // ignore if tables are empty or not created yet
+    }
+
+    // Permanently delete the auth user via secure RPC (cascades to merchant_profiles)
+    const { error } = await supabase.rpc('delete_my_account');
+    if (error) {
+      return {
+        success: false,
+        message:
+          'تم مسح نسختك السحابية، لكن لإتمام حذف الحساب نهائياً تأكد من تشغيل دالة delete_my_account أو راسلنا على rasmalak.app@gmail.com.',
+      };
+    }
+
+    await supabase.auth.signOut().catch(() => undefined);
+    await updateStoreSettings({
+      accountEmail: null,
+      accountUserId: null,
+      lastBackupAt: null,
+    });
+
+    return {
+      success: true,
+      message: 'تم حذف حسابك ونسختك السحابية نهائياً.',
+    };
+  } catch (err) {
+    return {
+      success: false,
+      message: err instanceof Error ? err.message : 'تعذر حذف الحساب.',
+    };
+  }
+}

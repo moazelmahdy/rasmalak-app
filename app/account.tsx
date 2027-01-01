@@ -15,19 +15,26 @@ import {
   CloudDownload,
   CloudUpload,
   FileJson,
+  KeyRound,
   LogOut,
   RefreshCw,
   ShieldCheck,
+  Trash2,
   UserCheck,
 } from 'lucide-react-native';
+import { AppModal } from '@/components/AppModal';
 import { CARD_ELEVATION, RADIUS, SPACING } from '@/config/theme';
 import { useApp } from '@/context/AppContext';
+import { clearAllBusinessData } from '@/db/seedDemoData';
 import {
+  deleteMerchantAccount,
+  sendPasswordResetEmail,
   signInWithEmail,
   signInWithOAuth,
   signOutMerchant,
   signUpWithEmail,
   syncCloudProStatus,
+  updateMerchantPassword,
 } from '@/services/authService';
 import {
   restoreCloudBackup,
@@ -46,6 +53,9 @@ export default function AccountScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
+  const [pwdModalOpen, setPwdModalOpen] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
 
   const isSignedIn = Boolean(settings?.accountEmail || settings?.accountUserId);
 
@@ -177,6 +187,120 @@ export default function AccountScreen() {
           onPress: async () => {
             await signOutMerchant();
             await saveSettings({ accountEmail: null, accountUserId: null });
+          },
+        },
+      ]
+    );
+  };
+
+  const handleChangePassword = async () => {
+    if (newPassword.length < 6) {
+      Alert.alert(
+        tr(language, 'تنبيه', 'Notice'),
+        tr(
+          language,
+          'كلمة السر الجديدة يجب أن لا تقل عن 6 حروف أو أرقام.',
+          'New password must be at least 6 characters.'
+        )
+      );
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      Alert.alert(
+        tr(language, 'تنبيه', 'Notice'),
+        tr(language, 'كلمتا السر غير متطابقتين.', 'Passwords do not match.')
+      );
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await updateMerchantPassword(newPassword);
+      Alert.alert(
+        res.success ? tr(language, 'تم التعديل', 'Updated') : tr(language, 'تنبيه', 'Notice'),
+        res.message
+      );
+      if (res.success) {
+        setNewPassword('');
+        setConfirmPassword('');
+        setPwdModalOpen(false);
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    if (!email.trim()) {
+      Alert.alert(
+        tr(language, 'اكتب بريدك الإلكتروني', 'Enter your email'),
+        tr(
+          language,
+          'اكتب إيميل حسابك في خانة البريد الإلكتروني أولاً ثم اضغط «نسيت كلمة السر».',
+          'Enter your email address in the email field first, then tap Forgot Password.'
+        )
+      );
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await sendPasswordResetEmail(email);
+      Alert.alert(
+        res.success ? tr(language, 'تم الإرسال', 'Sent') : tr(language, 'تنبيه', 'Notice'),
+        res.message
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      tr(language, 'حذف الحساب نهائياً', 'Delete Account Permanently'),
+      tr(
+        language,
+        'سيتم حذف حسابك السحابي وجميع نسخك الاحتياطية نهائياً ولا يمكن التراجع. هل تريد أيضاً مسح بيانات المتجر من هذا الجهاز؟',
+        'Your cloud account and all cloud backups will be permanently deleted. Do you also want to wipe local store data from this device?'
+      ),
+      [
+        { text: tr(language, 'إلغاء', 'Cancel'), style: 'cancel' },
+        {
+          text: tr(language, 'حذف الحساب فقط', 'Cloud Account Only'),
+          style: 'destructive',
+          onPress: async () => {
+            setBusy(true);
+            try {
+              const res = await deleteMerchantAccount();
+              if (res.success) {
+                await saveSettings({ accountEmail: null, accountUserId: null, lastBackupAt: null });
+              }
+              Alert.alert(
+                res.success ? tr(language, 'تم الحذف', 'Deleted') : tr(language, 'تنبيه', 'Notice'),
+                res.message
+              );
+            } finally {
+              setBusy(false);
+            }
+          },
+        },
+        {
+          text: tr(language, 'حذف الحساب + بيانات الجهاز', 'Delete Account & Local Data'),
+          style: 'destructive',
+          onPress: async () => {
+            setBusy(true);
+            try {
+              const res = await deleteMerchantAccount();
+              if (res.success) {
+                await clearAllBusinessData();
+                await saveSettings({ accountEmail: null, accountUserId: null, lastBackupAt: null });
+                triggerRefresh();
+              }
+              Alert.alert(
+                res.success ? tr(language, 'تم الحذف', 'Deleted') : tr(language, 'تنبيه', 'Notice'),
+                res.message
+              );
+            } finally {
+              setBusy(false);
+            }
           },
         },
       ]
@@ -329,10 +453,48 @@ export default function AccountScreen() {
               </Text>
             </Pressable>
 
+            <Pressable
+              onPress={() => {
+                setNewPassword('');
+                setConfirmPassword('');
+                setPwdModalOpen(true);
+              }}
+              disabled={busy}
+              style={[
+                styles.secondaryBtn,
+                { backgroundColor: colors.surfaceAlt, borderColor: colors.borderStrong },
+                busy && { opacity: 0.6 },
+              ]}
+            >
+              <KeyRound size={16} color={colors.textSecondary} />
+              <Text style={[styles.secondaryBtnText, { color: colors.text }]}>
+                {tr(language, 'تعديل كلمة السر', 'Change Password')}
+              </Text>
+            </Pressable>
+
             <Pressable onPress={handleSignOut} style={styles.logoutBtn}>
               <LogOut size={16} color={colors.danger} />
               <Text style={[styles.logoutText, { color: colors.danger }]}>
                 {tr(language, 'تسجيل الخروج (البيانات المحلية هتفضل موجودة)', 'Sign Out (local data stays safe)')}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={handleDeleteAccount}
+              disabled={busy}
+              style={[
+                styles.logoutBtn,
+                {
+                  borderTopWidth: 1,
+                  borderTopColor: colors.border,
+                  paddingTop: 12,
+                  marginTop: 2,
+                },
+              ]}
+            >
+              <Trash2 size={15} color={colors.danger} />
+              <Text style={[styles.logoutText, { color: colors.danger }]}>
+                {tr(language, 'حذف الحساب نهائياً', 'Delete Account Permanently')}
               </Text>
             </Pressable>
           </View>
@@ -454,6 +616,18 @@ export default function AccountScreen() {
                     : tr(language, 'إنشاء حساب تاجر جديد', 'Create Merchant Account')}
               </Text>
             </Pressable>
+
+            {mode === 'signin' ? (
+              <Pressable
+                onPress={handleForgotPassword}
+                disabled={busy}
+                style={{ alignItems: 'center', paddingVertical: 4 }}
+              >
+                <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary }}>
+                  {tr(language, 'نسيت كلمة السر؟', 'Forgot password?')}
+                </Text>
+              </Pressable>
+            ) : null}
           </View>
         )}
 
@@ -483,6 +657,52 @@ export default function AccountScreen() {
           </Pressable>
         </View>
       </ScrollView>
+
+      <AppModal
+        visible={pwdModalOpen}
+        title={tr(language, 'تعديل كلمة السر', 'Change Password')}
+        onClose={() => setPwdModalOpen(false)}
+      >
+        <View style={styles.field}>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            {tr(language, 'كلمة السر الجديدة (6 حروف على الأقل)', 'New password (min 6 chars)')}
+          </Text>
+          <TextInput
+            value={newPassword}
+            onChangeText={setNewPassword}
+            secureTextEntry
+            placeholder="••••••••"
+            placeholderTextColor={colors.textMuted}
+            style={inputStyle}
+          />
+        </View>
+
+        <View style={styles.field}>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            {tr(language, 'تأكيد كلمة السر الجديدة', 'Confirm new password')}
+          </Text>
+          <TextInput
+            value={confirmPassword}
+            onChangeText={setConfirmPassword}
+            secureTextEntry
+            placeholder="••••••••"
+            placeholderTextColor={colors.textMuted}
+            style={inputStyle}
+          />
+        </View>
+
+        <Pressable
+          onPress={handleChangePassword}
+          disabled={busy}
+          style={[styles.primaryBtn, { backgroundColor: colors.primary }, busy && { opacity: 0.6 }]}
+        >
+          <Text style={[styles.primaryBtnText, { color: colors.textInverse }]}>
+            {busy
+              ? tr(language, 'جاري الحفظ...', 'Saving...')
+              : tr(language, 'حفظ كلمة السر الجديدة', 'Save New Password')}
+          </Text>
+        </Pressable>
+      </AppModal>
     </KeyboardAvoidingView>
   );
 }

@@ -133,3 +133,23 @@ create policy "merchants_delete_own_push_tokens"
 
 grant select, insert, update, delete on public.merchant_push_tokens to authenticated;
 
+-- دالة حذف الحساب نهائياً (مطلوبة لقبول التطبيق في Google Play و App Store)
+-- تحذف فقط حساب المستخدم الحالي المسجّل دخوله، وتحذف تلقائياً ملفه ونسخه الاحتياطية ومعرفات الإشعارات.
+create or replace function public.delete_my_account()
+returns void
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then
+    raise exception 'Not authenticated';
+  end if;
+  delete from auth.users where id = v_uid;
+end;
+$$;
+
+revoke all on function public.delete_my_account() from public;
+grant execute on function public.delete_my_account() to authenticated;
