@@ -31,9 +31,8 @@ import {
 import { tr } from '@/utils/i18n';
 
 const TEMPLATES: { id: InvoiceTemplateId; label: string; labelEn: string; proOnly?: boolean }[] = [
-  { id: 'whatsapp_card', label: 'بطاقة واتساب', labelEn: 'WhatsApp Card' },
-  { id: 'boutique', label: 'فاخر بوتيك', labelEn: 'Boutique', proOnly: true },
-  { id: 'corporate', label: 'رسمي شركات', labelEn: 'Corporate', proOnly: true },
+  { id: 'whatsapp_card', label: 'مودرن ناعم', labelEn: 'Modern Soft' },
+  { id: 'corporate', label: 'رسمي تنفيذي', labelEn: 'Executive Formal' },
 ];
 
 export default function OrderDetailScreen() {
@@ -88,11 +87,18 @@ export default function OrderDetailScreen() {
   const showLogo = allowCustomBranding && Boolean(settings.logoUri);
   const qrValue = resolveStoreQrValue(settings);
 
-  const isBoutique = template === 'boutique';
-  const isCorporate = template === 'corporate';
+  const isExecutive = template === 'corporate';
 
-  const headerBg = isBoutique ? '#1E293B' : isCorporate ? brandColor : '#E6F7F5';
-  const headerText = template === 'whatsapp_card' ? '#0F172A' : '#FFFFFF';
+  const statusMeta =
+    order.status === 'returned'
+      ? { label: tr(language, 'مرتجع', 'Returned'), color: '#B91C1C', bg: '#FEF2F2' }
+      : order.status === 'quote'
+        ? { label: tr(language, 'عرض سعر', 'Price Quote'), color: '#7C3AED', bg: '#F5F3FF' }
+        : order.remainingAmount <= 0
+          ? { label: tr(language, 'مدفوع بالكامل', 'Paid in Full'), color: '#15803D', bg: '#DCFCE7' }
+          : order.paidAmount > 0
+            ? { label: tr(language, 'مدفوع جزئياً', 'Partially Paid'), color: '#B45309', bg: '#FEF3C7' }
+            : { label: tr(language, 'آجل', 'Credit'), color: '#B45309', bg: '#FEF3C7' };
 
   const handleSelectTemplate = (tpl: (typeof TEMPLATES)[number]) => {
     if (tpl.proOnly && !subscription?.limits.allowedTemplates.includes(tpl.id)) {
@@ -166,12 +172,14 @@ export default function OrderDetailScreen() {
     );
   };
 
+  const storeInitial = (settings.storeName || 'R').trim().charAt(0).toUpperCase();
+
   return (
     <ScrollView
       contentContainerStyle={[styles.scroll, { backgroundColor: colors.bg }]}
       style={{ backgroundColor: colors.bg }}
     >
-      {/* اختيار القالب */}
+      {/* اختيار القالب (خياران احترافيان فقط) */}
       <View style={styles.tplRow}>
         {TEMPLATES.map((tpl) => {
           const active = template === tpl.id;
@@ -193,7 +201,7 @@ export default function OrderDetailScreen() {
                   { color: active ? colors.textInverse : colors.textSecondary },
                 ]}
               >
-                {tpl.label}
+                {tr(language, tpl.label, tpl.labelEn)}
               </Text>
             </Pressable>
           );
@@ -208,27 +216,63 @@ export default function OrderDetailScreen() {
           styles.receiptCard,
           CARD_ELEVATION,
           {
-            borderColor: isBoutique ? '#D97706' : isCorporate ? brandColor : '#CBD5E1',
-            borderWidth: isBoutique ? 2 : 1,
-            borderRadius: isCorporate ? 10 : 18,
+            borderColor: isExecutive ? '#CBD5E1' : '#E2E8F0',
+            borderWidth: 1,
+            borderRadius: isExecutive ? 16 : 22,
           },
         ]}
       >
-        {isBoutique ? (
-          <View style={[styles.boutiqueHeader, { backgroundColor: headerBg }]}>
-            {showLogo && settings.logoUri ? (
-              <Image source={{ uri: settings.logoUri }} style={styles.boutiqueLogo} />
-            ) : null}
-            <Text style={styles.boutiqueStore}>{settings.storeName}</Text>
-            <Text style={styles.boutiqueMeta}>
-              {order.status === 'quote'
-                ? tr(language, 'عرض سعر تجاري', 'Price Quote')
-                : tr(language, 'إيصال طلب تجاري', 'Order Receipt')}{' '}
-              • #{order.orderNumber}
-            </Text>
-            <View style={styles.boutiqueStamp}>
-              <Text style={styles.boutiqueStampText}>
-                {getOrderStatusLabel(order.status, language)}
+        {isExecutive ? (
+          <View
+            style={[
+              styles.receiptHeader,
+              {
+                backgroundColor: '#0F172A',
+                borderBottomWidth: 3.5,
+                borderBottomColor: '#D4AF37',
+                paddingVertical: 20,
+              },
+            ]}
+          >
+            <View style={styles.headerBrandRow}>
+              {showLogo && settings.logoUri ? (
+                <Image
+                  source={{ uri: settings.logoUri }}
+                  style={[styles.headerLogo, { borderColor: 'rgba(212,175,55,0.65)' }]}
+                />
+              ) : (
+                <View style={[styles.monogramBox, { backgroundColor: 'rgba(255,255,255,0.12)' }]}>
+                  <Text style={styles.monogramText}>{storeInitial}</Text>
+                </View>
+              )}
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.storeName, { color: '#FFFFFF' }]}>{settings.storeName}</Text>
+                <View
+                  style={{
+                    alignSelf: 'flex-start',
+                    marginTop: 5,
+                    paddingHorizontal: 10,
+                    paddingVertical: 3,
+                    borderRadius: RADIUS.full,
+                    backgroundColor: 'rgba(20,184,166,0.22)',
+                    borderWidth: 1,
+                    borderColor: 'rgba(45,212,191,0.45)',
+                  }}
+                >
+                  <Text style={{ fontSize: 10, fontWeight: '800', color: '#99F6E4' }}>
+                    {order.status === 'quote'
+                      ? tr(language, 'عرض سعر', 'Price Quote')
+                      : tr(language, 'إيصال استلام', 'Receipt')}
+                  </Text>
+                </View>
+              </View>
+            </View>
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text style={{ fontSize: 18, fontWeight: '900', color: '#FFFFFF' }}>
+                #{order.orderNumber}
+              </Text>
+              <Text style={{ fontSize: 10, fontWeight: '700', color: '#CBD5E1', marginTop: 3 }}>
+                {statusMeta.label}
               </Text>
             </View>
           </View>
@@ -237,9 +281,13 @@ export default function OrderDetailScreen() {
             style={[
               styles.receiptHeader,
               {
-                backgroundColor: headerBg,
-                borderBottomWidth: template === 'whatsapp_card' ? 2 : 0,
-                borderBottomColor: '#0F766E',
+                backgroundColor: '#FFFFFF',
+                borderTopWidth: 6,
+                borderTopColor: brandColor,
+                borderBottomWidth: 1,
+                borderBottomColor: '#E2E8F0',
+                paddingTop: 18,
+                paddingBottom: 14,
               },
             ]}
           >
@@ -247,33 +295,38 @@ export default function OrderDetailScreen() {
               {showLogo && settings.logoUri ? (
                 <Image
                   source={{ uri: settings.logoUri }}
-                  style={[
-                    styles.headerLogo,
-                    { borderColor: isCorporate ? 'rgba(255,255,255,0.45)' : '#0F766E' },
-                  ]}
+                  style={[styles.headerLogo, { borderColor: '#CCFBF1' }]}
                 />
-              ) : null}
+              ) : (
+                <View style={[styles.monogramBox, { backgroundColor: brandColor }]}>
+                  <Text style={styles.monogramText}>{storeInitial}</Text>
+                </View>
+              )}
               <View style={{ flex: 1 }}>
-                <Text style={[styles.storeName, { color: headerText }]}>{settings.storeName}</Text>
-                <Text style={[styles.docMeta, { color: headerText, opacity: 0.88 }]}>
+                <Text style={[styles.storeName, { color: '#0F172A' }]}>{settings.storeName}</Text>
+                <Text style={[styles.docMeta, { color: '#64748B' }]}>
                   {order.status === 'quote'
                     ? tr(language, 'عرض سعر تجاري', 'Price Quote')
-                    : tr(language, 'إيصال طلب تجاري', 'Order Receipt')}{' '}
-                  • #{order.orderNumber}
+                    : tr(language, 'إيصال طلب', 'Order Receipt')}
                 </Text>
               </View>
             </View>
-            <View
-              style={[
-                styles.stamp,
-                {
-                  backgroundColor: isCorporate ? 'rgba(255,255,255,0.2)' : '#0F766E',
-                  borderColor: isCorporate ? 'rgba(255,255,255,0.4)' : '#0F766E',
-                  borderRadius: isCorporate ? 6 : RADIUS.full,
-                },
-              ]}
-            >
-              <Text style={styles.stampText}>{getOrderStatusLabel(order.status, language)}</Text>
+            <View style={{ alignItems: 'flex-end', gap: 5 }}>
+              <Text style={{ fontSize: 13, fontWeight: '800', color: '#475569' }}>
+                #{order.orderNumber}
+              </Text>
+              <View
+                style={{
+                  backgroundColor: statusMeta.bg,
+                  paddingHorizontal: 10,
+                  paddingVertical: 4,
+                  borderRadius: RADIUS.full,
+                }}
+              >
+                <Text style={{ fontSize: 10, fontWeight: '800', color: statusMeta.color }}>
+                  {statusMeta.label}
+                </Text>
+              </View>
             </View>
           </View>
         )}
@@ -283,21 +336,21 @@ export default function OrderDetailScreen() {
             <View style={{ gap: 6 }}>
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <Text style={[styles.infoLine, { flex: 1 }]}>
-                  <Text style={{ fontWeight: '800' }}>{tr(language, 'العميل: ', 'Customer: ')}</Text>
+                  <Text style={{ fontWeight: '800', color: '#0F172A' }}>{tr(language, 'العميل: ', 'Customer: ')}</Text>
                   {order.customerName}
                 </Text>
                 <Text style={[styles.infoLine, { flex: 1 }]}>
-                  <Text style={{ fontWeight: '800' }}>{tr(language, 'رقم الجوال: ', 'Phone: ')}</Text>
+                  <Text style={{ fontWeight: '800', color: '#0F172A' }}>{tr(language, 'رقم الجوال: ', 'Phone: ')}</Text>
                   {order.customerPhone || '—'}
                 </Text>
               </View>
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <Text style={[styles.infoLine, { flex: 1 }]}>
-                  <Text style={{ fontWeight: '800' }}>{tr(language, 'التاريخ: ', 'Date: ')}</Text>
+                  <Text style={{ fontWeight: '800', color: '#0F172A' }}>{tr(language, 'التاريخ: ', 'Date: ')}</Text>
                   {formatShortDate(order.createdAt, language)}
                 </Text>
                 <Text style={[styles.infoLine, { flex: 1 }]}>
-                  <Text style={{ fontWeight: '800' }}>{tr(language, 'الدفع: ', 'Payment: ')}</Text>
+                  <Text style={{ fontWeight: '800', color: '#0F172A' }}>{tr(language, 'الدفع: ', 'Payment: ')}</Text>
                   {getPaymentTypeLabel(order.paymentType, language)} ({getPaymentMethodLabel(order.paymentMethod, language)})
                 </Text>
               </View>
@@ -320,19 +373,26 @@ export default function OrderDetailScreen() {
             style={[
               styles.tableHeader,
               {
-                backgroundColor: isBoutique ? '#FFFBEB' : isCorporate ? '#E2E8F0' : '#F1F5F9',
-                borderBottomWidth: isBoutique ? 1.5 : 1,
-                borderBottomColor: isBoutique ? '#F59E0B' : '#CBD5E1',
+                backgroundColor: isExecutive ? '#F1F5F9' : 'transparent',
+                borderBottomWidth: isExecutive ? 1.5 : 1,
+                borderBottomColor: isExecutive ? '#CBD5E1' : '#E2E8F0',
+                borderRadius: isExecutive ? RADIUS.sm : 0,
               },
             ]}
           >
             <Text style={[styles.th, { flex: 2 }]}>{tr(language, 'الصنف', 'Item')}</Text>
-            <Text style={[styles.th, { flex: 0.7, textAlign: 'center' }]}>{tr(language, 'كمية', 'Qty')}</Text>
+            <Text style={[styles.th, { flex: 0.7, textAlign: 'center' }]}>{tr(language, 'الكمية', 'Qty')}</Text>
             <Text style={[styles.th, { flex: 1.2, textAlign: 'left' }]}>{tr(language, 'الإجمالي', 'Total')}</Text>
           </View>
 
           {(order.items ?? []).map((item) => (
-            <View key={item.id} style={styles.tableRow}>
+            <View
+              key={item.id}
+              style={[
+                styles.tableRow,
+                { borderStyle: isExecutive ? 'solid' : 'dashed' },
+              ]}
+            >
               <View style={{ flex: 2 }}>
                 <Text style={styles.tdName}>{item.itemName}</Text>
                 <Text style={styles.tdSub}>
@@ -351,50 +411,65 @@ export default function OrderDetailScreen() {
             <StoreQrCode
               value={qrValue}
               imageUri={settings.qrImageUri}
-              size={74}
+              size={72}
               label={settings.qrLabel || tr(language, 'امسح للتواصل', 'Scan to connect')}
             />
 
-            <View
-              style={[
-                styles.totalsBox,
-                isBoutique && { backgroundColor: '#FFFBEB', borderColor: '#FCD34D' },
-              ]}
-            >
-              <View style={styles.totRow}>
-                <Text style={styles.totLabel}>{tr(language, 'الفرعي', 'Subtotal')}</Text>
+            <View style={{ flex: 1, gap: 4 }}>
+              <View style={[styles.totRow, { paddingHorizontal: 4 }]}>
+                <Text style={styles.totLabel}>{tr(language, 'المجموع الفرعي', 'Subtotal')}</Text>
                 <Text style={styles.totVal}>{formatMoney(order.subtotal, currency)}</Text>
               </View>
               {order.discount > 0 ? (
-                <View style={styles.totRow}>
+                <View style={[styles.totRow, { paddingHorizontal: 4 }]}>
                   <Text style={styles.totLabel}>{tr(language, 'الخصم', 'Discount')}</Text>
                   <Text style={styles.totVal}>- {formatMoney(order.discount, currency)}</Text>
                 </View>
               ) : null}
               {order.shippingFee > 0 ? (
-                <View style={styles.totRow}>
+                <View style={[styles.totRow, { paddingHorizontal: 4 }]}>
                   <Text style={styles.totLabel}>{tr(language, 'الشحن', 'Shipping')}</Text>
                   <Text style={styles.totVal}>{formatMoney(order.shippingFee, currency)}</Text>
                 </View>
               ) : null}
-              <View style={[styles.totRow, styles.totGrandRow]}>
-                <Text style={styles.totGrandLabel}>{tr(language, 'الإجمالي', 'Total')}</Text>
+              <View
+                style={[
+                  styles.totRow,
+                  {
+                    backgroundColor: isExecutive ? '#0F172A' : '#E6F7F5',
+                    borderRadius: 10,
+                    paddingHorizontal: 10,
+                    paddingVertical: 8,
+                    marginVertical: 4,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.totGrandLabel,
+                    { color: isExecutive ? '#FFFFFF' : '#0F172A' },
+                  ]}
+                >
+                  {isExecutive
+                    ? tr(language, 'الإجمالي المطلوب', 'Total Due')
+                    : tr(language, 'الإجمالي', 'Total')}
+                </Text>
                 <Text
                   style={[
                     styles.totGrandVal,
-                    { color: isBoutique ? '#92400E' : brandColor },
+                    { color: isExecutive ? '#FFFFFF' : brandColor },
                   ]}
                 >
                   {formatMoney(order.totalAmount, currency)}
                 </Text>
               </View>
-              <View style={styles.totRow}>
+              <View style={[styles.totRow, { paddingHorizontal: 4 }]}>
                 <Text style={styles.totLabel}>{tr(language, 'المدفوع', 'Paid')}</Text>
                 <Text style={[styles.totVal, { color: '#15803D' }]}>
                   {formatMoney(order.paidAmount, currency)}
                 </Text>
               </View>
-              <View style={styles.totRow}>
+              <View style={[styles.totRow, { paddingHorizontal: 4 }]}>
                 <Text style={styles.totLabel}>{tr(language, 'المتبقي', 'Remaining')}</Text>
                 <Text style={[styles.totVal, { color: '#B91C1C' }]}>
                   {formatMoney(order.remainingAmount, currency)}
@@ -402,38 +477,6 @@ export default function OrderDetailScreen() {
               </View>
             </View>
           </View>
-
-          {(() => {
-            const stamp =
-              order.status === 'returned'
-                ? { label: tr(language, 'مرتجع', 'Returned'), color: '#B91C1C', bg: '#FEF2F2' }
-                : order.status === 'quote'
-                  ? { label: tr(language, 'عرض سعر', 'Price Quote'), color: '#7C3AED', bg: '#F5F3FF' }
-                  : order.remainingAmount <= 0
-                    ? { label: tr(language, 'تم الدفع بالكامل ✓', 'Paid in Full ✓'), color: '#15803D', bg: '#F0FDF4' }
-                    : order.paidAmount > 0
-                      ? { label: tr(language, 'تم الدفع جزئياً', 'Partially Paid'), color: '#B45309', bg: '#FFFBEB' }
-                      : { label: tr(language, 'آجل / غير مدفوع', 'Credit / Unpaid'), color: '#B45309', bg: '#FFFBEB' };
-            return (
-              <View style={{ alignItems: 'flex-start', marginTop: 4 }}>
-                <View
-                  style={{
-                    borderWidth: 2,
-                    borderColor: stamp.color,
-                    backgroundColor: stamp.bg,
-                    borderRadius: 8,
-                    paddingHorizontal: 14,
-                    paddingVertical: 6,
-                    transform: [{ rotate: '-2deg' }],
-                  }}
-                >
-                  <Text style={{ color: stamp.color, fontSize: 13, fontWeight: '900' }}>
-                    {stamp.label}
-                  </Text>
-                </View>
-              </View>
-            );
-          })()}
 
           {order.refundPolicyText || (settings.returnPolicyEnabled && settings.returnPolicy) ? (
             <View style={styles.policyBox}>
@@ -541,7 +584,15 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   headerBrandRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  headerLogo: { width: 46, height: 46, borderRadius: 10, borderWidth: 1.5 },
+  headerLogo: { width: 46, height: 46, borderRadius: 12, borderWidth: 1.5 },
+  monogramBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  monogramText: { color: '#FFFFFF', fontSize: 18, fontWeight: '900' },
   storeName: { fontSize: 18, fontWeight: '900' },
   docMeta: { fontSize: 11, fontWeight: '600', marginTop: 2 },
   stamp: {
