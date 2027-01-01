@@ -89,3 +89,7 @@ create policy "merchants_delete_own_backup"
   on public.merchant_backups
   for delete
   using (auth.uid() = user_id);
+
+grant usage on schema public to authenticated;
+grant select, insert, update on public.merchant_profiles to authenticated;
+grant select, insert, update, delete on public.merchant_backups to authenticated;
