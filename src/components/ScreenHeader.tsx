@@ -126,7 +126,7 @@ export function ScreenHeader({ title, subtitle, rightSlot }: ScreenHeaderProps) 
         <Pressable
           onPress={() => router.push('/settings')}
           style={[styles.iconBtn, { backgroundColor: colors.headerControlBg }]}
-          accessibilityLabel="الإعدادات"
+          accessibilityLabel={tr(language, 'الإعدادات', 'Settings')}
         >
           <Settings size={18} color={colors.headerText} />
         </Pressable>

@@ -5,12 +5,13 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppProvider, useApp } from '@/context/AppContext';
 import { OnboardingModal } from '@/components/OnboardingModal';
+import { tr } from '@/utils/i18n';
 import { ensureRTL } from '@/utils/rtl';
 
 ensureRTL();
 
 function RootNavigator() {
-  const { ready, error, colors, isDark } = useApp();
+  const { ready, error, colors, isDark, language } = useApp();
 
   useEffect(() => {
     ensureRTL();
@@ -19,7 +20,9 @@ function RootNavigator() {
   if (error) {
     return (
       <View style={[styles.center, { backgroundColor: colors.bg }]}>
-        <Text style={[styles.errorTitle, { color: colors.danger }]}>تعذر تشغيل التطبيق</Text>
+        <Text style={[styles.errorTitle, { color: colors.danger }]}>
+          {tr(language, 'تعذر تشغيل التطبيق', 'Could not start the app')}
+        </Text>
         <Text style={[styles.errorDesc, { color: colors.textSecondary }]}>{error}</Text>
       </View>
     );
@@ -29,7 +32,9 @@ function RootNavigator() {
     return (
       <View style={[styles.center, { backgroundColor: colors.headerBg }]}>
         <ActivityIndicator size="large" color={colors.primaryLight} />
-        <Text style={[styles.loadingText, { color: colors.headerText }]}>جاري تجهيز راس مالك...</Text>
+        <Text style={[styles.loadingText, { color: colors.headerText }]}>
+          {tr(language, 'جاري تجهيز راس مالك...', 'Preparing RasMalak...')}
+        </Text>
       </View>
     );
   }
@@ -48,7 +53,7 @@ function RootNavigator() {
           name="order/[id]"
           options={{
             headerShown: true,
-            title: 'تفاصيل ومعاينة الإيصال',
+            title: tr(language, 'تفاصيل ومعاينة الإيصال', 'Receipt Details & Preview'),
             headerTitleAlign: 'center',
             headerTintColor: colors.headerText,
             headerStyle: { backgroundColor: colors.headerBg },
@@ -59,7 +64,7 @@ function RootNavigator() {
           name="settings"
           options={{
             headerShown: true,
-            title: 'إعدادات المتجر والباقة',
+            title: tr(language, 'إعدادات المتجر والباقة', 'Store & Plan Settings'),
             headerTitleAlign: 'center',
             headerTintColor: colors.headerText,
             headerStyle: { backgroundColor: colors.headerBg },
@@ -70,7 +75,7 @@ function RootNavigator() {
           name="account"
           options={{
             headerShown: true,
-            title: 'حساب التاجر والنسخ الاحتياطي',
+            title: tr(language, 'حساب التاجر والنسخ الاحتياطي', 'Account & Backup'),
             headerTitleAlign: 'center',
             headerTintColor: colors.headerText,
             headerStyle: { backgroundColor: colors.headerBg },

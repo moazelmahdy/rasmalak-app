@@ -176,17 +176,23 @@ export function PricingCalculatorModal({
             {tr(language, 'نقطة التعادل (عدد القطع)', 'Break-even Units')}
           </Text>
           <Text style={[styles.rowVal, styles.bold, { color: colors.primary }]}>
-            {calc.breakEvenUnits !== null ? `${calc.breakEvenUnits} قطعة` : 'سعر البيع أقل من التكلفة'}
+            {calc.breakEvenUnits !== null
+              ? tr(language, `${calc.breakEvenUnits} قطعة`, `${calc.breakEvenUnits} pcs`)
+              : tr(language, 'سعر البيع أقل من التكلفة', 'Price below cost')}
           </Text>
         </View>
         {calc.breakEvenRevenue !== null ? (
           <View style={styles.row}>
-            <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>مبيعات التعادل المطلوبة</Text>
+            <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>
+              {tr(language, 'مبيعات التعادل المطلوبة', 'Break-even Revenue')}
+            </Text>
             <Text style={[styles.rowVal, { color: colors.text }]}>{formatMoney(calc.breakEvenRevenue, currency)}</Text>
           </View>
         ) : null}
         <View style={styles.row}>
-          <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>سعر مقترح لهامش 35%</Text>
+          <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>
+            {tr(language, 'سعر مقترح لهامش 35%', 'Suggested Price (35% Margin)')}
+          </Text>
           <Text style={[styles.rowVal, { color: colors.text }]}>{formatMoney(calc.suggested35Margin, currency)}</Text>
         </View>
       </View>

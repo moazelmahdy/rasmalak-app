@@ -14,27 +14,34 @@ import { useApp } from '@/context/AppContext';
 import type { CustomerSegmentFilter } from '@/db/repositories/customersRepo';
 import { openWhatsAppMessage } from '@/services/whatsapp';
 import type { CustomerWithMetrics } from '@/types/models';
+import { tr } from '@/utils/i18n';
 
-const SEGMENTS: { key: CustomerSegmentFilter; label: string }[] = [
-  { key: 'all', label: 'كل العملاء' },
-  { key: 'vip', label: 'VIP' },
-  { key: 'dormant', label: 'غايبين +45ي' },
-  { key: 'credit', label: 'عليهم آجل' },
-  { key: 'returns', label: 'مرتجعات' },
+const SEGMENTS: { key: CustomerSegmentFilter; ar: string; en: string }[] = [
+  { key: 'all', ar: 'كل العملاء', en: 'All Customers' },
+  { key: 'vip', ar: 'VIP', en: 'VIP' },
+  { key: 'dormant', ar: 'غايبين +45ي', en: 'Inactive 45d+' },
+  { key: 'credit', ar: 'عليهم آجل', en: 'With Credit Due' },
+  { key: 'returns', ar: 'مرتجعات', en: 'Returns' },
 ];
 
-const QUICK_TEMPLATES: { label: string; body: string }[] = [
+const QUICK_TEMPLATES: { arLabel: string; enLabel: string; arBody: string; enBody: string }[] = [
   {
-    label: 'عرض خاص',
-    body: 'أهلاً {الاسم}، عاملين خصم خاص لعملائنا المميزين في {المتجر} لفترة محدودة! تحب تشوف التفاصيل؟',
+    arLabel: 'عرض خاص',
+    enLabel: 'Special Offer',
+    arBody: 'أهلاً {الاسم}، عاملين خصم خاص لعملائنا المميزين في {المتجر} لفترة محدودة! تحب تشوف التفاصيل؟',
+    enBody: 'Hi {name}, we have a special limited-time discount for our valued customers at {store}! Would you like the details?',
   },
   {
-    label: 'رجوع غايبين',
-    body: 'وحشتنا يا {الاسم}! نزلنا تشكيلة جديدة في {المتجر} وفيه كود خصم بسيط ليك لو حابب تطلب.',
+    arLabel: 'رجوع غايبين',
+    enLabel: 'Win Back',
+    arBody: 'وحشتنا يا {الاسم}! نزلنا تشكيلة جديدة في {المتجر} وفيه كود خصم بسيط ليك لو حابب تطلب.',
+    enBody: 'We missed you {name}! We just launched new arrivals at {store} and have a small discount code if you would like to order.',
   },
   {
-    label: 'منتج جديد',
-    body: 'مساء الخير {الاسم}، وصلنا منتج جديد في {المتجر} وحبينا نبلغك أول واحد قبل ما يخلص!',
+    arLabel: 'منتج جديد',
+    enLabel: 'New Arrival',
+    arBody: 'مساء الخير {الاسم}، وصلنا منتج جديد في {المتجر} وحبينا نبلغك أول واحد قبل ما يخلص!',
+    enBody: 'Hello {name}, a new product just arrived at {store} and we wanted to let you know first before it sells out!',
   },
 ];
 
@@ -49,12 +56,15 @@ export function WhatsAppCampaignModal({
   onClose,
   customers,
 }: WhatsAppCampaignModalProps) {
-  const { settings, colors } = useApp();
-  const storeName = settings?.storeName ?? 'المتجر';
+  const { settings, colors, language } = useApp();
+  const isEn = language === 'en';
+  const storeName = settings?.storeName ?? tr(language, 'المتجر', 'Store');
   const currency = settings?.currency ?? 'EGP';
 
   const [segment, setSegment] = useState<CustomerSegmentFilter>('all');
-  const [message, setMessage] = useState(QUICK_TEMPLATES[0].body);
+  const [message, setMessage] = useState(
+    isEn ? QUICK_TEMPLATES[0].enBody : QUICK_TEMPLATES[0].arBody
+  );
   const [queueMode, setQueueMode] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [sentCount, setSentCount] = useState(0);
@@ -70,10 +80,14 @@ export function WhatsAppCampaignModal({
     });
   }, [customers, segment]);
 
+  const nameToken = isEn ? '{name}' : '{الاسم}';
+
   const personalize = (name: string) =>
     message
       .replace(/\{الاسم\}/g, name)
-      .replace(/\{المتجر\}/g, storeName);
+      .replace(/\{name\}/gi, name)
+      .replace(/\{المتجر\}/g, storeName)
+      .replace(/\{store\}/gi, storeName);
 
   const resetAndClose = () => {
     setQueueMode(false);
@@ -84,11 +98,21 @@ export function WhatsAppCampaignModal({
 
   const handleStart = () => {
     if (recipients.length === 0) {
-      Alert.alert('لا يوجد عملاء بأرقام', 'الشريحة المختارة مفيهاش عملاء عندهم رقم تليفون مسجّل.');
+      Alert.alert(
+        tr(language, 'لا يوجد عملاء بأرقام', 'No customers with phone numbers'),
+        tr(
+          language,
+          'الشريحة المختارة مفيهاش عملاء عندهم رقم تليفون مسجّل.',
+          'The selected segment has no customers with a saved phone number.'
+        )
+      );
       return;
     }
     if (!message.trim()) {
-      Alert.alert('اكتب الرسالة', 'اكتب نص رسالة الحملة الأول.');
+      Alert.alert(
+        tr(language, 'اكتب الرسالة', 'Enter message'),
+        tr(language, 'اكتب نص رسالة الحملة الأول.', 'Please enter the campaign message first.')
+      );
       return;
     }
     setCurrentIndex(0);
@@ -119,17 +143,25 @@ export function WhatsAppCampaignModal({
   return (
     <AppModal
       visible={visible}
-      title="حملة واتساب سريعة"
+      title={tr(language, 'حملة واتساب سريعة', 'Quick WhatsApp Campaign')}
       onClose={resetAndClose}
     >
       {!queueMode ? (
         <View style={{ gap: SPACING.md }}>
-          <Text style={[styles.hint, { color: colors.textMuted }]}>
-            اختار الشريحة واكتب رسالة واحدة فيها {'{الاسم}'}، والتطبيق هيجهزها لك واحد ورا التاني عبر واتساب العادي (بدون أي اشتراك ميتا).
+          <Text style={[styles.hint, { color: colors.textMuted, textAlign: isEn ? 'left' : 'right' }]}>
+            {tr(
+              language,
+              'اختار الشريحة واكتب رسالة واحدة فيها {الاسم}، والتطبيق هيجهزها لك واحد ورا التاني عبر واتساب العادي (بدون أي اشتراك ميتا).',
+              'Choose a segment and write one message with {name}. The app will prepare it one by one via regular WhatsApp (no Meta subscription needed).'
+            )}
           </Text>
 
-          <Text style={[styles.label, { color: colors.textSecondary }]}>
-            الشريحة المستهدفة ({recipients.length} عميل برقم)
+          <Text style={[styles.label, { color: colors.textSecondary, textAlign: isEn ? 'left' : 'right' }]}>
+            {tr(
+              language,
+              `الشريحة المستهدفة (${recipients.length} عميل برقم)`,
+              `Target segment (${recipients.length} with phone)`
+            )}
           </Text>
           <View style={styles.chipWrap}>
             {SEGMENTS.map((seg) => {
@@ -149,7 +181,7 @@ export function WhatsAppCampaignModal({
                       { color: active ? colors.textInverse : colors.textSecondary },
                     ]}
                   >
-                    {seg.label}
+                    {tr(language, seg.ar, seg.en)}
                   </Text>
                 </Pressable>
               );
@@ -158,21 +190,25 @@ export function WhatsAppCampaignModal({
 
           <View style={styles.chipWrap}>
             <Pressable
-              onPress={() => setMessage((m) => `${m} {الاسم}`)}
+              onPress={() => setMessage((m) => `${m} ${nameToken}`)}
               style={[
                 styles.varChip,
                 { backgroundColor: colors.primarySoft, borderColor: colors.primaryLight },
               ]}
             >
-              <Text style={[styles.varChipText, { color: colors.primary }]}>+ إدراج {'{الاسم}'}</Text>
+              <Text style={[styles.varChipText, { color: colors.primary }]}>
+                {tr(language, '+ إدراج {الاسم}', '+ Insert {name}')}
+              </Text>
             </Pressable>
             {QUICK_TEMPLATES.map((tpl) => (
               <Pressable
-                key={tpl.label}
-                onPress={() => setMessage(tpl.body)}
+                key={tpl.enLabel}
+                onPress={() => setMessage(isEn ? tpl.enBody : tpl.arBody)}
                 style={[styles.tplChip, { backgroundColor: colors.surfaceAlt }]}
               >
-                <Text style={[styles.chipText, { color: colors.textSecondary }]}>{tpl.label}</Text>
+                <Text style={[styles.chipText, { color: colors.textSecondary }]}>
+                  {tr(language, tpl.arLabel, tpl.enLabel)}
+                </Text>
               </Pressable>
             ))}
           </View>
@@ -182,7 +218,7 @@ export function WhatsAppCampaignModal({
             onChangeText={setMessage}
             multiline
             numberOfLines={4}
-            placeholder="اكتب نص الرسالة..."
+            placeholder={tr(language, 'اكتب نص الرسالة...', 'Write your message...')}
             placeholderTextColor={colors.textMuted}
             style={[
               styles.textarea,
@@ -190,6 +226,7 @@ export function WhatsAppCampaignModal({
                 backgroundColor: colors.surfaceAlt,
                 borderColor: colors.borderStrong,
                 color: colors.text,
+                textAlign: isEn ? 'left' : 'right',
               },
             ]}
           />
@@ -201,10 +238,14 @@ export function WhatsAppCampaignModal({
                 { backgroundColor: colors.successBg, borderColor: colors.success },
               ]}
             >
-              <Text style={[styles.previewTitle, { color: colors.success }]}>
-                معاينة لأول عميل ({recipients[0].name}):
+              <Text style={[styles.previewTitle, { color: colors.success, textAlign: isEn ? 'left' : 'right' }]}>
+                {tr(
+                  language,
+                  `معاينة لأول عميل (${recipients[0].name}):`,
+                  `Preview for first customer (${recipients[0].name}):`
+                )}
               </Text>
-              <Text style={[styles.previewBody, { color: colors.text }]}>
+              <Text style={[styles.previewBody, { color: colors.text, textAlign: isEn ? 'left' : 'right' }]}>
                 {personalize(recipients[0].name)}
               </Text>
             </View>
@@ -216,29 +257,45 @@ export function WhatsAppCampaignModal({
           >
             <Play size={16} color={colors.textInverse} />
             <Text style={[styles.primaryBtnText, { color: colors.textInverse }]}>
-              ابدأ الإرسال ({recipients.length} عميل)
+              {tr(
+                language,
+                `ابدأ الإرسال (${recipients.length} عميل)`,
+                `Start Sending (${recipients.length})`
+              )}
             </Text>
           </Pressable>
         </View>
       ) : isFinished ? (
         <View style={styles.doneBox}>
           <CheckCircle2 size={46} color={colors.success} />
-          <Text style={[styles.doneTitle, { color: colors.text }]}>خلصت الحملة بنجاح!</Text>
+          <Text style={[styles.doneTitle, { color: colors.text }]}>
+            {tr(language, 'خلصت الحملة بنجاح!', 'Campaign completed!')}
+          </Text>
           <Text style={[styles.hint, { color: colors.textMuted, textAlign: 'center' }]}>
-            فتحت واتساب لـ {sentCount} عميل من أصل {recipients.length}.
+            {tr(
+              language,
+              `فتحت واتساب لـ ${sentCount} عميل من أصل ${recipients.length}.`,
+              `Opened WhatsApp for ${sentCount} of ${recipients.length} customers.`
+            )}
           </Text>
           <Pressable
             onPress={resetAndClose}
             style={[styles.primaryBtn, { backgroundColor: colors.primary, width: '100%' }]}
           >
-            <Text style={[styles.primaryBtnText, { color: colors.textInverse }]}>إغلاق</Text>
+            <Text style={[styles.primaryBtnText, { color: colors.textInverse }]}>
+              {tr(language, 'إغلاق', 'Close')}
+            </Text>
           </Pressable>
         </View>
       ) : (
         <View style={{ gap: SPACING.md }}>
           <View style={styles.progressHeader}>
             <Text style={[styles.label, { color: colors.text }]}>
-              العميل {currentIndex + 1} من {recipients.length}
+              {tr(
+                language,
+                `العميل ${currentIndex + 1} من ${recipients.length}`,
+                `Customer ${currentIndex + 1} of ${recipients.length}`
+              )}
             </Text>
             <Text style={[styles.label, { color: colors.primary }]}>{progressPct}%</Text>
           </View>
@@ -257,9 +314,13 @@ export function WhatsAppCampaignModal({
               { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
             ]}
           >
-            <Text style={[styles.queueName, { color: colors.text }]}>{currentCustomer?.name}</Text>
-            <Text style={[styles.hint, { color: colors.textMuted }]}>{currentCustomer?.phone}</Text>
-            <Text style={[styles.previewBody, { color: colors.text, marginTop: 8 }]}>
+            <Text style={[styles.queueName, { color: colors.text, textAlign: isEn ? 'left' : 'right' }]}>
+              {currentCustomer?.name}
+            </Text>
+            <Text style={[styles.hint, { color: colors.textMuted, textAlign: isEn ? 'left' : 'right' }]}>
+              {currentCustomer?.phone}
+            </Text>
+            <Text style={[styles.previewBody, { color: colors.text, marginTop: 8, textAlign: isEn ? 'left' : 'right' }]}>
               {currentCustomer ? personalize(currentCustomer.name) : ''}
             </Text>
           </View>
@@ -270,7 +331,7 @@ export function WhatsAppCampaignModal({
           >
             <MessageCircle size={17} color="#FFFFFF" />
             <Text style={[styles.primaryBtnText, { color: '#FFFFFF' }]}>
-              إرسال عبر واتساب والتالي
+              {tr(language, 'إرسال عبر واتساب والتالي', 'Send via WhatsApp & Next')}
             </Text>
           </Pressable>
 
@@ -279,7 +340,9 @@ export function WhatsAppCampaignModal({
             style={[styles.skipBtn, { backgroundColor: colors.surfaceAlt }]}
           >
             <SkipForward size={15} color={colors.textSecondary} />
-            <Text style={[styles.chipText, { color: colors.textSecondary }]}>تخطي هذا العميل</Text>
+            <Text style={[styles.chipText, { color: colors.textSecondary }]}>
+              {tr(language, 'تخطي هذا العميل', 'Skip this customer')}
+            </Text>
           </Pressable>
         </View>
       )}

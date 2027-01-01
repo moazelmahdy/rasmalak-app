@@ -12,6 +12,7 @@ import {
 import { X } from 'lucide-react-native';
 import { RADIUS, SPACING } from '@/config/theme';
 import { useApp } from '@/context/AppContext';
+import { tr } from '@/utils/i18n';
 
 interface AppModalProps {
   visible: boolean;
@@ -21,7 +22,7 @@ interface AppModalProps {
 }
 
 export function AppModal({ visible, title, onClose, children }: AppModalProps) {
-  const { colors } = useApp();
+  const { colors, language } = useApp();
 
   return (
     <Modal
@@ -46,7 +47,7 @@ export function AppModal({ visible, title, onClose, children }: AppModalProps) {
             <Pressable
               onPress={onClose}
               style={[styles.closeBtn, { backgroundColor: colors.surfaceAlt }]}
-              accessibilityLabel="إغلاق"
+              accessibilityLabel={tr(language, 'إغلاق', 'Close')}
             >
               <X size={18} color={colors.textSecondary} />
             </Pressable>
