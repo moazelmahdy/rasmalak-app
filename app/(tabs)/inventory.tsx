@@ -765,7 +765,7 @@ export default function InventoryScreen() {
         })()}
 
         <View style={styles.field}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>كود / SKU (اختياري)</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>كود المنتج (اختياري)</Text>
           <TextInput
             value={sku}
             onChangeText={setSku}
@@ -872,7 +872,7 @@ export default function InventoryScreen() {
         ) : null}
 
         <View style={styles.field}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>كود / SKU (اختياري)</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>كود المنتج (اختياري)</Text>
           <TextInput
             value={editSku}
             onChangeText={setEditSku}
