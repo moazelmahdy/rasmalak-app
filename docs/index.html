@@ -1318,7 +1318,7 @@
             <div class="p-4 space-y-3">
               <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1 text-slate-700">
                 <div><strong>العميل:</strong> ${esc(o.customerName)} ${o.customerPhone ? `(${esc(o.customerPhone)})` : ''}</div>
-                <div><strong>التاريخ:</strong> ${fmtDate(o.createdAt)} • <strong>الدفع:</strong> ${PAYMENT_TYPE_LABELS[o.paymentType]}</div>
+                <div><strong>التاريخ:</strong> ${fmtDate(o.createdAt)} • <strong>الدفع:</strong> ${PAYMENT_TYPE_LABELS[o.paymentType]} (${PAYMENT_METHOD_LABELS[o.paymentMethod] || o.paymentMethod})</div>
                 ${o.status === 'quote' && o.quoteValidDays > 0 ? `<div class="font-bold text-violet-700"><strong>العرض ساري إلى:</strong> ${fmtDate(new Date(new Date(o.createdAt).getTime() + o.quoteValidDays * 86400000).toISOString())} (${o.quoteValidDays} أيام)</div>` : ''}
               </div>
               <div class="border border-slate-200 rounded-xl overflow-hidden">
@@ -1555,7 +1555,7 @@
           if (p) { p.stockQty = Math.max(0, p.stockQty - it.quantity); state.stockMovements.push({ id: state.nextIds.movement++, productId: p.id, productName: p.name, movementType: 'sale', quantityDelta: -it.quantity, unitCost: it.unitCost, note: `طلب #${num}`, createdAt: o.createdAt }); }
         }
       }
-      ui.draft = { isQuote: false, customerId: null, customerName: '', customerPhone: '', cart: [], paymentType: 'full', paymentMethod: 'cash', deposit: '', shipping: '0', discount: '0', quoteValidity: false, quoteValidDays: '7', paymentDueDate: '', voucherId: null };
+      ui.draft = { isQuote: false, customerId: null, customerName: '', customerPhone: '', cart: [], paymentType: 'full', paymentMethod: 'cash', deposit: '', shipping: '', discount: '', quoteValidity: false, quoteValidDays: '', paymentDueDate: '', voucherId: null, refundPolicyType: 'store', refundUntilDate: '', refundCustomText: '' };
       showToast(`تم حفظ السجل #${num}`);
       openOrderDetail(o.id);
     }
