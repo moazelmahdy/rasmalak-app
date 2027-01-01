@@ -252,13 +252,30 @@ export default function OrderDetailScreen() {
 
         <View style={styles.receiptBody}>
           <View style={styles.infoBox}>
-            <Text style={styles.infoLine}>العميل: {order.customerName}</Text>
-            {order.customerPhone ? (
-              <Text style={styles.infoLine}>الهاتف: {order.customerPhone}</Text>
-            ) : null}
-            <Text style={styles.infoLine}>التاريخ: {formatShortDate(order.createdAt)}</Text>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={styles.infoLine}>
+                  <Text style={{ fontWeight: '800' }}>العميل: </Text>
+                  {order.customerName}
+                </Text>
+                <Text style={styles.infoLine}>
+                  <Text style={{ fontWeight: '800' }}>رقم الجوال: </Text>
+                  {order.customerPhone || '—'}
+                </Text>
+              </View>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={styles.infoLine}>
+                  <Text style={{ fontWeight: '800' }}>التاريخ: </Text>
+                  {formatShortDate(order.createdAt)}
+                </Text>
+                <Text style={styles.infoLine}>
+                  <Text style={{ fontWeight: '800' }}>الدفع: </Text>
+                  {PAYMENT_TYPE_LABELS[order.paymentType]} ({PAYMENT_METHOD_LABELS[order.paymentMethod]})
+                </Text>
+              </View>
+            </View>
             {order.status === 'quote' && order.quoteValidDays && order.quoteValidDays > 0 ? (
-              <Text style={[styles.infoLine, { color: '#7C3AED', fontWeight: '700' }]}>
+              <Text style={[styles.infoLine, { color: '#7C3AED', fontWeight: '700', marginTop: 4 }]}>
                 العرض ساري إلى:{' '}
                 {formatShortDate(
                   new Date(
@@ -268,9 +285,6 @@ export default function OrderDetailScreen() {
                 ({order.quoteValidDays} أيام)
               </Text>
             ) : null}
-            <Text style={styles.infoLine}>
-              الدفع: {PAYMENT_TYPE_LABELS[order.paymentType]} ({PAYMENT_METHOD_LABELS[order.paymentMethod]})
-            </Text>
           </View>
 
           <View

@@ -134,7 +134,7 @@ export function buildReceiptHtml(params: {
       <div class="meta">
         <div class="meta-col">
           <p><strong>العميل:</strong> ${escapeHtml(order.customerName)}</p>
-          <p><strong>الهاتف:</strong> ${escapeHtml(order.customerPhone || '—')}</p>
+          <p><strong>رقم الجوال:</strong> ${escapeHtml(order.customerPhone || '—')}</p>
         </div>
         <div class="meta-col">
           <p><strong>التاريخ:</strong> ${escapeHtml(formatShortDate(order.createdAt))}</p>

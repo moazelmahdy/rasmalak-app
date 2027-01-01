@@ -1316,10 +1316,14 @@
           <div class="bg-white text-slate-900 overflow-hidden shadow-md" style="border:${isBoutique ? '2px solid #D97706' : `1px solid ${isCorp ? brand : '#CBD5E1'}`};border-radius:${isCorp ? '10px' : '18px'}">
             ${headerBlock}
             <div class="p-4 space-y-3">
-              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1 text-slate-700">
-                <div><strong>العميل:</strong> ${esc(o.customerName)} ${o.customerPhone ? `(${esc(o.customerPhone)})` : ''}</div>
-                <div><strong>التاريخ:</strong> ${fmtDate(o.createdAt)} • <strong>الدفع:</strong> ${PAYMENT_TYPE_LABELS[o.paymentType]} (${PAYMENT_METHOD_LABELS[o.paymentMethod] || o.paymentMethod})</div>
-                ${o.status === 'quote' && o.quoteValidDays > 0 ? `<div class="font-bold text-violet-700"><strong>العرض ساري إلى:</strong> ${fmtDate(new Date(new Date(o.createdAt).getTime() + o.quoteValidDays * 86400000).toISOString())} (${o.quoteValidDays} أيام)</div>` : ''}
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700 space-y-1.5">
+                <div class="grid grid-cols-2 gap-x-3 gap-y-1.5">
+                  <div><strong>العميل:</strong> ${esc(o.customerName)}</div>
+                  <div><strong>التاريخ:</strong> ${fmtDate(o.createdAt)}</div>
+                  <div><strong>رقم الجوال:</strong> <span dir="ltr" class="inline-block">${esc(o.customerPhone || '—')}</span></div>
+                  <div><strong>الدفع:</strong> ${PAYMENT_TYPE_LABELS[o.paymentType]} (${PAYMENT_METHOD_LABELS[o.paymentMethod] || o.paymentMethod})</div>
+                </div>
+                ${o.status === 'quote' && o.quoteValidDays > 0 ? `<div class="font-bold text-violet-700 pt-1 border-t border-slate-200"><strong>العرض ساري إلى:</strong> ${fmtDate(new Date(new Date(o.createdAt).getTime() + o.quoteValidDays * 86400000).toISOString())} (${o.quoteValidDays} أيام)</div>` : ''}
               </div>
               <div class="border border-slate-200 rounded-xl overflow-hidden">
                 <div class="grid grid-cols-12 px-3 py-2 text-xs font-extrabold text-slate-700" style="background:${isBoutique ? '#FFFBEB' : '#E2E8F0'}">
