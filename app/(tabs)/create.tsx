@@ -44,10 +44,13 @@ import type {
 } from '@/types/models';
 import {
   formatMoney,
+  getPaymentMethodLabel,
+  getPaymentTypeLabel,
   PAYMENT_METHOD_LABELS,
   PAYMENT_TYPE_LABELS,
   parseAmount,
 } from '@/utils/format';
+import { tr } from '@/utils/i18n';
 
 interface CartLine {
   product: Product;
@@ -67,7 +70,7 @@ const PAYMENT_METHODS: PaymentMethod[] = [
 export default function CreateOrderScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ customerId?: string }>();
-  const { settings, subscription, colors, refreshTick, triggerRefresh } = useApp();
+  const { settings, subscription, colors, refreshTick, triggerRefresh, language } = useApp();
   const currency = settings?.currency ?? 'EGP';
 
   const [isQuote, setIsQuote] = useState(false);
@@ -384,8 +387,8 @@ export default function CreateOrderScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <ScreenHeader
-          title="طلب أو عرض سعر جديد"
-          subtitle="خصم تلقائي من المخزون للمنتجات فقط"
+          title={tr(language, 'طلب أو عرض سعر جديد', 'New Order or Quote')}
+          subtitle={tr(language, 'خصم تلقائي من المخزون للمنتجات فقط', 'Auto stock deduction for products')}
         />
 
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
@@ -407,7 +410,7 @@ export default function CreateOrderScreen() {
                   { color: !isQuote ? colors.textInverse : colors.textSecondary },
                 ]}
               >
-                طلب جديد
+                {tr(language, 'طلب جديد', 'New Order')}
               </Text>
             </Pressable>
             <Pressable
@@ -426,7 +429,7 @@ export default function CreateOrderScreen() {
                   { color: isQuote ? colors.textInverse : colors.textSecondary },
                 ]}
               >
-                عرض سعر
+                {tr(language, 'عرض سعر', 'Price Quote')}
               </Text>
             </Pressable>
           </View>
@@ -434,14 +437,18 @@ export default function CreateOrderScreen() {
           {/* بيانات العميل */}
           <View style={cardStyle}>
             <View style={styles.cardHeader}>
-              <Text style={[styles.cardTitle, { color: colors.text }]}>بيانات العميل</Text>
+              <Text style={[styles.cardTitle, { color: colors.text }]}>
+                {tr(language, 'بيانات العميل', 'Customer Details')}
+              </Text>
               {customers.length > 0 ? (
                 <Pressable
                   onPress={() => setCustomerPickerOpen(true)}
                   style={[styles.pickBtn, { backgroundColor: colors.primarySoft }]}
                 >
                   <UserPlus size={14} color={colors.primary} />
-                  <Text style={[styles.pickBtnText, { color: colors.primary }]}>اختر من عملائك</Text>
+                  <Text style={[styles.pickBtnText, { color: colors.primary }]}>
+                    {tr(language, 'اختر من عملائك', 'Pick Customer')}
+                  </Text>
                 </Pressable>
               ) : null}
             </View>
@@ -450,7 +457,11 @@ export default function CreateOrderScreen() {
               <View style={[styles.returnWarning, { backgroundColor: colors.dangerBg }]}>
                 <AlertTriangle size={16} color={colors.danger} />
                 <Text style={[styles.returnWarningText, { color: colors.danger }]}>
-                  تنبيه: العميل ده عنده {selectedCustomer.returnCount} مرتجعات سابقة! يُنصح بأخذ عربون قبل الشحن.
+                  {tr(
+                    language,
+                    `تنبيه: العميل ده عنده ${selectedCustomer.returnCount} مرتجعات سابقة! يُنصح بأخذ عربون قبل الشحن.`,
+                    `Alert: This customer has ${selectedCustomer.returnCount} previous returns. Consider taking a deposit.`
+                  )}
                 </Text>
               </View>
             ) : null}
@@ -463,14 +474,14 @@ export default function CreateOrderScreen() {
                   setSelectedCustomer(null);
                 }
               }}
-              placeholder="اسم العميل *"
+              placeholder={tr(language, 'اسم العميل *', 'Customer Name *')}
               placeholderTextColor={colors.textMuted}
               style={inputStyle}
             />
             <TextInput
               value={customerPhone}
               onChangeText={setCustomerPhone}
-              placeholder="رقم التليفون / الواتساب"
+              placeholder={tr(language, 'رقم التليفون / الواتساب', 'Phone / WhatsApp')}
               placeholderTextColor={colors.textMuted}
               keyboardType="phone-pad"
               style={inputStyle}
@@ -481,7 +492,7 @@ export default function CreateOrderScreen() {
           <View style={cardStyle}>
             <View style={styles.cardHeader}>
               <Text style={[styles.cardTitle, { color: colors.text }]}>
-                اختر الأصناف ({products.length})
+                {tr(language, `اختر الأصناف (${products.length})`, `Select Items (${products.length})`)}
               </Text>
               <Pressable
                 onPress={openQuickAdd}
@@ -489,7 +500,7 @@ export default function CreateOrderScreen() {
               >
                 <Plus size={14} color={colors.primary} />
                 <Text style={[styles.pickBtnText, { color: colors.primary }]}>
-                  منتج/خدمة سريعة
+                  {tr(language, 'منتج/خدمة سريعة', 'Quick Add')}
                 </Text>
               </Pressable>
             </View>
