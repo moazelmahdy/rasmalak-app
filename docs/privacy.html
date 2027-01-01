@@ -218,8 +218,8 @@
       </div>
 
       <section>
-        <h2>1. البيانات المخزنة محلياً على جهازك (Offline-first)</h2>
-        <p>يعمل تطبيق «راس مالك» بشكل أساسي بدون إنترنت، ويحفظ بيانات متجرك داخل قاعدة بيانات محلية (SQLite) على هاتفك فقط، وتشمل:</p>
+        <h2>1. البيانات المخزنة محلياً على جهازك</h2>
+        <p>يعمل تطبيق «راس مالك» بشكل أساسي بدون إنترنت، ويحفظ بيانات متجرك في تخزين محلي آمن على هاتفك فقط، وتشمل:</p>
         <ul>
           <li>المنتجات والخدمات والأسعار والكميات وحركات المخزون.</li>
           <li>الطلبات وعروض الأسعار وبنود الفواتير.</li>
@@ -230,20 +230,20 @@
 
       <section>
         <h2>2. حساب التاجر وتسجيل الدخول الاختياري</h2>
-        <p>يمكنك استخدام التطبيق دون إنشاء حساب. وفي حال اختيارك ربط حساب تاجر عبر البريد الإلكتروني وكلمة المرور أو باستخدام <strong>تسجيل الدخول بحساب Google</strong> عبر خدمة <strong>Supabase Auth</strong>:</p>
+        <p>يمكنك استخدام التطبيق دون إنشاء حساب. وفي حال اختيارك ربط حساب تاجر عبر البريد الإلكتروني وكلمة المرور أو باستخدام <strong>تسجيل الدخول بحساب Google</strong>:</p>
         <ul>
-          <li>نجمع <strong>عنوان البريد الإلكتروني</strong> و<strong>معرّف الحساب الفريد (User ID)</strong> فقط لأغراض تسجيل الدخول، التحقق من حالة الاشتراك، وحفظ نسختك الاحتياطية.</li>
+          <li>نجمع <strong>عنوان البريد الإلكتروني</strong> و<strong>معرّف الحساب الفريد</strong> فقط لأغراض تسجيل الدخول، التحقق من حالة الاشتراك، وحفظ نسختك الاحتياطية.</li>
           <li><strong>لا نصل أبداً</strong> إلى رسائل Gmail أو ملفات Google Drive أو جهات الاتصال أو أي خدمات أخرى مرتبطة بحسابك في Google.</li>
         </ul>
       </section>
 
       <section>
-        <h2>3. النسخ الاحتياطي السحابي والحماية (Supabase)</h2>
+        <h2>3. النسخ الاحتياطي السحابي والحماية</h2>
         <p>عند تفعيلك لخيار رفع النسخة الاحتياطية إلى السحابة:</p>
         <ul>
-          <li>تُحفظ <strong>آخر نسخة نصية ورقمية فقط</strong> (بدون صور منتجات) في جدول <code>merchant_backups</code> على خوادم Supabase.</li>
-          <li>تُنقل البيانات عبر اتصال مشفر ببروتوكول <strong>HTTPS/TLS</strong>.</li>
-          <li>البيانات معزولة تماماً على مستوى قاعدة البيانات باستخدام سياسات الأمان <strong>PostgreSQL Row Level Security (RLS)</strong> وفق الشرط <code>auth.uid() = user_id</code>، بحيث لا يمكن لأي مستخدم الاطلاع على بيانات مستخدم آخر أو تعديلها.</li>
+          <li>تُحفظ <strong>آخر نسخة نصية ورقمية فقط</strong> (بدون صور منتجات) على خوادم سحابية آمنة ومشفّرة.</li>
+          <li>تُنقل البيانات عبر اتصال مشفّر وآمن.</li>
+          <li>البيانات معزولة تماماً لكل تاجر، بحيث لا يمكن لأي مستخدم الاطلاع على بيانات مستخدم آخر أو تعديلها.</li>
         </ul>
       </section>
 
@@ -253,10 +253,10 @@
       </section>
 
       <section>
-        <h2>5. خدمات الطرف الثالث المستخدمة</h2>
-        <p>يعتمد التطبيق عند الحاجة على الخدمات التالية فقط، ولكل منها سياسة خصوصيتها الخاصة:</p>
+        <h2>5. مزودو الخدمة الخارجيون</h2>
+        <p>يعتمد التطبيق عند الحاجة على مزودي خدمة موثوقين فقط، ولكل منهم سياسة خصوصيته الخاصة:</p>
         <ul>
-          <li><strong>Supabase:</strong> لإدارة حسابات التجار، حالة باقة Pro، والنسخ الاحتياطي السحابي الاختياري.</li>
+          <li><strong>مزودو الاستضافة السحابية والمصادقة الموثوقون:</strong> لإدارة حسابات التجار، حالة باقة Pro، والنسخ الاحتياطي السحابي الاختياري.</li>
           <li><strong>Google Sign-In:</strong> خيار اختياري لتسجيل الدخول السريع بحساب Google.</li>
           <li><strong>Google Play / Apple App Store:</strong> لإدارة الاشتراكات والمدفوعات عند الاشتراك عبر المتجر.</li>
         </ul>
@@ -266,7 +266,7 @@
         <h2>6. حقوقك وحذف الحساب والبيانات</h2>
         <p>لك الحق الكامل في التحكم ببياناتك وحذفها في أي وقت:</p>
         <ul>
-          <li><strong>البيانات المحلية على الجهاز:</strong> يمكنك حذف بيانات المتجر من إعدادات التطبيق أو حذف التطبيق من جهازك لإزالة قاعدة البيانات المحلية بالكامل.</li>
+          <li><strong>البيانات المحلية على الجهاز:</strong> يمكنك حذف بيانات المتجر من إعدادات التطبيق أو حذف التطبيق من جهازك لإزالة البيانات المحلية بالكامل.</li>
           <li><strong>البيانات السحابية وحذف الحساب:</strong> يمكنك تسجيل الخروج من شاشة «حساب التاجر»، ولطلب الحذف النهائي لحسابك السحابي ونسختك الاحتياطية يمكنك فتح طلب عبر صفحة الدعم الرسمية:
             <a class="inline-link" href="https://github.com/moazelmahdy/rasmalak-app/issues" target="_blank" rel="noopener noreferrer">github.com/moazelmahdy/rasmalak-app/issues</a>.
           </li>
@@ -283,11 +283,11 @@
         <p><strong>Effective / Last updated:</strong> January 1, 2027</p>
         <p><strong>RasMalak (راس مالك)</strong> is an offline-first business management app for small merchants and online sellers.</p>
         <ul>
-          <li><strong>Local Storage:</strong> Your products, orders, quotes, customers, expenses, loyalty points/vouchers, and store settings are stored locally on your device using SQLite.</li>
-          <li><strong>Optional Sign-In:</strong> You can optionally sign in using Email/Password or Google Sign-In (via Supabase Auth). We only store your email address and unique user ID. We never access Gmail, Google Drive, or any other Google services.</li>
-          <li><strong>Optional Cloud Backup:</strong> If you enable cloud backup, only your latest text/numeric snapshot (no product photos) is stored in Supabase (<code>merchant_backups</code>), transmitted over HTTPS, and isolated per user via PostgreSQL Row Level Security (<code>auth.uid() = user_id</code>).</li>
+          <li><strong>Local Storage:</strong> Your products, orders, quotes, customers, expenses, loyalty points/vouchers, and store settings are stored securely on your device.</li>
+          <li><strong>Optional Sign-In:</strong> You can optionally sign in using Email/Password or Google Sign-In. We only store your email address and unique account ID. We never access Gmail, Google Drive, or any other Google services.</li>
+          <li><strong>Optional Cloud Backup:</strong> If you enable cloud backup, only your latest text/numeric snapshot (no product photos) is stored on encrypted cloud servers, transmitted over a secure connection, and strictly isolated per merchant account.</li>
           <li><strong>No Data Selling:</strong> We never sell or share your personal or store data with advertisers or third parties.</li>
-          <li><strong>Third-Party Services:</strong> Supabase (optional auth, backup &amp; Pro status), Google Sign-In (optional), and Google Play / Apple App Store (store subscriptions).</li>
+          <li><strong>Third-Party Services:</strong> Trusted cloud hosting &amp; authentication providers (for optional sign-in, backup &amp; Pro status), Google Sign-In (optional), and Google Play / Apple App Store (store subscriptions).</li>
           <li><strong>Data &amp; Account Deletion:</strong> Delete local data in-app or by uninstalling the app. To request permanent deletion of your cloud account and backup, submit a request via our support page: <a class="inline-link" href="https://github.com/moazelmahdy/rasmalak-app/issues" target="_blank" rel="noopener noreferrer">github.com/moazelmahdy/rasmalak-app/issues</a>.</li>
         </ul>
       </div>
