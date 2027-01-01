@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Alert,
   Image,
@@ -15,6 +15,7 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import {
+  Bell,
   ChevronLeft,
   Crown,
   Database,
@@ -37,6 +38,14 @@ import { LEGAL_RECEIPT_NOTICE, PLAN_CONFIG } from '@/config/plans';
 import { BRAND_COLOR_PRESETS, CARD_ELEVATION, RADIUS, SPACING } from '@/config/theme';
 import { useApp } from '@/context/AppContext';
 import { clearAllBusinessData, seedDemoData } from '@/db/seedDemoData';
+import {
+  checkLowStockNotification,
+  getNotificationPrefs,
+  registerRemotePushToken,
+  saveNotificationPrefs,
+  syncDuePaymentNotifications,
+  type NotificationPrefs,
+} from '@/services/notifications';
 import { restoreProPurchases } from '@/services/subscriptions';
 import { parseAmount } from '@/utils/format';
 import { tr } from '@/utils/i18n';
@@ -81,6 +90,25 @@ export default function SettingsScreen() {
   );
   const [loyaltyEditing, setLoyaltyEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [notifPrefs, setNotifPrefs] = useState<NotificationPrefs>({
+    dueRemindersEnabled: true,
+    lowStockAlertsEnabled: true,
+    announcementsEnabled: true,
+  });
+
+  useEffect(() => {
+    void getNotificationPrefs().then(setNotifPrefs);
+  }, []);
+
+  const toggleNotifPref = async (key: keyof NotificationPrefs, value: boolean) => {
+    const next = await saveNotificationPrefs({ [key]: value });
+    setNotifPrefs(next);
+    if (value) {
+      if (key === 'dueRemindersEnabled') void syncDuePaymentNotifications();
+      if (key === 'lowStockAlertsEnabled') void checkLowStockNotification();
+      if (key === 'announcementsEnabled') void registerRemotePushToken();
+    }
+  };
 
   const handlePickLogo = async () => {
     if (!subscription?.limits.customBranding) {
@@ -920,6 +948,67 @@ export default function SettingsScreen() {
               </View>
             )
           ) : null}
+        </View>
+
+        {/* التنبيهات والإشعارات */}
+        <View style={cardStyle}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Bell size={18} color={colors.primary} />
+            <Text style={[styles.cardTitle, { color: colors.text }]}>
+              {tr(language, 'التنبيهات والإشعارات', 'Alerts & Notifications')}
+            </Text>
+          </View>
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text }}>
+                {tr(language, 'تذكير مواعيد سداد الآجل', 'Credit due reminders')}
+              </Text>
+              <Text style={{ fontSize: 11, color: colors.textMuted }}>
+                {tr(language, 'يعمل تلقائياً بدون إنترنت', 'Works offline automatically')}
+              </Text>
+            </View>
+            <Switch
+              value={notifPrefs.dueRemindersEnabled}
+              onValueChange={(v) => void toggleNotifPref('dueRemindersEnabled', v)}
+              trackColor={{ false: colors.borderStrong, true: colors.primary }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text }}>
+                {tr(language, 'تنبيه قرب نفاد المخزون', 'Low-stock alerts')}
+              </Text>
+              <Text style={{ fontSize: 11, color: colors.textMuted }}>
+                {tr(language, 'مرة واحدة يومياً عند وصول الصنف للحد الأدنى', 'Once daily when stock runs low')}
+              </Text>
+            </View>
+            <Switch
+              value={notifPrefs.lowStockAlertsEnabled}
+              onValueChange={(v) => void toggleNotifPref('lowStockAlertsEnabled', v)}
+              trackColor={{ false: colors.borderStrong, true: colors.primary }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text }}>
+                {tr(language, 'إشعارات التحديثات والميزات', 'Updates & tips')}
+              </Text>
+              <Text style={{ fontSize: 11, color: colors.textMuted }}>
+                {tr(language, 'رسائل مهمة وعروض من راس مالك', 'Important updates and offers from RasMalak')}
+              </Text>
+            </View>
+            <Switch
+              value={notifPrefs.announcementsEnabled}
+              onValueChange={(v) => void toggleNotifPref('announcementsEnabled', v)}
+              trackColor={{ false: colors.borderStrong, true: colors.primary }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
         </View>
 
         <Pressable

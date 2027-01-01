@@ -11,6 +11,11 @@ import {
   syncRevenueCatProStatus,
   type SubscriptionStatus,
 } from '@/services/subscriptions';
+import {
+  checkLowStockNotification,
+  registerRemotePushToken,
+  syncDuePaymentNotifications,
+} from '@/services/notifications';
 import type { StoreSettings } from '@/types/models';
 import { getStoredLanguage, setStoredLanguage, type AppLanguage } from '@/utils/i18n';
 
@@ -70,6 +75,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setLanguageState(storedLang);
       setSettings(current);
       setReady(true);
+      void Promise.all([
+        syncDuePaymentNotifications(),
+        checkLowStockNotification(),
+        registerRemotePushToken(),
+      ]).catch(() => {});
     } catch (err) {
       setError(err instanceof Error ? err.message : 'تعذر تهيئة قاعدة البيانات المحلية.');
     }
