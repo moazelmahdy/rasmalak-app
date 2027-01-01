@@ -263,7 +263,7 @@ export default function InventoryScreen() {
             style={[
               styles.capitalCard,
               CARD_ELEVATION,
-              { backgroundColor: colors.heroCapitalBg, shadowColor: colors.shadowColor },
+              { backgroundColor: colors.heroProfitBg, shadowColor: colors.shadowColor },
             ]}
           >
             <View style={styles.capitalHeader}>
