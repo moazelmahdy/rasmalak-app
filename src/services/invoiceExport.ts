@@ -56,12 +56,10 @@ export function buildReceiptHtml(params: {
     )
     .join('');
 
+  const isExecutive = true;
   const logoHtml = showLogo && settings.logoUri
-    ? `<img src="${escapeHtml(settings.logoUri)}" alt="logo" style="width:48px;height:48px;border-radius:12px;object-fit:cover;border:1.5px solid ${template === 'corporate' ? 'rgba(212,175,55,0.65)' : '#CCFBF1'};" />`
-    : `<div style="width:46px;height:46px;border-radius:12px;background:${template === 'corporate' ? 'rgba(255,255,255,0.12)' : brand};color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:19px;">${escapeHtml((settings.storeName || 'ر').trim().charAt(0))}</div>`;
-
-  const isExecutive = template === 'corporate';
-  const docTag = order.status === 'quote' ? 'عرض سعر' : 'إيصال استلام';
+    ? `<img src="${escapeHtml(settings.logoUri)}" alt="logo" style="width:42px;height:42px;border-radius:999px;object-fit:cover;border:1.5px solid #C9A96E;" />`
+    : `<div style="width:40px;height:40px;border-radius:999px;background:rgba(201,169,110,0.16);border:1.5px solid #C9A96E;color:#E3C78A;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17px;">${escapeHtml((settings.storeName || 'ر').trim().charAt(0))}</div>`;
 
   const statusMeta =
     order.status === 'returned'
@@ -76,18 +74,21 @@ export function buildReceiptHtml(params: {
 
   const headerHtml = isExecutive
     ? `
-      <div style="background:#0F172A;color:#FFFFFF;padding:24px 26px;display:flex;justify-content:space-between;align-items:center;border-bottom:3.5px solid #D4AF37;">
-        <div style="display:flex;align-items:center;gap:12px;">
+      <div style="background:#0E4439;color:#FFFFFF;padding:22px 26px;text-align:center;">
+        <div style="display:flex;align-items:center;justify-content:center;gap:10px;">
           ${logoHtml}
-          <div>
-            <p style="font-size:21px;font-weight:900;margin:0;letter-spacing:0.2px;">${escapeHtml(settings.storeName)}</p>
-            <span style="display:inline-block;margin-top:6px;padding:3px 12px;border-radius:999px;background:rgba(20,184,166,0.22);border:1px solid rgba(45,212,191,0.45);color:#99F6E4;font-weight:800;font-size:11px;">${docTag}</span>
-          </div>
+          <p style="font-size:21px;font-weight:900;margin:0;color:#E3C78A;">${escapeHtml(settings.storeName)}</p>
         </div>
-        <div style="text-align:left;direction:ltr;">
-          <p style="font-size:22px;font-weight:900;margin:0;color:#FFFFFF;">#${escapeHtml(order.orderNumber)}</p>
-          <p style="font-size:11px;color:#CBD5E1;margin:4px 0 0 0;">${escapeHtml(statusMeta.label)}</p>
+        <p style="font-size:13px;font-weight:700;color:#FFFFFF;margin:8px 0 6px 0;">${order.status === 'quote' ? 'عرض سعر' : 'إيصال طلب'}</p>
+        <div style="display:inline-block;padding:3px 14px;border-radius:999px;background:rgba(255,255,255,0.12);border:1px solid rgba(227,199,138,0.28);font-size:11px;font-weight:800;color:#E2E8F0;direction:ltr;">#${escapeHtml(order.orderNumber)}</div>
+        <div style="margin-top:8px;">
+          <span style="display:inline-block;padding:3px 12px;border-radius:999px;background:${statusMeta.bg};color:${statusMeta.color};font-weight:800;font-size:10px;">✓ ${escapeHtml(statusMeta.label)}</span>
         </div>
+      </div>
+      <div style="position:relative;height:18px;display:flex;align-items:center;">
+        <div style="position:absolute;right:-9px;width:18px;height:18px;border-radius:999px;background:#EEF2F6;border:1px solid #E5DDD0;"></div>
+        <div style="flex:1;margin:0 18px;border-top:1.5px dashed #D6CCB8;"></div>
+        <div style="position:absolute;left:-9px;width:18px;height:18px;border-radius:999px;background:#EEF2F6;border:1px solid #E5DDD0;"></div>
       </div>
     `
     : `
@@ -111,7 +112,10 @@ export function buildReceiptHtml(params: {
       </div>
     `;
 
-  const thBg = isExecutive ? '#F1F5F9' : 'transparent';
+  const thBg = isExecutive ? '#F6F2EA' : 'transparent';
+  const metaBg = isExecutive ? '#FBF9F5' : '#F8FAFC';
+  const metaBorder = isExecutive ? '#E8DFCE' : '#E2E8F0';
+  const iconCol = isExecutive ? '#8C7344' : brand;
 
   return `
 <!DOCTYPE html>
@@ -121,24 +125,31 @@ export function buildReceiptHtml(params: {
   <style>
     * { box-sizing: border-box; font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, Arial, sans-serif; }
     body { margin: 0; padding: 24px; background: #EEF2F6; color: #0F172A; direction: rtl; }
-    .card { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: ${isExecutive ? '16px' : '22px'}; overflow: hidden; max-width: 680px; margin: 0 auto; box-shadow: 0 12px 32px rgba(15,23,42,0.06); }
-    .body { padding: ${isExecutive ? '20px 26px 24px' : '12px 26px 24px'}; }
-    .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 13px 16px; margin-bottom: 18px; font-size: 13px; }
+    .card { background: #FFFFFF; border: 1px solid ${isExecutive ? '#E5DDD0' : '#E2E8F0'}; border-radius: 22px; overflow: hidden; max-width: 680px; margin: 0 auto; box-shadow: 0 12px 32px rgba(15,23,42,0.06); }
+    .body { padding: 12px 26px 24px; }
+    .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; background: ${metaBg}; border: 1px solid ${metaBorder}; border-radius: 12px; padding: 13px 16px; margin-bottom: 18px; font-size: 13px; }
     .meta-item { display: flex; align-items: center; gap: 6px; color: #334155; }
-    .meta-icon { width: 14px; height: 14px; flex-shrink: 0; color: ${isExecutive ? '#475569' : brand}; }
-    table { width: 100%; border-collapse: collapse; margin-bottom: 18px; font-size: 13px; }
-    th { background: ${thBg}; color: #475569; padding: 10px 8px; text-align: right; font-size: 12px; font-weight: 800; border-bottom: ${isExecutive ? '1.5px solid #CBD5E1' : '1px dashed #CBD5E1'}; }
-    td { padding: 11px 8px; border-bottom: ${isExecutive ? '1px solid #F1F5F9' : '1px dashed #E2E8F0'}; text-align: right; }
+    .meta-icon { width: 14px; height: 14px; flex-shrink: 0; color: ${iconCol}; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 13px; }
+    th { background: ${thBg}; color: #475569; padding: 10px 8px; text-align: right; font-size: 12px; font-weight: 800; border-bottom: ${isExecutive ? '1px solid #E8DFCE' : '1px dashed #CBD5E1'}; }
+    td { padding: 11px 8px; border-bottom: ${isExecutive ? '1px solid #F1ECE2' : '1px dashed #E2E8F0'}; text-align: right; }
+    .notch-sep { position: relative; height: 18px; display: flex; align-items: center; margin: 6px -26px 10px; }
+    .notch-sep .hole { position: absolute; width: 18px; height: 18px; border-radius: 999px; background: #EEF2F6; border: 1px solid #E5DDD0; }
+    .notch-sep .line { flex: 1; margin: 0 18px; border-top: 1.5px dashed #D6CCB8; }
     .summary-grid { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; margin-top: 8px; }
     .qr-box { text-align: center; padding: 8px; border: 1px solid #E2E8F0; border-radius: 12px; background: #FFFFFF; }
     .qr-cap { font-size: 10px; color: #475569; margin: 5px 0 0 0; font-weight: 700; }
     .totals { flex: 1; max-width: 340px; }
     .row { display: flex; justify-content: space-between; padding: 5px 6px; font-size: 13px; color: #334155; }
-    .row.grand { margin: 8px 0; padding: 11px 14px; border-radius: 12px; font-size: 17px; font-weight: 900; background: ${isExecutive ? '#0F172A' : '#E6F7F5'}; color: ${isExecutive ? '#FFFFFF' : brand}; }
+    .row.grand { margin: 8px 0; padding: 11px 14px; border-radius: 12px; font-size: 17px; font-weight: 900; background: #E6F7F5; color: ${brand}; }
     .row.due { color: #B91C1C; font-weight: 800; }
-    .policy { margin-top: 16px; padding: 11px 14px; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 10px; font-size: 12px; color: #92400E; }
+    .lux-total { background: #0E4439; border-radius: 14px; padding: 14px 18px; color: #FFFFFF; margin: 10px 0 14px; }
+    .lux-total-top { display: flex; justify-content: space-between; align-items: center; font-size: 19px; font-weight: 900; }
+    .lux-total-sub { border-top: 1px solid rgba(255,255,255,0.16); margin-top: 8px; padding-top: 8px; display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; }
+    .policy { margin-top: 14px; padding: 11px 14px; background: ${isExecutive ? '#FBF9F5' : '#FFFBEB'}; border: 1px solid ${isExecutive ? '#E8DFCE' : '#FDE68A'}; border-radius: 10px; font-size: 12px; color: ${isExecutive ? '#57534E' : '#92400E'}; }
     .thanks { margin-top: 14px; text-align: center; font-size: 12px; font-weight: 800; color: #0F172A; }
-    .legal { margin-top: 6px; text-align: center; font-size: 11px; color: #64748B; }
+    .legal { margin-top: 8px; text-align: center; font-size: 11px; color: #64748B; }
+    .lux-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; padding-top: 8px; }
     .watermark { margin-top: 8px; text-align: center; font-size: 11px; font-weight: 800; color: #94A3B8; }
   </style>
 </head>
@@ -152,8 +163,8 @@ export function buildReceiptHtml(params: {
           <span><strong>العميل:</strong> ${escapeHtml(order.customerName)}</span>
         </div>
         <div class="meta-item">
-          <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-          <span><strong>رقم الجوال:</strong> ${escapeHtml(order.customerPhone || '—')}</span>
+          <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+          <span><strong>رقم الجوال:</strong> <span dir="ltr">${escapeHtml(order.customerPhone || '—')}</span></span>
         </div>
         <div class="meta-item">
           <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
@@ -183,39 +194,55 @@ export function buildReceiptHtml(params: {
         </tbody>
       </table>
 
-      <div class="summary-grid">
-        ${qrContent ? `<div class="qr-box">
-          ${qrContent}
-          <p class="qr-cap">${escapeHtml(qrCaption)}</p>
-        </div>` : ''}
-
-        <div class="totals">
-          <div class="row"><span>المجموع الفرعي</span><span>${escapeHtml(formatMoney(order.subtotal, currency))}</span></div>
-          ${order.discount > 0 ? `<div class="row"><span>الخصم</span><span>- ${escapeHtml(formatMoney(order.discount, currency))}</span></div>` : ''}
-          ${order.shippingFee > 0 ? `<div class="row"><span>الشحن</span><span>${escapeHtml(formatMoney(order.shippingFee, currency))}</span></div>` : ''}
-          <div class="row grand"><span>${isExecutive ? 'الإجمالي المطلوب' : 'الإجمالي'}</span><span>${escapeHtml(formatMoney(order.totalAmount, currency))}</span></div>
-          <div class="row"><span>المدفوع</span><span style="color:#15803D;font-weight:700;">${escapeHtml(formatMoney(order.paidAmount, currency))}</span></div>
-          <div class="row due"><span>المتبقي</span><span>${escapeHtml(formatMoney(order.remainingAmount, currency))}</span></div>
+      ${isExecutive ? `
+        <div class="notch-sep">
+          <div class="hole" style="right:-9px;"></div>
+          <div class="line"></div>
+          <div class="hole" style="left:-9px;"></div>
         </div>
-      </div>
+        <div class="row"><span>المجموع الفرعي</span><strong>${escapeHtml(formatMoney(order.subtotal, currency))}</strong></div>
+        ${order.discount > 0 ? `<div class="row"><span>الخصم</span><strong>- ${escapeHtml(formatMoney(order.discount, currency))}</strong></div>` : ''}
+        ${order.shippingFee > 0 ? `<div class="row"><span>الشحن والتوصيل</span><strong>${escapeHtml(formatMoney(order.shippingFee, currency))}</strong></div>` : ''}
+        <div class="lux-total">
+          <div class="lux-total-top">
+            <span>الإجمالي:</span>
+            <span>${escapeHtml(formatMoney(order.totalAmount, currency))}</span>
+          </div>
+          <div class="lux-total-sub">
+            <span style="color:#D1FAE5;">المدفوع: ${escapeHtml(formatMoney(order.paidAmount, currency))}</span>
+            <span style="color:${order.remainingAmount > 0 ? '#FDE68A' : '#E2E8F0'};">المتبقي: ${escapeHtml(formatMoney(order.remainingAmount, currency))}</span>
+          </div>
+        </div>
+        ${order.refundPolicyText || (settings.returnPolicyEnabled && settings.returnPolicy) ? `<div class="policy"><strong>سياسة الاستبدال والاسترجاع:</strong> ${escapeHtml(order.refundPolicyText || settings.returnPolicy)}</div>` : ''}
+        <div class="legal">${escapeHtml(LEGAL_RECEIPT_NOTICE)}</div>
+        <div class="lux-foot">
+          ${qrContent ? `<div style="display:flex;align-items:center;gap:10px;">
+            <div class="qr-box" style="padding:5px;">${qrContent}</div>
+            <span style="font-size:11px;font-weight:700;color:#64748B;max-width:110px;">${escapeHtml(qrCaption)}</span>
+          </div>` : '<div></div>'}
+          <div style="font-size:14px;font-weight:900;color:#0E4439;">شكراً لثقتكم بنا ✨</div>
+        </div>
+      ` : `
+        <div class="summary-grid">
+          ${qrContent ? `<div class="qr-box">
+            ${qrContent}
+            <p class="qr-cap">${escapeHtml(qrCaption)}</p>
+          </div>` : ''}
 
-      ${(() => {
-        const stamp =
-          order.status === 'returned'
-            ? { label: 'مرتجع', color: '#B91C1C', bg: '#FEF2F2' }
-            : order.status === 'quote'
-              ? { label: 'عرض سعر', color: '#7C3AED', bg: '#F5F3FF' }
-              : order.remainingAmount <= 0
-                ? { label: 'تم الدفع بالكامل ✓', color: '#15803D', bg: '#F0FDF4' }
-                : order.paidAmount > 0
-                  ? { label: 'تم الدفع جزئياً', color: '#B45309', bg: '#FFFBEB' }
-                  : { label: 'آجل / غير مدفوع', color: '#B45309', bg: '#FFFBEB' };
-        return `<div style="margin-top:12px;"><span style="display:inline-block;border:2.5px solid ${stamp.color};background:${stamp.bg};color:${stamp.color};border-radius:8px;padding:5px 14px;font-size:13px;font-weight:900;transform:rotate(-2deg);">${stamp.label}</span></div>`;
-      })()}
+          <div class="totals">
+            <div class="row"><span>المجموع الفرعي</span><span>${escapeHtml(formatMoney(order.subtotal, currency))}</span></div>
+            ${order.discount > 0 ? `<div class="row"><span>الخصم</span><span>- ${escapeHtml(formatMoney(order.discount, currency))}</span></div>` : ''}
+            ${order.shippingFee > 0 ? `<div class="row"><span>الشحن</span><span>${escapeHtml(formatMoney(order.shippingFee, currency))}</span></div>` : ''}
+            <div class="row grand"><span>الإجمالي</span><span>${escapeHtml(formatMoney(order.totalAmount, currency))}</span></div>
+            <div class="row"><span>المدفوع</span><span style="color:#15803D;font-weight:700;">${escapeHtml(formatMoney(order.paidAmount, currency))}</span></div>
+            <div class="row due"><span>المتبقي</span><span>${escapeHtml(formatMoney(order.remainingAmount, currency))}</span></div>
+          </div>
+        </div>
 
-      ${order.refundPolicyText || (settings.returnPolicyEnabled && settings.returnPolicy) ? `<div class="policy"><strong>سياسة الاستبدال والاسترجاع:</strong> ${escapeHtml(order.refundPolicyText || settings.returnPolicy)}</div>` : ''}
-      ${!isExecutive ? `<div class="thanks">شكراً لتسوقكم معنا! • ${escapeHtml(settings.storeName)}</div>` : ''}
-      <div class="legal">${escapeHtml(LEGAL_RECEIPT_NOTICE)}</div>
+        ${order.refundPolicyText || (settings.returnPolicyEnabled && settings.returnPolicy) ? `<div class="policy"><strong>سياسة الاستبدال والاسترجاع:</strong> ${escapeHtml(order.refundPolicyText || settings.returnPolicy)}</div>` : ''}
+        <div class="thanks">شكراً لتسوقكم معنا! • ${escapeHtml(settings.storeName)}</div>
+        <div class="legal">${escapeHtml(LEGAL_RECEIPT_NOTICE)}</div>
+      `}
       ${showWatermark ? '<div class="watermark">تم الإنشاء بواسطة تطبيق راس مالك (RasMalak)</div>' : ''}
     </div>
   </div>

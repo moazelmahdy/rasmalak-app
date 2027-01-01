@@ -1315,21 +1315,12 @@
     }
     function renderOrdersListOnly() { const b = document.getElementById('ordersListContainer'); if (b) b.innerHTML = getOrdersCardsHtml(); }
 
-    // ORDER DETAIL & 2 PRO RECEIPT TEMPLATES (MODERN SOFT & EXECUTIVE FORMAL) + LOGO + QR
+    // ORDER DETAIL — SINGLE APPROVED LUXURY RECEIPT (EMERALD & GOLD) + 4 ICONS + QR
     function renderOrderDetail(id) {
       const o = state.orders.find(x => x.id === id);
       if (!o) return `<div class="p-6 text-center text-sm" style="color:var(--rm-muted)">${L('الطلب غير موجود.', 'Order not found.')}</div>`;
       const limits = getLimits();
-      const tpls = [
-        { id: 'whatsapp_card', label: L('مودرن ناعم', 'Modern Soft') },
-        { id: 'corporate', label: L('رسمي تنفيذي', 'Executive Formal') },
-      ];
-      if (ui.receiptTemplate !== 'whatsapp_card' && ui.receiptTemplate !== 'corporate') {
-        ui.receiptTemplate = 'whatsapp_card';
-      }
-      const brand = limits.customBranding ? state.settings.brandColor : '#0F766E';
       const showLogo = limits.customBranding && Boolean(state.settings.logoUri);
-      const isExec = ui.receiptTemplate === 'corporate';
       const qrSeed = state.settings.storeLink || state.settings.phone || state.settings.storeName;
       const storeInitial = (state.settings.storeName || 'ر').trim().charAt(0).toUpperCase();
 
@@ -1343,110 +1334,104 @@
               ? { label: L('مدفوع جزئياً', 'Partially Paid'), color: '#B45309', bg: '#FEF3C7' }
               : { label: L('آجل', 'Credit'), color: '#B45309', bg: '#FEF3C7' };
 
-      const headerBlock = isExec
-        ? `<div class="p-5 flex items-center justify-between gap-2" style="background:#0F172A;border-bottom:3.5px solid #D4AF37">
-            <div class="flex items-center gap-2.5 min-w-0">
-              ${showLogo
-                ? `<img src="${state.settings.logoUri}" alt="logo" class="w-11 h-11 rounded-xl object-cover shrink-0 border" style="border-color:rgba(212,175,55,0.65)"/>`
-                : `<div class="w-11 h-11 rounded-xl flex items-center justify-center text-white font-black text-lg shrink-0" style="background:rgba(255,255,255,0.12);border:1px solid rgba(212,175,55,0.45)">${esc(storeInitial)}</div>`}
-              <div class="min-w-0">
-                <div class="text-lg font-black text-white truncate">${esc(state.settings.storeName)}</div>
-                <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border" style="background:rgba(20,184,166,0.22);border-color:rgba(45,212,191,0.45);color:#99F6E4">${o.status === 'quote' ? L('عرض سعر', 'Price Quote') : L('إيصال استلام', 'Receipt')}</span>
-              </div>
-            </div>
-            <div class="text-left shrink-0">
-              <div class="text-lg font-black text-white" dir="ltr">#${esc(o.orderNumber)}</div>
-              <div class="text-[10px] font-bold text-slate-300">${statusMeta.label}</div>
-            </div>
-          </div>`
-        : `<div class="px-4 pt-4 pb-3.5 flex items-center justify-between gap-2 bg-white" style="border-top:6px solid ${brand}">
-            <div class="flex items-center gap-2.5 min-w-0">
-              ${showLogo
-                ? `<img src="${state.settings.logoUri}" alt="logo" class="w-11 h-11 rounded-xl object-cover shrink-0 border border-teal-100"/>`
-                : `<div class="w-11 h-11 rounded-xl flex items-center justify-center text-white font-black text-lg shrink-0" style="background:${brand}">${esc(storeInitial)}</div>`}
-              <div class="min-w-0">
-                <div class="text-lg font-black text-slate-900 truncate">${esc(state.settings.storeName)}</div>
-                <div class="text-xs font-semibold text-slate-500">${o.status === 'quote' ? L('عرض سعر تجاري', 'Price Quote') : L('إيصال طلب', 'Order Receipt')}</div>
-              </div>
-            </div>
-            <div class="text-left shrink-0 space-y-1">
-              <div class="text-xs font-extrabold text-slate-600" dir="ltr">#${esc(o.orderNumber)}</div>
-              <span class="inline-block px-2.5 py-0.5 text-[10px] font-extrabold rounded-full" style="background:${statusMeta.bg};color:${statusMeta.color}">${statusMeta.label}</span>
-            </div>
-          </div>
-          <div class="relative h-4 flex items-center bg-white">
-            <span class="absolute -right-2.5 w-5 h-5 rounded-full border border-slate-200" style="background:var(--rm-bg)"></span>
-            <div class="w-full mx-4 border-t border-dashed border-slate-300"></div>
-            <span class="absolute -left-2.5 w-5 h-5 rounded-full border border-slate-200" style="background:var(--rm-bg)"></span>
-          </div>`;
-
-      const icoCls = 'w-3.5 h-3.5 shrink-0';
-      const icoCol = isExec ? '#475569' : brand;
-      const icoUser = `<svg class="${icoCls}" style="color:${icoCol}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
-      const icoPhone = `<svg class="${icoCls}" style="color:${icoCol}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`;
-      const icoCal = `<svg class="${icoCls}" style="color:${icoCol}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
-      const icoCard = `<svg class="${icoCls}" style="color:${icoCol}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>`;
+      const icoCls = 'w-3.5 h-3.5 shrink-0 text-slate-500';
+      const icoUser = `<svg class="${icoCls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
+      const icoPhone = `<svg class="${icoCls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>`;
+      const icoCal = `<svg class="${icoCls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
+      const icoCard = `<svg class="${icoCls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>`;
 
       return `
         <div class="p-4 space-y-3.5">
-          <div class="grid grid-cols-2 gap-2">
-            ${tpls.map(t => {
-              const active = ui.receiptTemplate === t.id;
-              return `<button onclick="selectReceiptTemplate('${t.id}', false)" class="py-2.5 rounded-xl text-xs font-extrabold border" style="${active ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-card);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${t.label}</button>`;
-            }).join('')}
-          </div>
+          <div class="bg-white text-slate-900 overflow-hidden shadow-md border" style="border-color:#E5DDD0;border-radius:22px">
+            <div class="px-5 py-5 text-center space-y-1.5" style="background:#0E4439">
+              <div class="flex items-center justify-center gap-2.5">
+                ${showLogo
+                  ? `<img src="${state.settings.logoUri}" alt="logo" class="w-10 h-10 rounded-full object-cover shrink-0" style="border:1.5px solid #C9A96E"/>`
+                  : `<div class="w-9 h-9 rounded-full flex items-center justify-center font-black text-base shrink-0" style="background:rgba(201,169,110,0.16);border:1.5px solid #C9A96E;color:#E3C78A">${esc(storeInitial)}</div>`}
+                <div class="text-lg font-black truncate" style="color:#E3C78A">${esc(state.settings.storeName)}</div>
+              </div>
+              <div class="text-xs font-bold text-white pt-0.5">${o.status === 'quote' ? L('عرض سعر', 'Price Quote') : L('إيصال طلب', 'Order Receipt')}</div>
+              <div>
+                <span class="inline-block px-3 py-0.5 rounded-full text-[11px] font-extrabold text-slate-200" dir="ltr" style="background:rgba(255,255,255,0.12);border:1px solid rgba(227,199,138,0.28)">#${esc(o.orderNumber)}</span>
+              </div>
+              <div class="pt-0.5">
+                <span class="inline-block px-3 py-0.5 text-[10px] font-extrabold rounded-full" style="background:${statusMeta.bg};color:${statusMeta.color}">✓ ${statusMeta.label}</span>
+              </div>
+            </div>
 
-          <div class="bg-white text-slate-900 overflow-hidden shadow-md border border-slate-200" style="border-radius:${isExec ? '16px' : '22px'}">
-            ${headerBlock}
-            <div class="${isExec ? 'p-4' : 'px-4 pt-2.5 pb-4'} space-y-3">
-              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700 space-y-1.5">
+            <div class="relative h-4 flex items-center bg-white">
+              <span class="absolute -right-2.5 w-5 h-5 rounded-full border" style="background:var(--rm-bg);border-color:#E5DDD0"></span>
+              <div class="w-full mx-4 border-t border-dashed" style="border-color:#D6CCB8"></div>
+              <span class="absolute -left-2.5 w-5 h-5 rounded-full border" style="background:var(--rm-bg);border-color:#E5DDD0"></span>
+            </div>
+
+            <div class="px-4 pt-2.5 pb-4 space-y-3">
+              <div class="border rounded-xl p-3 text-xs text-slate-700 space-y-1.5" style="background:#FBF9F5;border-color:#E8DFCE">
                 <div class="grid grid-cols-2 gap-x-3 gap-y-2">
                   <div class="flex items-center gap-1.5">${icoUser}<span><strong class="text-slate-900">${L('العميل:', 'Customer:')}</strong> ${esc(o.customerName)}</span></div>
                   <div class="flex items-center gap-1.5">${icoPhone}<span><strong class="text-slate-900">${L('رقم الجوال:', 'Phone:')}</strong> <span dir="ltr" class="inline-block">${esc(o.customerPhone || '—')}</span></span></div>
                   <div class="flex items-center gap-1.5">${icoCal}<span><strong class="text-slate-900">${L('التاريخ:', 'Date:')}</strong> ${fmtDate(o.createdAt)}</span></div>
                   <div class="flex items-center gap-1.5">${icoCard}<span><strong class="text-slate-900">${L('الدفع:', 'Payment:')}</strong> ${PAYMENT_TYPE_LABELS[o.paymentType]} (${PAYMENT_METHOD_LABELS[o.paymentMethod] || o.paymentMethod})</span></div>
                 </div>
-                ${o.status === 'quote' && o.quoteValidDays > 0 ? `<div class="font-bold text-violet-700 pt-1 border-t border-slate-200"><strong>${L('العرض ساري إلى:', 'Valid until:')}</strong> ${fmtDate(new Date(new Date(o.createdAt).getTime() + o.quoteValidDays * 86400000).toISOString())} (${o.quoteValidDays} ${L('أيام', 'days')})</div>` : ''}
+                ${o.status === 'quote' && o.quoteValidDays > 0 ? `<div class="font-bold text-violet-700 pt-1 border-t" style="border-color:#E8DFCE"><strong>${L('العرض ساري إلى:', 'Valid until:')}</strong> ${fmtDate(new Date(new Date(o.createdAt).getTime() + o.quoteValidDays * 86400000).toISOString())} (${o.quoteValidDays} ${L('أيام', 'days')})</div>` : ''}
               </div>
+
               <div>
-                <div class="grid grid-cols-12 px-2.5 py-2 text-xs font-extrabold text-slate-600 ${isExec ? 'bg-slate-100 rounded-md border-b border-slate-300' : 'border-b border-dashed border-slate-300'}">
+                <div class="grid grid-cols-12 px-2.5 py-2 text-xs font-extrabold text-slate-600 rounded-md border-b" style="background:#F6F2EA;border-color:#E8DFCE">
                   <div class="col-span-6">${L('الصنف', 'Item')}</div><div class="col-span-2 text-center">${L('الكمية', 'Qty')}</div><div class="col-span-4 text-left">${L('الإجمالي', 'Total')}</div>
                 </div>
                 <div>
-                  ${o.items.map(it => `<div class="grid grid-cols-12 px-2.5 py-2.5 text-xs items-center ${isExec ? 'border-b border-slate-100' : 'border-b border-dashed border-slate-200'}"><div class="col-span-6 font-bold text-slate-900">${esc(it.itemName)}</div><div class="col-span-2 text-center">${it.quantity}</div><div class="col-span-4 text-left font-extrabold tabular-nums">${fmtMoney(it.unitPrice * it.quantity)}</div></div>`).join('')}
+                  ${o.items.map(it => `<div class="grid grid-cols-12 px-2.5 py-2.5 text-xs items-center border-b" style="border-color:#F1ECE2"><div class="col-span-6 font-bold text-slate-900">${esc(it.itemName)}<div class="text-[10px] font-normal text-slate-500">${fmtMoney(it.unitPrice)} ${L('/ للوحدة', '/ unit')}</div></div><div class="col-span-2 text-center">${it.quantity}</div><div class="col-span-4 text-left font-extrabold tabular-nums">${fmtMoney(it.unitPrice * it.quantity)}</div></div>`).join('')}
                 </div>
               </div>
-              <div class="flex items-end gap-3">
-                ${(state.settings.qrMode === 'upload' && state.settings.qrImageUri) || (state.settings.qrMode === 'auto' && state.settings.storeLink.trim())
-                  ? `<div class="text-center shrink-0 max-w-[96px] border border-slate-200 rounded-xl p-1.5 bg-white">
-                      ${state.settings.qrMode === 'upload' && state.settings.qrImageUri
-                        ? `<img src="${state.settings.qrImageUri}" alt="QR" class="w-[66px] h-[66px] object-contain bg-white rounded-md mx-auto"/>`
-                        : buildPreviewQrSvg(qrSeed)}
-                      <div class="text-[10px] text-slate-500 mt-1 font-bold leading-tight">${esc(state.settings.qrLabel || L('امسح للتواصل', 'Scan to connect'))}</div>
-                    </div>`
-                  : ''}
-                <div class="flex-1 space-y-1 text-xs">
-                  <div class="flex justify-between px-1"><span>${L('المجموع الفرعي', 'Subtotal')}</span><span class="font-bold tabular-nums">${fmtMoney(o.subtotal)}</span></div>
-                  ${o.discount > 0 ? `<div class="flex justify-between px-1"><span>${L('الخصم', 'Discount')}</span><span class="font-bold tabular-nums">- ${fmtMoney(o.discount)}</span></div>` : ''}
-                  ${o.shippingFee > 0 ? `<div class="flex justify-between px-1"><span>${L('الشحن', 'Shipping')}</span><span class="font-bold tabular-nums">${fmtMoney(o.shippingFee)}</span></div>` : ''}
-                  <div class="flex justify-between items-center px-3 py-2 rounded-xl my-1 font-black text-sm" style="background:${isExec ? '#0F172A' : '#E6F7F5'};color:${isExec ? '#FFFFFF' : '#0F172A'}">
-                    <span>${isExec ? L('الإجمالي المطلوب', 'Total Due') : L('الإجمالي', 'Total')}</span>
-                    <span class="tabular-nums text-base" style="color:${isExec ? '#FFFFFF' : brand}">${fmtMoney(o.totalAmount)}</span>
-                  </div>
-                  <div class="flex justify-between px-1"><span>${L('المدفوع', 'Paid')}</span><span class="font-bold text-emerald-700 tabular-nums">${fmtMoney(o.paidAmount)}</span></div>
-                  <div class="flex justify-between px-1"><span>${L('المتبقي', 'Remaining')}</span><span class="font-bold text-red-700 tabular-nums">${fmtMoney(o.remainingAmount)}</span></div>
+
+              <div class="relative h-4 flex items-center -mx-4 bg-white">
+                <span class="absolute -right-2.5 w-5 h-5 rounded-full border" style="background:var(--rm-bg);border-color:#E5DDD0"></span>
+                <div class="w-full mx-4 border-t border-dashed" style="border-color:#D6CCB8"></div>
+                <span class="absolute -left-2.5 w-5 h-5 rounded-full border" style="background:var(--rm-bg);border-color:#E5DDD0"></span>
+              </div>
+
+              <div class="space-y-1 text-xs px-1">
+                <div class="flex justify-between"><span>${L('المجموع الفرعي', 'Subtotal')}</span><span class="font-bold tabular-nums">${fmtMoney(o.subtotal)}</span></div>
+                ${o.discount > 0 ? `<div class="flex justify-between"><span>${L('الخصم', 'Discount')}</span><span class="font-bold tabular-nums">- ${fmtMoney(o.discount)}</span></div>` : ''}
+                ${o.shippingFee > 0 ? `<div class="flex justify-between"><span>${L('الشحن والتوصيل', 'Shipping')}</span><span class="font-bold tabular-nums">${fmtMoney(o.shippingFee)}</span></div>` : ''}
+              </div>
+
+              <div class="rounded-2xl px-4 py-3 text-white space-y-2" style="background:#0E4439">
+                <div class="flex justify-between items-center font-black">
+                  <span class="text-sm">${L('الإجمالي:', 'Total:')}</span>
+                  <span class="text-lg tabular-nums">${fmtMoney(o.totalAmount)}</span>
+                </div>
+                <div class="flex justify-between text-[11px] font-bold pt-2 border-t" style="border-color:rgba(255,255,255,0.16)">
+                  <span style="color:#D1FAE5">${L('المدفوع:', 'Paid:')} <span class="tabular-nums">${fmtMoney(o.paidAmount)}</span></span>
+                  <span style="color:${o.remainingAmount > 0 ? '#FDE68A' : '#E2E8F0'}">${L('المتبقي:', 'Remaining:')} <span class="tabular-nums">${fmtMoney(o.remainingAmount)}</span></span>
                 </div>
               </div>
-              ${o.refundPolicyText || (state.settings.returnPolicyEnabled !== false && state.settings.returnPolicy) ? `<div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-xs text-amber-800">${esc(o.refundPolicyText || state.settings.returnPolicy)}</div>` : ''}
-              ${!isExec ? `<p class="text-xs font-extrabold text-slate-900 text-center">${L('شكراً لتسوقكم معنا! • ', 'Thank you for shopping with us! • ')}${esc(state.settings.storeName)}</p>` : ''}
+
+              ${o.refundPolicyText || (state.settings.returnPolicyEnabled !== false && state.settings.returnPolicy) ? `<div class="border rounded-xl p-2.5 text-xs" style="background:#FBF9F5;border-color:#E8DFCE;color:#57534E">${esc(o.refundPolicyText || state.settings.returnPolicy)}</div>` : ''}
               <p class="text-[11px] text-slate-500 text-center">${LEGAL_RECEIPT_NOTICE}</p>
+
+              <div class="flex items-center justify-between gap-2 pt-1">
+                ${(state.settings.qrMode === 'upload' && state.settings.qrImageUri) || (state.settings.qrMode === 'auto' && state.settings.storeLink.trim())
+                  ? `<div class="flex items-center gap-2">
+                      <div class="shrink-0 border border-slate-200 rounded-lg p-1 bg-white">
+                        ${state.settings.qrMode === 'upload' && state.settings.qrImageUri
+                          ? `<img src="${state.settings.qrImageUri}" alt="QR" class="w-12 h-12 object-contain bg-white rounded"/>`
+                          : buildPreviewQrSvg(qrSeed)}
+                      </div>
+                      <div class="text-[10px] text-slate-500 font-bold leading-tight max-w-[85px]">${esc(state.settings.qrLabel || L('امسح للتواصل مع المتجر', 'Scan to connect'))}</div>
+                    </div>`
+                  : '<div></div>'}
+                <div class="text-xs font-black" style="color:#0E4439">${L('شكراً لثقتكم بنا ✨', 'Thank you for trusting us ✨')}</div>
+              </div>
+
               ${limits.showWatermark ? `<p class="text-[11px] font-bold text-slate-400 text-center">${L('تم الإنشاء بواسطة تطبيق راس مالك (RasMalak)', 'Created with RasMalak App')}</p>` : ''}
             </div>
           </div>
 
           <div class="grid grid-cols-2 gap-2">
-            <button onclick="showToast(L('في التطبيق الحقيقي: يصدّر البطاقة PNG عالية الدقة لواتساب','Exports high-res PNG card for WhatsApp in the mobile app'))" class="w-full py-3 rounded-xl text-white text-sm font-extrabold flex items-center justify-center gap-1.5" style="background:var(--rm-primary)">${ICONS.img}<span>${L('مشاركة صورة', 'Share Image')}</span></button>
-            <button onclick="showToast(L('في التطبيق الحقيقي: يصدّر الإيصال PDF للطباعة','Exports printable PDF receipt in the mobile app'))" class="w-full py-3 rounded-xl text-white text-sm font-extrabold flex items-center justify-center gap-1.5" style="background:var(--rm-hero-cap)">${ICONS.pdf}<span>${L('حفظ PDF', 'Save PDF')}</span></button>
+            <button onclick="showToast(L('في التطبيق الحقيقي: يصدّر الإيصال PDF للطباعة','Exports printable PDF receipt in the mobile app'))" class="w-full py-3 rounded-xl text-white text-sm font-extrabold flex items-center justify-center gap-1.5" style="background:#0E4439">${ICONS.pdf}<span>${L('حفظ PDF', 'Save PDF')}</span></button>
+            <button onclick="showToast(L('في التطبيق الحقيقي: يصدّر البطاقة PNG عالية الدقة لواتساب','Exports high-res PNG card for WhatsApp in the mobile app'))" class="w-full py-3 rounded-xl bg-white text-sm font-extrabold flex items-center justify-center gap-1.5 border" style="border-color:#0E4439;color:#0E4439;border-width:1.5px">${ICONS.img}<span>${L('مشاركة صورة', 'Share Image')}</span></button>
           </div>
         </div>`;
     }
