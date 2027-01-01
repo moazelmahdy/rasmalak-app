@@ -15,6 +15,8 @@ import { useRouter } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import {
   Award,
+  BarChart2,
+  Calendar,
   ChevronDown,
   ChevronLeft,
   ChevronUp,
@@ -28,6 +30,7 @@ import {
   RotateCcw,
   ShoppingBag,
   Sparkles,
+  Target,
   Trash2,
   TrendingDown,
   TrendingUp,
@@ -565,12 +568,27 @@ export default function ProfitsScreen() {
 
             <View style={styles.heroTopRow}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                <View
+                  style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: RADIUS.full,
+                    backgroundColor: 'rgba(255,255,255,0.16)',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Calendar size={14} color="#FFFFFF" />
+                </View>
+                <Text style={[styles.heroLabel, { flexShrink: 1, color: '#FFFFFF', fontWeight: '800' }]} numberOfLines={1}>
+                  {tr(language, 'صافي الربح', 'Net Profit')} — {periodLabel}
+                </Text>
                 <Pressable
                   onPress={() => setHideAmounts((prev) => !prev)}
                   accessibilityLabel={tr(language, 'إخفاء الأرقام', 'Toggle privacy')}
                   style={{
-                    width: 28,
-                    height: 28,
+                    width: 26,
+                    height: 26,
                     borderRadius: RADIUS.full,
                     backgroundColor: 'rgba(255,255,255,0.14)',
                     alignItems: 'center',
@@ -578,24 +596,21 @@ export default function ProfitsScreen() {
                   }}
                 >
                   {hideAmounts ? (
-                    <EyeOff size={14} color="#FFFFFF" />
+                    <EyeOff size={13} color="#FFFFFF" />
                   ) : (
-                    <Eye size={14} color="#FFFFFF" />
+                    <Eye size={13} color="#FFFFFF" />
                   )}
                 </Pressable>
-                <Text style={[styles.heroLabel, { flexShrink: 1 }]} numberOfLines={1}>
-                  {tr(language, 'صافي الربح', 'Net Profit')} — {periodLabel}
-                </Text>
               </View>
 
               <View
                 style={{
                   flexDirection: 'row',
-                  backgroundColor: 'rgba(0,0,0,0.22)',
+                  backgroundColor: 'rgba(0,0,0,0.26)',
                   borderRadius: RADIUS.full,
                   padding: 2,
                   borderWidth: 1,
-                  borderColor: 'rgba(255,255,255,0.14)',
+                  borderColor: 'rgba(255,255,255,0.2)',
                 }}
               >
                 <Pressable
@@ -607,7 +622,7 @@ export default function ProfitsScreen() {
                     backgroundColor: !isAccrual ? '#FFFFFF' : 'transparent',
                   }}
                 >
-                  <Text style={{ fontSize: 10, fontWeight: '800', color: !isAccrual ? '#0E4439' : 'rgba(255,255,255,0.85)' }}>
+                  <Text style={{ fontSize: 10, fontWeight: '900', color: !isAccrual ? '#0E4439' : '#FFFFFF' }}>
                     {tr(language, 'كاش فعلي', 'Cash')}
                   </Text>
                 </Pressable>
@@ -620,7 +635,7 @@ export default function ProfitsScreen() {
                     backgroundColor: isAccrual ? '#FFFFFF' : 'transparent',
                   }}
                 >
-                  <Text style={{ fontSize: 10, fontWeight: '800', color: isAccrual ? '#0E4439' : 'rgba(255,255,255,0.85)' }}>
+                  <Text style={{ fontSize: 10, fontWeight: '900', color: isAccrual ? '#0E4439' : '#FFFFFF' }}>
                     {tr(language, 'شامل الآجل', 'Incl. Credit')}
                   </Text>
                 </Pressable>
@@ -628,27 +643,41 @@ export default function ProfitsScreen() {
             </View>
 
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 }}>
-              <View style={{ gap: 2 }}>
-                <Text style={styles.heroAmount}>{fmtPriv(activeProfit)}</Text>
+              <View style={{ gap: 5, flexShrink: 1 }}>
+                <Text style={[styles.heroAmount, { color: '#FFFFFF' }]}>{fmtPriv(activeProfit)}</Text>
                 {summary && summary.profitDelta !== null && !isAccrual ? (
-                  <Text style={styles.comparisonText}>
-                    {summary.profitDelta >= 0 ? '▲' : '▼'}{' '}
-                    {fmtPriv(Math.abs(summary.profitDelta))}{' '}
-                    {summary.profitDeltaPercent !== null
-                      ? `(${summary.profitDeltaPercent >= 0 ? '+' : ''}${summary.profitDeltaPercent.toFixed(0)}%) `
-                      : ''}
-                    {month !== null ? tr(language, 'مقارنة بالشهر السابق', 'vs prev month') : tr(language, 'مقارنة بالسنة السابقة', 'vs prev year')}
-                  </Text>
+                  <View
+                    style={{
+                      alignSelf: 'flex-start',
+                      backgroundColor: 'rgba(0,0,0,0.34)',
+                      borderRadius: RADIUS.full,
+                      paddingHorizontal: 9,
+                      paddingVertical: 3,
+                      borderWidth: 1,
+                      borderColor: 'rgba(255,255,255,0.12)',
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: 10.5,
+                        fontWeight: '800',
+                        color: summary.profitDelta >= 0 ? '#6EE7B7' : '#FCA5A5',
+                      }}
+                    >
+                      {summary.profitDelta >= 0 ? '▲' : '▼'}{' '}
+                      {fmtPriv(Math.abs(summary.profitDelta))}{' '}
+                      {summary.profitDeltaPercent !== null
+                        ? `(${summary.profitDeltaPercent >= 0 ? '+' : ''}${summary.profitDeltaPercent.toFixed(0)}%) `
+                        : ''}
+                      {month !== null ? tr(language, 'مقارنة بالشهر السابق', 'vs prev month') : tr(language, 'مقارنة بالسنة السابقة', 'vs prev year')}
+                    </Text>
+                  </View>
                 ) : null}
               </View>
-              <View style={[styles.marginBadge, { backgroundColor: 'rgba(255,255,255,0.14)', borderColor: 'rgba(255,255,255,0.22)' }]}>
-                {activeIsPos ? (
-                  <TrendingUp size={13} color="#A7F3D0" />
-                ) : (
-                  <TrendingDown size={13} color="#FECACA" />
-                )}
-                <Text style={styles.marginBadgeText}>
-                  {tr(language, 'هامش', 'Margin')} {formatPercent(activeMargin)}
+              <View style={[styles.marginBadge, { backgroundColor: 'rgba(255,255,255,0.18)', borderColor: 'rgba(255,255,255,0.3)', paddingHorizontal: 10, paddingVertical: 5 }]}>
+                <BarChart2 size={13} color="#A7F3D0" />
+                <Text style={[styles.marginBadgeText, { color: '#FFFFFF', fontWeight: '800' }]}>
+                  {tr(language, 'هامش الربح:', 'Margin:')} {formatPercent(activeMargin)}
                 </Text>
               </View>
             </View>
@@ -659,61 +688,95 @@ export default function ProfitsScreen() {
                 setGoalModalOpen(true);
               }}
               style={{
-                borderRadius: RADIUS.full,
-                borderWidth: monthlyGoal > 0 ? 0 : 1,
+                borderRadius: 14,
+                borderWidth: 1,
                 borderStyle: monthlyGoal > 0 ? 'solid' : 'dashed',
-                borderColor: 'rgba(255,255,255,0.34)',
-                paddingVertical: monthlyGoal > 0 ? 2 : 6,
-                paddingHorizontal: monthlyGoal > 0 ? 0 : 12,
-                alignSelf: monthlyGoal > 0 ? 'stretch' : 'center',
-                gap: 4,
+                borderColor: monthlyGoal > 0 ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.42)',
+                backgroundColor: 'rgba(0,0,0,0.16)',
+                paddingVertical: 8,
+                paddingHorizontal: 12,
+                gap: 5,
               }}
             >
               {monthlyGoal > 0 ? (
                 <>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.92)' }}>
-                      {tr(language, 'هدف الشهر', 'Monthly Goal')} {goalPct}%
-                    </Text>
-                    <Text style={{ fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.92)' }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                      <Target size={14} color="#6EE7B7" />
+                      <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#FFFFFF' }}>
+                        {tr(language, 'هدف الشهر', 'Monthly Goal')} {goalPct}%
+                      </Text>
+                    </View>
+                    <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#FFFFFF' }}>
                       {fmtPriv(activeProfit)} / {fmtPriv(monthlyGoal)} ✎
                     </Text>
                   </View>
-                  <View style={{ height: 6, borderRadius: RADIUS.full, backgroundColor: 'rgba(255,255,255,0.22)', overflow: 'hidden' }}>
+                  <View style={{ height: 6, borderRadius: RADIUS.full, backgroundColor: 'rgba(255,255,255,0.24)', overflow: 'hidden' }}>
                     <View style={{ height: '100%', width: `${goalPct}%`, borderRadius: RADIUS.full, backgroundColor: '#6EE7B7' }} />
                   </View>
                 </>
               ) : (
-                <Text style={{ fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.92)' }}>
-                  {tr(language, '+ حدّد هدف الأرباح الشهري', '+ Set monthly profit goal')}
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                    <Target size={15} color="#A7F3D0" />
+                    <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#FFFFFF', flexShrink: 1 }} numberOfLines={1}>
+                      {tr(language, 'حدّد هدف الأرباح الشهري • أضف هدفاً لنمو مبيعاتك', 'Set monthly profit goal • Track your growth')}
+                    </Text>
+                  </View>
+                  <Plus size={15} color="#FFFFFF" strokeWidth={2.5} />
+                </View>
               )}
             </Pressable>
 
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <View style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 12, paddingVertical: 8, paddingHorizontal: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}>
-                <Text style={{ fontSize: 10, color: 'rgba(255,255,255,0.75)', fontWeight: '600' }}>
-                  {isAccrual ? tr(language, 'إجمالي البيع', 'Total Sales') : tr(language, 'المحصّل', 'Collected')}
-                </Text>
-                <Text style={{ fontSize: 13, fontWeight: '900', color: '#A7F3D0', marginTop: 2 }} numberOfLines={1}>
-                  {fmtPriv(activeSales)}
-                </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <View style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 12, paddingVertical: 8, paddingHorizontal: 7, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <View style={{ width: 24, height: 24, borderRadius: 7, backgroundColor: 'rgba(110,231,183,0.22)', alignItems: 'center', justifyContent: 'center' }}>
+                  <TrendingUp size={13} color="#6EE7B7" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 9.5, color: '#E2F4EE', fontWeight: '700' }} numberOfLines={1}>
+                    {isAccrual ? tr(language, 'إجمالي البيع', 'Sales') : tr(language, 'المحصّل', 'Collected')}
+                  </Text>
+                  <Text style={{ fontSize: 12.5, fontWeight: '900', color: '#6EE7B7', marginTop: 1 }} numberOfLines={1}>
+                    + {fmtPriv(activeSales)}
+                  </Text>
+                </View>
               </View>
-              <View style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 12, paddingVertical: 8, paddingHorizontal: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}>
-                <Text style={{ fontSize: 10, color: 'rgba(255,255,255,0.75)', fontWeight: '600' }}>
-                  {tr(language, 'تكلفة البضاعة', 'COGS')}
-                </Text>
-                <Text style={{ fontSize: 13, fontWeight: '900', color: '#FFFFFF', marginTop: 2 }} numberOfLines={1}>
-                  - {fmtPriv(cogsVal)}
-                </Text>
+
+              <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900', lineHeight: 13 }}>−</Text>
               </View>
-              <View style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 12, paddingVertical: 8, paddingHorizontal: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}>
-                <Text style={{ fontSize: 10, color: 'rgba(255,255,255,0.75)', fontWeight: '600' }}>
-                  {tr(language, 'المصاريف', 'Expenses')}
-                </Text>
-                <Text style={{ fontSize: 13, fontWeight: '900', color: '#FDE68A', marginTop: 2 }} numberOfLines={1}>
-                  - {fmtPriv(expVal)}
-                </Text>
+
+              <View style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 12, paddingVertical: 8, paddingHorizontal: 7, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <View style={{ width: 24, height: 24, borderRadius: 7, backgroundColor: 'rgba(252,211,77,0.22)', alignItems: 'center', justifyContent: 'center' }}>
+                  <Package size={13} color="#FCD34D" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 9.5, color: '#E2F4EE', fontWeight: '700' }} numberOfLines={1}>
+                    {tr(language, 'تكلفة البضاعة', 'COGS')}
+                  </Text>
+                  <Text style={{ fontSize: 12.5, fontWeight: '900', color: '#FCD34D', marginTop: 1 }} numberOfLines={1}>
+                    - {fmtPriv(cogsVal)}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900', lineHeight: 13 }}>−</Text>
+              </View>
+
+              <View style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 12, paddingVertical: 8, paddingHorizontal: 7, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <View style={{ width: 24, height: 24, borderRadius: 7, backgroundColor: 'rgba(252,165,165,0.22)', alignItems: 'center', justifyContent: 'center' }}>
+                  <Receipt size={13} color="#FCA5A5" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 9.5, color: '#E2F4EE', fontWeight: '700' }} numberOfLines={1}>
+                    {tr(language, 'المصاريف', 'Expenses')}
+                  </Text>
+                  <Text style={{ fontSize: 12.5, fontWeight: '900', color: '#FCA5A5', marginTop: 1 }} numberOfLines={1}>
+                    - {fmtPriv(expVal)}
+                  </Text>
+                </View>
               </View>
             </View>
           </View>

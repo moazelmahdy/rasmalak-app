@@ -939,60 +939,78 @@
         <div class="p-4 space-y-3">
           ${quickStartHtml}
 
-          <!-- Hero P&L — Emerald -->
+          <!-- Hero P&L — Emerald High-Contrast -->
           <div class="relative overflow-hidden rounded-[22px] p-4 text-white space-y-3 shadow-lg" style="background:${isPos ? 'linear-gradient(135deg,#0E4439 0%,#155E4F 100%)' : 'var(--rm-hero-loss)'}">
             <div class="pointer-events-none absolute -top-10 -left-10 w-36 h-36 rounded-full" style="background:rgba(16,185,129,0.18)"></div>
             <div class="pointer-events-none absolute -bottom-12 -right-8 w-32 h-32 rounded-full" style="background:rgba(209,250,229,0.08)"></div>
 
-            <div class="relative flex items-start justify-between gap-2">
+            <div class="relative flex items-center justify-between gap-2">
               <div class="flex items-center gap-1.5 min-w-0">
-                <button type="button" onclick="ui.hideAmounts=!ui.hideAmounts;render()" aria-label="${L('إخفاء الأرقام', 'Toggle privacy')}" class="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-xs" style="background:rgba(255,255,255,0.14)">${ui.hideAmounts ? '🙈' : '👁'}</button>
-                <span class="text-xs font-bold opacity-95 truncate">${L('صافي الربح', 'Net Profit')} — ${esc(periodLabel)}</span>
+                <span class="w-7 h-7 rounded-full flex items-center justify-center shrink-0" style="background:rgba(255,255,255,0.16)">
+                  <svg class="w-3.5 h-3.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                </span>
+                <span class="text-xs font-extrabold text-white truncate">${L('صافي الربح', 'Net Profit')} — ${esc(periodLabel)}</span>
+                <button type="button" onclick="ui.hideAmounts=!ui.hideAmounts;render()" aria-label="${L('إخفاء الأرقام', 'Toggle privacy')}" class="w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-[11px]" style="background:rgba(255,255,255,0.14)">${ui.hideAmounts ? '🙈' : '👁'}</button>
               </div>
-              <div class="flex items-center rounded-full p-0.5 shrink-0 border" style="background:rgba(0,0,0,0.22);border-color:rgba(255,255,255,0.14)">
-                <button type="button" onclick="ui.profitMode='cash';render()" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold transition" style="${!isAccrual ? 'background:#FFFFFF;color:#0E4439' : 'color:rgba(255,255,255,0.85)'}">${L('كاش فعلي', 'Cash')}</button>
-                <button type="button" onclick="ui.profitMode='accrual';render()" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold transition" style="${isAccrual ? 'background:#FFFFFF;color:#0E4439' : 'color:rgba(255,255,255,0.85)'}">${L('شامل الآجل', 'Incl. Credit')}</button>
+              <div class="flex items-center rounded-full p-0.5 shrink-0 border" style="background:rgba(0,0,0,0.26);border-color:rgba(255,255,255,0.2)">
+                <button type="button" onclick="ui.profitMode='cash';render()" class="px-2 py-0.5 rounded-full text-[10px] font-black transition" style="${!isAccrual ? 'background:#FFFFFF;color:#0E4439' : 'color:#FFFFFF'}">${L('كاش فعلي', 'Cash')}</button>
+                <button type="button" onclick="ui.profitMode='accrual';render()" class="px-2 py-0.5 rounded-full text-[10px] font-black transition" style="${isAccrual ? 'background:#FFFFFF;color:#0E4439' : 'color:#FFFFFF'}">${L('شامل الآجل', 'Incl. Credit')}</button>
               </div>
             </div>
 
             <div class="relative flex items-end justify-between gap-2">
-              <div class="space-y-0.5">
-                <div class="text-3xl font-black tabular-nums leading-tight">${fmtPriv(activeProfit)}</div>
-                <div class="text-[11px] opacity-90 font-semibold">
+              <div class="space-y-1.5 min-w-0">
+                <div class="text-3xl font-black text-white tabular-nums leading-tight">${fmtPriv(activeProfit)}</div>
+                <div class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold border" style="background:rgba(0,0,0,0.34);border-color:rgba(255,255,255,0.12);color:${activeDelta >= 0 ? '#6EE7B7' : '#FCA5A5'}">
                   ${activeDelta >= 0 ? '▲' : '▼'} ${fmtPriv(Math.abs(activeDelta))}
                   ${activeDeltaPct !== null ? `(${activeDeltaPct >= 0 ? '+' : ''}${activeDeltaPct.toFixed(0)}%) ` : ''}
                   ${ui.profitMonth !== null ? L('مقارنة بالشهر السابق', 'vs prev month') : L('مقارنة بالسنة السابقة', 'vs prev year')}
                 </div>
               </div>
-              <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full border shrink-0" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.22)">${L('هامش', 'Margin')} ${fmtPct(activeMargin)}</span>
+              <span class="inline-flex items-center gap-1 text-[11px] font-extrabold text-white px-2.5 py-1 rounded-full border shrink-0" style="background:rgba(255,255,255,0.18);border-color:rgba(255,255,255,0.3)">
+                <svg class="w-3.5 h-3.5" style="color:#A7F3D0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                <span>${L('هامش الربح:', 'Margin:')} ${fmtPct(activeMargin)}</span>
+              </span>
             </div>
 
             ${goalVal > 0 ? `
-              <button type="button" onclick="openProfitGoalModal()" class="relative w-full pt-0.5 space-y-1 text-right">
-                <div class="flex items-center justify-between text-[11px] font-bold opacity-95">
-                  <span>${L('هدف الشهر', 'Monthly Goal')} ${goalPct}%</span>
+              <button type="button" onclick="openProfitGoalModal()" class="relative w-full rounded-xl px-3 py-2 space-y-1.5 text-right border" style="background:rgba(0,0,0,0.16);border-color:rgba(255,255,255,0.2)">
+                <div class="flex items-center justify-between text-[11px] font-extrabold text-white">
+                  <span>🎯 ${L('هدف الشهر', 'Monthly Goal')} ${goalPct}%</span>
                   <span class="tabular-nums">${fmtPriv(activeProfit)} / ${fmtPriv(goalVal)} ✎</span>
                 </div>
-                <div class="h-1.5 rounded-full overflow-hidden" style="background:rgba(255,255,255,0.22)">
+                <div class="h-1.5 rounded-full overflow-hidden" style="background:rgba(255,255,255,0.24)">
                   <div class="h-full rounded-full" style="width:${goalPct}%;background:#6EE7B7"></div>
                 </div>
               </button>` : `
-              <button type="button" onclick="openProfitGoalModal()" class="relative mx-auto block px-3.5 py-1.5 rounded-full border border-dashed text-[11px] font-bold" style="border-color:rgba(255,255,255,0.34);color:rgba(255,255,255,0.92)">
-                ${L('+ حدّد هدف الأرباح الشهري', '+ Set monthly profit goal')}
+              <button type="button" onclick="openProfitGoalModal()" class="relative w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-dashed text-[11px] font-extrabold text-white" style="background:rgba(0,0,0,0.16);border-color:rgba(255,255,255,0.42)">
+                <span class="flex items-center gap-1.5 truncate"><span>🎯</span><span class="truncate">${L('حدّد هدف الأرباح الشهري • أضف هدفاً لنمو مبيعاتك', 'Set monthly profit goal • Track your growth')}</span></span>
+                <span class="text-sm font-black shrink-0">+</span>
               </button>`}
 
-            <div class="relative grid grid-cols-3 gap-2">
-              <div class="rounded-xl p-2 border" style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.1)">
-                <div class="text-[10px] opacity-75 font-semibold">${isAccrual ? L('إجمالي البيع', 'Total Sales') : L('المحصّل', 'Collected')}</div>
-                <div class="text-xs font-black tabular-nums mt-0.5" style="color:#A7F3D0">${fmtPriv(activeSales)}</div>
+            <div class="relative flex items-center gap-1">
+              <div class="flex-1 min-w-0 rounded-xl p-1.5 border flex items-center gap-1.5" style="background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.18)">
+                <span class="w-6 h-6 rounded-md flex items-center justify-center shrink-0" style="background:rgba(110,231,183,0.22);color:#6EE7B7"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span>
+                <div class="min-w-0">
+                  <div class="text-[9.5px] font-bold truncate" style="color:#E2F4EE">${isAccrual ? L('إجمالي البيع', 'Sales') : L('المحصّل', 'Collected')}</div>
+                  <div class="text-[11.5px] font-black tabular-nums truncate" style="color:#6EE7B7">+ ${fmtPriv(activeSales)}</div>
+                </div>
               </div>
-              <div class="rounded-xl p-2 border" style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.1)">
-                <div class="text-[10px] opacity-75 font-semibold">${L('تكلفة البضاعة', 'COGS')}</div>
-                <div class="text-xs font-black tabular-nums mt-0.5">- ${fmtPriv(summary.cogs)}</div>
+              <span class="w-4 h-4 rounded-full flex items-center justify-center text-[11px] font-black text-white shrink-0" style="background:rgba(255,255,255,0.22)">−</span>
+              <div class="flex-1 min-w-0 rounded-xl p-1.5 border flex items-center gap-1.5" style="background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.18)">
+                <span class="w-6 h-6 rounded-md flex items-center justify-center shrink-0" style="background:rgba(252,211,77,0.22);color:#FCD34D"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></span>
+                <div class="min-w-0">
+                  <div class="text-[9.5px] font-bold truncate" style="color:#E2F4EE">${L('تكلفة البضاعة', 'COGS')}</div>
+                  <div class="text-[11.5px] font-black tabular-nums truncate" style="color:#FCD34D">- ${fmtPriv(summary.cogs)}</div>
+                </div>
               </div>
-              <div class="rounded-xl p-2 border" style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.1)">
-                <div class="text-[10px] opacity-75 font-semibold">${L('المصاريف', 'Expenses')}</div>
-                <div class="text-xs font-black tabular-nums mt-0.5" style="color:#FDE68A">- ${fmtPriv(summary.expenses)}</div>
+              <span class="w-4 h-4 rounded-full flex items-center justify-center text-[11px] font-black text-white shrink-0" style="background:rgba(255,255,255,0.22)">−</span>
+              <div class="flex-1 min-w-0 rounded-xl p-1.5 border flex items-center gap-1.5" style="background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.18)">
+                <span class="w-6 h-6 rounded-md flex items-center justify-center shrink-0" style="background:rgba(252,165,165,0.22);color:#FCA5A5"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1z"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="14" y2="14"/></svg></span>
+                <div class="min-w-0">
+                  <div class="text-[9.5px] font-bold truncate" style="color:#E2F4EE">${L('المصاريف', 'Expenses')}</div>
+                  <div class="text-[11.5px] font-black tabular-nums truncate" style="color:#FCA5A5">- ${fmtPriv(summary.expenses)}</div>
+                </div>
               </div>
             </div>
           </div>
