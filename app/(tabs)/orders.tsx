@@ -145,18 +145,27 @@ export default function OrdersScreen() {
 
   const handleConvertQuote = (order: Order) => {
     Alert.alert(
-      'تحويل عرض السعر لطلب',
-      `سيتم تحويل #${order.orderNumber} إلى طلب فعلي وخصم كميات المنتجات من المخزون تلقائياً.`,
+      tr(language, 'تحويل عرض السعر لطلب', 'Convert Quote to Order'),
+      tr(
+        language,
+        `سيتم تحويل #${order.orderNumber} إلى طلب فعلي وخصم كميات المنتجات من المخزون تلقائياً.`,
+        `#${order.orderNumber} will be converted to an active order and stock will be deducted automatically.`
+      ),
       [
-        { text: 'إلغاء', style: 'cancel' },
+        { text: tr(language, 'إلغاء', 'Cancel'), style: 'cancel' },
         {
-          text: 'تحويل الآن',
+          text: tr(language, 'تحويل الآن', 'Convert Now'),
           onPress: async () => {
             try {
               await convertQuoteToOrder(order.id);
               triggerRefresh();
             } catch (err) {
-              Alert.alert('تنبيه المخزون', err instanceof Error ? err.message : 'تعذر التحويل.');
+              Alert.alert(
+                tr(language, 'تنبيه المخزون', 'Stock Alert'),
+                err instanceof Error
+                  ? err.message
+                  : tr(language, 'تعذر التحويل.', 'Could not convert quote.')
+              );
             }
           },
         },
@@ -167,19 +176,33 @@ export default function OrdersScreen() {
   const handleDeliverCollect = (order: Order) => {
     const hasRemaining = order.remainingAmount > 0;
     const msg = hasRemaining
-      ? `تأكيد تسليم الطلب #${order.orderNumber} وتحصيل المتبقي (${formatMoney(order.remainingAmount, currency)})؟`
-      : `تأكيد تسليم الطلب #${order.orderNumber}؟`;
+      ? tr(
+          language,
+          `تأكيد تسليم الطلب #${order.orderNumber} وتحصيل المتبقي (${formatMoney(order.remainingAmount, currency)})؟`,
+          `Confirm delivering order #${order.orderNumber} and collecting remaining balance (${formatMoney(order.remainingAmount, currency)})?`
+        )
+      : tr(
+          language,
+          `تأكيد تسليم الطلب #${order.orderNumber}؟`,
+          `Confirm delivering order #${order.orderNumber}?`
+        );
 
-    Alert.alert(hasRemaining ? 'تسليم وتحصيل المتبقي' : 'تأكيد التسليم', msg, [
-      { text: 'إلغاء', style: 'cancel' },
-      {
-        text: 'تأكيد',
-        onPress: async () => {
-          await deliverAndCollectOrder(order.id);
-          triggerRefresh();
+    Alert.alert(
+      hasRemaining
+        ? tr(language, 'تسليم وتحصيل المتبقي', 'Deliver & Collect Balance')
+        : tr(language, 'تأكيد التسليم', 'Confirm Delivery'),
+      msg,
+      [
+        { text: tr(language, 'إلغاء', 'Cancel'), style: 'cancel' },
+        {
+          text: tr(language, 'تأكيد', 'Confirm'),
+          onPress: async () => {
+            await deliverAndCollectOrder(order.id);
+            triggerRefresh();
+          },
         },
-      },
-    ]);
+      ]
+    );
   };
 
   const openReturnModal = (order: Order) => {
@@ -200,7 +223,12 @@ export default function OrdersScreen() {
       setReturnTarget(null);
       triggerRefresh();
     } catch (err) {
-      Alert.alert('خطأ', err instanceof Error ? err.message : 'تعذر تسجيل المرتجع.');
+      Alert.alert(
+        tr(language, 'خطأ', 'Error'),
+        err instanceof Error
+          ? err.message
+          : tr(language, 'تعذر تسجيل المرتجع.', 'Could not record return.')
+      );
     } finally {
       setProcessingReturn(false);
     }
@@ -209,7 +237,7 @@ export default function OrdersScreen() {
   const handleWhatsAppReminder = async (order: Order) => {
     const message = buildBalanceReminderMessage({
       customerName: order.customerName,
-      storeName: settings?.storeName ?? 'المتجر',
+      storeName: settings?.storeName ?? tr(language, 'المتجر', 'Store'),
       orderNumber: order.orderNumber,
       remainingAmount: order.remainingAmount,
       currency,
@@ -521,7 +549,9 @@ export default function OrdersScreen() {
                         style={[styles.actionBtn, { backgroundColor: colors.dangerBg }]}
                       >
                         <RotateCcw size={14} color={colors.danger} />
-                        <Text style={[styles.actionText, { color: colors.danger }]}>مرتجع</Text>
+                        <Text style={[styles.actionText, { color: colors.danger }]}>
+                          {tr(language, 'مرتجع', 'Return')}
+                        </Text>
                       </Pressable>
                     ) : null}
                   </View>
@@ -534,7 +564,11 @@ export default function OrdersScreen() {
 
       <AppModal
         visible={Boolean(returnTarget)}
-        title={`تسجيل مرتجع #${returnTarget?.orderNumber ?? ''}`}
+        title={tr(
+          language,
+          `تسجيل مرتجع #${returnTarget?.orderNumber ?? ''}`,
+          `Record Return #${returnTarget?.orderNumber ?? ''}`
+        )}
         onClose={() => setReturnTarget(null)}
       >
         <Text
@@ -543,12 +577,20 @@ export default function OrdersScreen() {
             { backgroundColor: colors.warningBg, color: colors.warning },
           ]}
         >
-          عند التأكيد: هترجع كميات المنتجات للمخزون تلقائياً، وهتتسجل خسارة الشحن كمصروف، وهيزيد عدّاد تحذير المرتجعات على العميل ({returnTarget?.customerName}).
+          {tr(
+            language,
+            `عند التأكيد: هترجع كميات المنتجات للمخزون تلقائياً، وهتتسجل خسارة الشحن كمصروف، وهيزيد عدّاد تحذير المرتجعات على العميل (${returnTarget?.customerName}).`,
+            `On confirm: product quantities return to stock automatically, shipping loss is logged as an expense, and the return counter increases for (${returnTarget?.customerName}).`
+          )}
         </Text>
 
         <View style={styles.field}>
           <Text style={[styles.label, { color: colors.textSecondary }]}>
-            خسارة الشحن (تُسجل كمصروف مرتجعات)
+            {tr(
+              language,
+              'خسارة الشحن (تُسجل كمصروف مرتجعات)',
+              'Shipping Loss (logged as return expense)'
+            )}
           </Text>
           <TextInput
             value={shippingLoss}
@@ -562,12 +604,16 @@ export default function OrdersScreen() {
 
         <View style={styles.field}>
           <Text style={[styles.label, { color: colors.textSecondary }]}>
-            سبب المرتجع (اختياري)
+            {tr(language, 'سبب المرتجع (اختياري)', 'Return Reason (optional)')}
           </Text>
           <TextInput
             value={returnNote}
             onChangeText={setReturnNote}
-            placeholder="مثال: العميل لم يرد على المندوب"
+            placeholder={tr(
+              language,
+              'مثال: العميل لم يرد على المندوب',
+              'e.g. Customer did not answer courier'
+            )}
             placeholderTextColor={colors.textMuted}
             style={inputStyle}
           />
@@ -579,19 +625,29 @@ export default function OrdersScreen() {
           style={[styles.dangerSubmitBtn, { backgroundColor: colors.danger }, processingReturn && { opacity: 0.6 }]}
         >
           <Text style={styles.dangerSubmitText}>
-            {processingReturn ? 'جاري التنفيذ...' : 'تأكيد المرتجع واسترجاع المخزون'}
+            {processingReturn
+              ? tr(language, 'جاري التنفيذ...', 'Processing...')
+              : tr(language, 'تأكيد المرتجع واسترجاع المخزون', 'Confirm Return & Restock')}
           </Text>
         </Pressable>
       </AppModal>
 
       <AppModal
         visible={remindersModalOpen}
-        title={`تذكيرات سداد المتبقي (${reminders.length})`}
+        title={tr(
+          language,
+          `تذكيرات سداد المتبقي (${reminders.length})`,
+          `Payment Reminders (${reminders.length})`
+        )}
         onClose={() => setRemindersModalOpen(false)}
       >
         {reminders.length === 0 ? (
           <Text style={{ textAlign: 'center', color: colors.textMuted, paddingVertical: 16, fontSize: 13 }}>
-            لا توجد تذكيرات سداد مجدولة حالياً. يمكنك تحديد موعد سداد عند إنشاء طلب بعربون أو آجل.
+            {tr(
+              language,
+              'لا توجد تذكيرات سداد مجدولة حالياً. يمكنك تحديد موعد سداد عند إنشاء طلب بعربون أو آجل.',
+              'No payment reminders scheduled yet. Set a due date when creating a credit or deposit order.'
+            )}
           </Text>
         ) : (
           reminders.map((rem) => {
@@ -615,11 +671,17 @@ export default function OrdersScreen() {
                     {rem.customerName}
                   </Text>
                   <Text style={{ fontSize: 11, fontWeight: '800', color: isDue ? colors.danger : colors.primary }}>
-                    {isDue ? `🔔 مستحق (${dueStr})` : `📅 ${dueStr}`}
+                    {isDue
+                      ? tr(language, `🔔 مستحق (${dueStr})`, `🔔 Due (${dueStr})`)
+                      : `📅 ${dueStr}`}
                   </Text>
                 </View>
                 <Text style={{ fontSize: 12, color: colors.textSecondary }}>
-                  طلب #{rem.orderNumber} • المتبقي: {formatMoney(rem.remainingAmount, currency)}
+                  {tr(
+                    language,
+                    `طلب #${rem.orderNumber} • المتبقي: ${formatMoney(rem.remainingAmount, currency)}`,
+                    `Order #${rem.orderNumber} • Remaining: ${formatMoney(rem.remainingAmount, currency)}`
+                  )}
                 </Text>
                 <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
                   {rem.customerPhone ? (
@@ -631,7 +693,9 @@ export default function OrdersScreen() {
                       style={[styles.actionBtn, { backgroundColor: colors.successBg }]}
                     >
                       <MessageCircle size={13} color={colors.success} />
-                      <Text style={[styles.actionText, { color: colors.success }]}>تذكير واتساب</Text>
+                      <Text style={[styles.actionText, { color: colors.success }]}>
+                        {tr(language, 'تذكير واتساب', 'WhatsApp Reminder')}
+                      </Text>
                     </Pressable>
                   ) : null}
                   <Pressable
@@ -642,7 +706,9 @@ export default function OrdersScreen() {
                     style={[styles.actionBtn, { backgroundColor: colors.primary }]}
                   >
                     <CheckCircle2 size={13} color={colors.textInverse} />
-                    <Text style={[styles.actionText, { color: colors.textInverse }]}>تحصيل المتبقي</Text>
+                    <Text style={[styles.actionText, { color: colors.textInverse }]}>
+                      {tr(language, 'تحصيل المتبقي', 'Collect Balance')}
+                    </Text>
                   </Pressable>
                 </View>
               </View>

@@ -30,7 +30,7 @@ import {
 import { listOrdersByCustomer } from '@/db/repositories/ordersRepo';
 import { openWhatsAppMessage } from '@/services/whatsapp';
 import type { CustomerVoucher, CustomerWithMetrics, Order, OrderStatus } from '@/types/models';
-import { formatDateTime, formatMoney, formatPercent, ORDER_STATUS_LABELS } from '@/utils/format';
+import { formatDateTime, formatMoney, formatPercent, getOrderStatusLabel } from '@/utils/format';
 
 import { tr } from '@/utils/i18n';
 
@@ -108,8 +108,12 @@ export default function CustomersScreen() {
     const minPts = Math.max(1, settings.loyaltyRedeemPoints);
     if (c.pointsBalance < minPts) {
       Alert.alert(
-        'نقاط غير كافية',
-        `يحتاج العميل على الأقل ${minPts} نقطة لإصدار فاوتشر بقيمة ${formatMoney(settings.loyaltyRedeemValue, currency)}.`
+        tr(language, 'نقاط غير كافية', 'Not enough points'),
+        tr(
+          language,
+          `يحتاج العميل على الأقل ${minPts} نقطة لإصدار فاوتشر بقيمة ${formatMoney(settings.loyaltyRedeemValue, currency)}.`,
+          `Customer needs at least ${minPts} points to issue a voucher worth ${formatMoney(settings.loyaltyRedeemValue, currency)}.`
+        )
       );
       return;
     }
@@ -124,11 +128,20 @@ export default function CustomersScreen() {
       setSelectedCustomer(updated);
       setCustomerVouchers((prev) => [v, ...prev]);
       Alert.alert(
-        'تم إصدار الفاوتشر',
-        `الكود: ${v.code}\nالقيمة: ${formatMoney(v.discountAmount, currency)}\nصالح حتى: ${v.expiresAt}`
+        tr(language, 'تم إصدار الفاوتشر', 'Voucher Issued'),
+        tr(
+          language,
+          `الكود: ${v.code}\nالقيمة: ${formatMoney(v.discountAmount, currency)}\nصالح حتى: ${v.expiresAt}`,
+          `Code: ${v.code}\nValue: ${formatMoney(v.discountAmount, currency)}\nValid until: ${v.expiresAt}`
+        )
       );
     } catch (err) {
-      Alert.alert('تنبيه', err instanceof Error ? err.message : 'تعذر إصدار الفاوتشر.');
+      Alert.alert(
+        tr(language, 'تنبيه', 'Notice'),
+        err instanceof Error
+          ? err.message
+          : tr(language, 'تعذر إصدار الفاوتشر.', 'Could not issue voucher.')
+      );
     }
   };
 
@@ -153,8 +166,12 @@ export default function CustomersScreen() {
   const handleOpenCampaign = () => {
     if (!subscription?.limits.whatsappCampaigns) {
       Alert.alert(
-        'ميزة Pro',
-        'حملات واتساب السريعة بالـ {الاسم} وشريط التقدم متاحة في باقة Pro أو خلال فترة التجربة المجانية.'
+        tr(language, 'ميزة Pro', 'Pro Feature'),
+        tr(
+          language,
+          'حملات واتساب السريعة بالـ {الاسم} وشريط التقدم متاحة في باقة Pro أو خلال فترة التجربة المجانية.',
+          'Quick WhatsApp campaigns with {name} personalization and progress bar are available on Pro or during the free trial.'
+        )
       );
       return;
     }
@@ -367,7 +384,7 @@ export default function CustomersScreen() {
                   {selectedCustomer?.name}
                 </Text>
                 <Text style={[styles.meta, { color: colors.textMuted }]}>
-                  {selectedCustomer?.phone || 'بدون رقم'}
+                  {selectedCustomer?.phone || tr(language, 'بدون رقم', 'No phone')}
                 </Text>
               </View>
               <Pressable onPress={() => setSelectedCustomer(null)} style={styles.closeBtn}>
@@ -378,19 +395,25 @@ export default function CustomersScreen() {
             {selectedCustomer ? (
               <View style={styles.modalKpiRow}>
                 <View style={[styles.modalKpiBox, { backgroundColor: colors.surfaceAlt }]}>
-                  <Text style={[styles.kpiLabel, { color: colors.textMuted }]}>الطلبات</Text>
+                  <Text style={[styles.kpiLabel, { color: colors.textMuted }]}>
+                    {tr(language, 'الطلبات', 'Orders')}
+                  </Text>
                   <Text style={[styles.modalKpiVal, { color: colors.text }]}>
                     {selectedCustomer.orderCount}
                   </Text>
                 </View>
                 <View style={[styles.modalKpiBox, { backgroundColor: colors.surfaceAlt }]}>
-                  <Text style={[styles.kpiLabel, { color: colors.textMuted }]}>المشتريات</Text>
+                  <Text style={[styles.kpiLabel, { color: colors.textMuted }]}>
+                    {tr(language, 'المشتريات', 'Spent')}
+                  </Text>
                   <Text style={[styles.modalKpiVal, { color: colors.primary }]}>
                     {formatMoney(selectedCustomer.totalSpent, currency)}
                   </Text>
                 </View>
                 <View style={[styles.modalKpiBox, { backgroundColor: colors.surfaceAlt }]}>
-                  <Text style={[styles.kpiLabel, { color: colors.textMuted }]}>المتبقي</Text>
+                  <Text style={[styles.kpiLabel, { color: colors.textMuted }]}>
+                    {tr(language, 'المتبقي', 'Due')}
+                  </Text>
                   <Text
                     style={[
                       styles.modalKpiVal,
@@ -417,10 +440,14 @@ export default function CustomersScreen() {
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <View>
                     <Text style={{ fontSize: 12, fontWeight: '800', color: colors.text }}>
-                      ⭐ رصيد النقاط: {selectedCustomer.pointsBalance} نقطة
+                      {tr(
+                        language,
+                        `⭐ رصيد النقاط: ${selectedCustomer.pointsBalance} نقطة`,
+                        `⭐ Points balance: ${selectedCustomer.pointsBalance} pts`
+                      )}
                     </Text>
                     <Text style={{ fontSize: 11, color: colors.textSecondary }}>
-                      يساوي{' '}
+                      {tr(language, 'يساوي', 'Worth')}{' '}
                       {formatMoney(
                         (selectedCustomer.pointsBalance / Math.max(1, settings.loyaltyRedeemPoints)) *
                           settings.loyaltyRedeemValue,
@@ -438,7 +465,7 @@ export default function CustomersScreen() {
                     }}
                   >
                     <Text style={{ fontSize: 11, fontWeight: '800', color: colors.textInverse }}>
-                      تحويل لفاوتشر
+                      {tr(language, 'تحويل لفاوتشر', 'Redeem Voucher')}
                     </Text>
                   </Pressable>
                 </View>
@@ -464,10 +491,18 @@ export default function CustomersScreen() {
                         </Text>
                         <Text style={{ fontSize: 10, color: colors.textMuted }}>
                           {v.usedAt
-                            ? 'تم استخدامه'
+                            ? tr(language, 'تم استخدامه', 'Used')
                             : expired
-                              ? `منتهي (${v.expiresAt.slice(0, 10)})`
-                              : `ساري حتى ${v.expiresAt.slice(0, 10)}`}
+                              ? tr(
+                                  language,
+                                  `منتهي (${v.expiresAt.slice(0, 10)})`,
+                                  `Expired (${v.expiresAt.slice(0, 10)})`
+                                )
+                              : tr(
+                                  language,
+                                  `ساري حتى ${v.expiresAt.slice(0, 10)}`,
+                                  `Valid until ${v.expiresAt.slice(0, 10)}`
+                                )}
                         </Text>
                       </View>
                       {!v.usedAt && !expired ? (
@@ -484,7 +519,7 @@ export default function CustomersScreen() {
                             }}
                           >
                             <Text style={{ fontSize: 10, fontWeight: '800', color: colors.primary }}>
-                              معاينة
+                              {tr(language, 'معاينة', 'Preview')}
                             </Text>
                           </Pressable>
                           {selectedCustomer.phone ? (
@@ -492,7 +527,11 @@ export default function CustomersScreen() {
                               onPress={() =>
                                 openWhatsAppMessage({
                                   phone: selectedCustomer.phone,
-                                  message: `أهلاً ${selectedCustomer.name}، مبروك! تم إصدار فاوتشر خصم لك من ${settings.storeName}\nالكود: ${v.code}\nالقيمة: ${formatMoney(v.discountAmount, currency)}\nساري حتى: ${v.expiresAt.slice(0, 10)}`,
+                                  message: tr(
+                                    language,
+                                    `أهلاً ${selectedCustomer.name}، مبروك! تم إصدار فاوتشر خصم لك من ${settings.storeName}\nالكود: ${v.code}\nالقيمة: ${formatMoney(v.discountAmount, currency)}\nساري حتى: ${v.expiresAt.slice(0, 10)}`,
+                                    `Hi ${selectedCustomer.name}, congratulations! A discount voucher has been issued for you from ${settings.storeName}\nCode: ${v.code}\nValue: ${formatMoney(v.discountAmount, currency)}\nValid until: ${v.expiresAt.slice(0, 10)}`
+                                  ),
                                   currency,
                                 })
                               }
@@ -504,7 +543,7 @@ export default function CustomersScreen() {
                               }}
                             >
                               <Text style={{ fontSize: 10, fontWeight: '800', color: colors.success }}>
-                                واتساب
+                                {tr(language, 'واتساب', 'WhatsApp')}
                               </Text>
                             </Pressable>
                           ) : null}
@@ -519,11 +558,15 @@ export default function CustomersScreen() {
             <ScrollView contentContainerStyle={styles.modalList}>
               {loadingCustomerOrders ? (
                 <Text style={[styles.emptyModalText, { color: colors.textMuted }]}>
-                  جاري تحميل طلبات العميل...
+                  {tr(language, 'جاري تحميل طلبات العميل...', 'Loading customer orders...')}
                 </Text>
               ) : customerOrders.length === 0 ? (
                 <Text style={[styles.emptyModalText, { color: colors.textMuted }]}>
-                  لا توجد طلبات مسجلة لهذا العميل حتى الآن.
+                  {tr(
+                    language,
+                    'لا توجد طلبات مسجلة لهذا العميل حتى الآن.',
+                    'No orders recorded for this customer yet.'
+                  )}
                 </Text>
               ) : (
                 customerOrders.map((o) => (
@@ -543,26 +586,28 @@ export default function CustomersScreen() {
                         #{o.orderNumber}
                       </Text>
                       <StatusBadge
-                        label={ORDER_STATUS_LABELS[o.status]}
+                        label={getOrderStatusLabel(o.status, language)}
                         tone={ORDER_STATUS_TONE[o.status]}
                       />
                     </View>
                     <Text style={[styles.meta, { color: colors.textMuted }]}>
-                      {formatDateTime(o.createdAt)}
+                      {formatDateTime(o.createdAt, language)}
                     </Text>
                     <View style={styles.custOrderMoney}>
                       <Text style={[styles.statItem, { color: colors.textSecondary }]}>
-                        الإجمالي:{' '}
+                        {tr(language, 'الإجمالي:', 'Total:')}{' '}
                         <Text style={[styles.statStrong, { color: colors.text }]}>
                           {formatMoney(o.totalAmount, currency)}
                         </Text>
                       </Text>
                       {o.remainingAmount > 0 ? (
                         <Text style={[styles.statItem, { color: colors.danger }]}>
-                          متبقي: {formatMoney(o.remainingAmount, currency)}
+                          {tr(language, 'متبقي:', 'Due:')} {formatMoney(o.remainingAmount, currency)}
                         </Text>
                       ) : (
-                        <Text style={[styles.statItem, { color: colors.success }]}>مدفوع بالكامل</Text>
+                        <Text style={[styles.statItem, { color: colors.success }]}>
+                          {tr(language, 'مدفوع بالكامل', 'Paid in full')}
+                        </Text>
                       )}
                     </View>
                   </Pressable>
@@ -581,7 +626,7 @@ export default function CustomersScreen() {
               >
                 <Plus size={16} color={colors.textInverse} />
                 <Text style={[styles.newOrderForCustText, { color: colors.textInverse }]}>
-                  إنشاء طلب جديد للعميل
+                  {tr(language, 'إنشاء طلب جديد للعميل', 'Create New Order for Customer')}
                 </Text>
               </Pressable>
             ) : null}
@@ -599,7 +644,7 @@ export default function CustomersScreen() {
           <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
             <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
               <Text style={[styles.modalTitle, { color: colors.text, flex: 1 }]}>
-                معاينة الفاوتشر قبل الإرسال
+                {tr(language, 'معاينة الفاوتشر قبل الإرسال', 'Preview Voucher Before Sending')}
               </Text>
               <Pressable onPress={() => setPreviewVoucher(null)} style={styles.closeBtn}>
                 <X size={20} color={colors.textSecondary} />
@@ -617,13 +662,17 @@ export default function CustomersScreen() {
                   }}
                 >
                   <Text style={{ color: '#99F6E4', fontSize: 12, fontWeight: '700' }}>
-                    {settings?.storeName ?? 'متجرك'}
+                    {settings?.storeName ?? tr(language, 'متجرك', 'Your Store')}
                   </Text>
                   <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '900' }}>
-                    🎁 قسيمة خصم خاصة
+                    {tr(language, '🎁 قسيمة خصم خاصة', '🎁 Special Discount Voucher')}
                   </Text>
                   <Text style={{ color: '#CCFBF1', fontSize: 12 }}>
-                    مقدمة لـ: {previewVoucher.customer.name}
+                    {tr(
+                      language,
+                      `مقدمة لـ: ${previewVoucher.customer.name}`,
+                      `For: ${previewVoucher.customer.name}`
+                    )}
                   </Text>
                   <Text style={{ color: '#FFFFFF', fontSize: 26, fontWeight: '900', marginVertical: 4 }}>
                     {formatMoney(previewVoucher.voucher.discountAmount, currency)}
@@ -637,11 +686,12 @@ export default function CustomersScreen() {
                     }}
                   >
                     <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '900' }}>
-                      الكود: {previewVoucher.voucher.code}
+                      {tr(language, 'الكود:', 'Code:')} {previewVoucher.voucher.code}
                     </Text>
                   </View>
                   <Text style={{ color: '#CCFBF1', fontSize: 11, marginTop: 4 }}>
-                    ساري حتى: {previewVoucher.voucher.expiresAt.slice(0, 10)}
+                    {tr(language, 'ساري حتى:', 'Valid until:')}{' '}
+                    {previewVoucher.voucher.expiresAt.slice(0, 10)}
                   </Text>
                 </View>
 
@@ -652,7 +702,11 @@ export default function CustomersScreen() {
                       setPreviewVoucher(null);
                       openWhatsAppMessage({
                         phone: pv.customer.phone,
-                        message: `أهلاً ${pv.customer.name}، مبروك! تم إصدار فاوتشر خصم لك من ${settings?.storeName ?? 'متجرنا'}\nالكود: ${pv.voucher.code}\nالقيمة: ${formatMoney(pv.voucher.discountAmount, currency)}\nساري حتى: ${pv.voucher.expiresAt.slice(0, 10)}`,
+                        message: tr(
+                          language,
+                          `أهلاً ${pv.customer.name}، مبروك! تم إصدار فاوتشر خصم لك من ${settings?.storeName ?? 'متجرنا'}\nالكود: ${pv.voucher.code}\nالقيمة: ${formatMoney(pv.voucher.discountAmount, currency)}\nساري حتى: ${pv.voucher.expiresAt.slice(0, 10)}`,
+                          `Hi ${pv.customer.name}, congratulations! A discount voucher has been issued for you from ${settings?.storeName ?? 'our store'}\nCode: ${pv.voucher.code}\nValue: ${formatMoney(pv.voucher.discountAmount, currency)}\nValid until: ${pv.voucher.expiresAt.slice(0, 10)}`
+                        ),
                         currency,
                       });
                     }}
@@ -660,7 +714,7 @@ export default function CustomersScreen() {
                   >
                     <MessageCircle size={16} color="#FFFFFF" />
                     <Text style={[styles.newOrderForCustText, { color: '#FFFFFF' }]}>
-                      إرسال الآن عبر واتساب
+                      {tr(language, 'إرسال الآن عبر واتساب', 'Send Now via WhatsApp')}
                     </Text>
                   </Pressable>
                 ) : null}

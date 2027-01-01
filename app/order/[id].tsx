@@ -75,7 +75,9 @@ export default function OrderDetailScreen() {
   if (!order || !settings) {
     return (
       <View style={[styles.center, { backgroundColor: colors.bg }]}>
-        <Text style={[styles.notFound, { color: colors.textMuted }]}>الطلب غير موجود.</Text>
+        <Text style={[styles.notFound, { color: colors.textMuted }]}>
+          {tr(language, 'الطلب غير موجود.', 'Order not found.')}
+        </Text>
       </View>
     );
   }
@@ -95,8 +97,12 @@ export default function OrderDetailScreen() {
   const handleSelectTemplate = (tpl: (typeof TEMPLATES)[number]) => {
     if (tpl.proOnly && !subscription?.limits.allowedTemplates.includes(tpl.id)) {
       Alert.alert(
-        'قالب Pro',
-        'القوالب الإضافية بدون علامة مائية متاحة في باقة Pro أو خلال فترة التجربة المجانية.'
+        tr(language, 'قالب Pro', 'Pro Template'),
+        tr(
+          language,
+          'القوالب الإضافية بدون علامة مائية متاحة في باقة Pro أو خلال فترة التجربة المجانية.',
+          'Extra watermark-free templates are available on the Pro plan or during the free trial.'
+        )
       );
       return;
     }
@@ -114,7 +120,10 @@ export default function OrderDetailScreen() {
         allowCustomBranding,
       });
     } catch {
-      Alert.alert('خطأ', 'تعذر تصدير ملف PDF.');
+      Alert.alert(
+        tr(language, 'خطأ', 'Error'),
+        tr(language, 'تعذر تصدير ملف PDF.', 'Could not export PDF.')
+      );
     } finally {
       setExporting(false);
     }
@@ -125,7 +134,10 @@ export default function OrderDetailScreen() {
     try {
       await shareReceiptViewAsPng(receiptRef, order.orderNumber);
     } catch {
-      Alert.alert('خطأ', 'تعذر حفظ ومشاركة الصورة.');
+      Alert.alert(
+        tr(language, 'خطأ', 'Error'),
+        tr(language, 'تعذر حفظ ومشاركة الصورة.', 'Could not save and share image.')
+      );
     } finally {
       setExporting(false);
     }
@@ -133,12 +145,16 @@ export default function OrderDetailScreen() {
 
   const handleDelete = () => {
     Alert.alert(
-      'حذف السجل',
-      'هل تريد حذف هذا السجل؟ (في الباقة المجانية الفواتير المحذوفة لا تُخصم من الحد الشهري).',
+      tr(language, 'حذف السجل', 'Delete Record'),
+      tr(
+        language,
+        'هل تريد حذف هذا السجل؟ (في الباقة المجانية الفواتير المحذوفة لا تُخصم من الحد الشهري).',
+        'Do you want to delete this record? (Deleted invoices do not count toward the free monthly limit).'
+      ),
       [
-        { text: 'إلغاء', style: 'cancel' },
+        { text: tr(language, 'إلغاء', 'Cancel'), style: 'cancel' },
         {
-          text: 'حذف',
+          text: tr(language, 'حذف', 'Delete'),
           style: 'destructive',
           onPress: async () => {
             await softDeleteOrder(order.id);
@@ -205,10 +221,15 @@ export default function OrderDetailScreen() {
             ) : null}
             <Text style={styles.boutiqueStore}>{settings.storeName}</Text>
             <Text style={styles.boutiqueMeta}>
-              {order.status === 'quote' ? 'عرض سعر تجاري' : 'إيصال طلب تجاري'} • #{order.orderNumber}
+              {order.status === 'quote'
+                ? tr(language, 'عرض سعر تجاري', 'Price Quote')
+                : tr(language, 'إيصال طلب تجاري', 'Order Receipt')}{' '}
+              • #{order.orderNumber}
             </Text>
             <View style={styles.boutiqueStamp}>
-              <Text style={styles.boutiqueStampText}>{ORDER_STATUS_LABELS[order.status]}</Text>
+              <Text style={styles.boutiqueStampText}>
+                {getOrderStatusLabel(order.status, language)}
+              </Text>
             </View>
           </View>
         ) : (
@@ -235,7 +256,10 @@ export default function OrderDetailScreen() {
               <View style={{ flex: 1 }}>
                 <Text style={[styles.storeName, { color: headerText }]}>{settings.storeName}</Text>
                 <Text style={[styles.docMeta, { color: headerText, opacity: 0.88 }]}>
-                  {order.status === 'quote' ? 'عرض سعر تجاري' : 'إيصال طلب تجاري'} • #{order.orderNumber}
+                  {order.status === 'quote'
+                    ? tr(language, 'عرض سعر تجاري', 'Price Quote')
+                    : tr(language, 'إيصال طلب تجاري', 'Order Receipt')}{' '}
+                  • #{order.orderNumber}
                 </Text>
               </View>
             </View>
@@ -365,13 +389,13 @@ export default function OrderDetailScreen() {
                 </Text>
               </View>
               <View style={styles.totRow}>
-                <Text style={styles.totLabel}>المدفوع</Text>
+                <Text style={styles.totLabel}>{tr(language, 'المدفوع', 'Paid')}</Text>
                 <Text style={[styles.totVal, { color: '#15803D' }]}>
                   {formatMoney(order.paidAmount, currency)}
                 </Text>
               </View>
               <View style={styles.totRow}>
-                <Text style={styles.totLabel}>المتبقي</Text>
+                <Text style={styles.totLabel}>{tr(language, 'المتبقي', 'Remaining')}</Text>
                 <Text style={[styles.totVal, { color: '#B91C1C' }]}>
                   {formatMoney(order.remainingAmount, currency)}
                 </Text>
@@ -382,14 +406,14 @@ export default function OrderDetailScreen() {
           {(() => {
             const stamp =
               order.status === 'returned'
-                ? { label: 'مرتجع', color: '#B91C1C', bg: '#FEF2F2' }
+                ? { label: tr(language, 'مرتجع', 'Returned'), color: '#B91C1C', bg: '#FEF2F2' }
                 : order.status === 'quote'
-                  ? { label: 'عرض سعر', color: '#7C3AED', bg: '#F5F3FF' }
+                  ? { label: tr(language, 'عرض سعر', 'Price Quote'), color: '#7C3AED', bg: '#F5F3FF' }
                   : order.remainingAmount <= 0
-                    ? { label: 'تم الدفع بالكامل ✓', color: '#15803D', bg: '#F0FDF4' }
+                    ? { label: tr(language, 'تم الدفع بالكامل ✓', 'Paid in Full ✓'), color: '#15803D', bg: '#F0FDF4' }
                     : order.paidAmount > 0
-                      ? { label: 'تم الدفع جزئياً', color: '#B45309', bg: '#FFFBEB' }
-                      : { label: 'آجل / غير مدفوع', color: '#B45309', bg: '#FFFBEB' };
+                      ? { label: tr(language, 'تم الدفع جزئياً', 'Partially Paid'), color: '#B45309', bg: '#FFFBEB' }
+                      : { label: tr(language, 'آجل / غير مدفوع', 'Credit / Unpaid'), color: '#B45309', bg: '#FFFBEB' };
             return (
               <View style={{ alignItems: 'flex-start', marginTop: 4 }}>
                 <View
@@ -419,7 +443,13 @@ export default function OrderDetailScreen() {
 
           <Text style={styles.legalText}>{LEGAL_RECEIPT_NOTICE}</Text>
           {showWatermark ? (
-            <Text style={styles.watermark}>تم الإنشاء بواسطة تطبيق راس مالك (RasMalak)</Text>
+            <Text style={styles.watermark}>
+              {tr(
+                language,
+                'تم الإنشاء بواسطة تطبيق راس مالك (RasMalak)',
+                'Created with RasMalak App'
+              )}
+            </Text>
           ) : null}
         </View>
       </View>
@@ -432,7 +462,9 @@ export default function OrderDetailScreen() {
           style={[styles.exportBtn, { backgroundColor: colors.primary }]}
         >
           <ImageIcon size={17} color="#FFFFFF" />
-          <Text style={styles.exportBtnText}>مشاركة صورة PNG (واتساب)</Text>
+          <Text style={styles.exportBtnText}>
+            {tr(language, 'مشاركة صورة PNG (واتساب)', 'Share PNG (WhatsApp)')}
+          </Text>
         </Pressable>
 
         <Pressable
@@ -441,13 +473,17 @@ export default function OrderDetailScreen() {
           style={[styles.exportBtn, { backgroundColor: colors.heroCapitalBg }]}
         >
           <FileDown size={17} color="#FFFFFF" />
-          <Text style={styles.exportBtnText}>تصدير PDF للطباعة</Text>
+          <Text style={styles.exportBtnText}>
+            {tr(language, 'تصدير PDF للطباعة', 'Export PDF for Print')}
+          </Text>
         </Pressable>
       </View>
 
       <Pressable onPress={handleDelete} style={styles.deleteBtn}>
         <Trash2 size={16} color={colors.danger} />
-        <Text style={[styles.deleteText, { color: colors.danger }]}>حذف هذا السجل</Text>
+        <Text style={[styles.deleteText, { color: colors.danger }]}>
+          {tr(language, 'حذف هذا السجل', 'Delete This Record')}
+        </Text>
       </Pressable>
     </ScrollView>
   );
