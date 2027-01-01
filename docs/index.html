@@ -1319,8 +1319,8 @@
               <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700 space-y-1.5">
                 <div class="grid grid-cols-2 gap-x-3 gap-y-1.5">
                   <div><strong>العميل:</strong> ${esc(o.customerName)}</div>
-                  <div><strong>التاريخ:</strong> ${fmtDate(o.createdAt)}</div>
                   <div><strong>رقم الجوال:</strong> <span dir="ltr" class="inline-block">${esc(o.customerPhone || '—')}</span></div>
+                  <div><strong>التاريخ:</strong> ${fmtDate(o.createdAt)}</div>
                   <div><strong>الدفع:</strong> ${PAYMENT_TYPE_LABELS[o.paymentType]} (${PAYMENT_METHOD_LABELS[o.paymentMethod] || o.paymentMethod})</div>
                 </div>
                 ${o.status === 'quote' && o.quoteValidDays > 0 ? `<div class="font-bold text-violet-700 pt-1 border-t border-slate-200"><strong>العرض ساري إلى:</strong> ${fmtDate(new Date(new Date(o.createdAt).getTime() + o.quoteValidDays * 86400000).toISOString())} (${o.quoteValidDays} أيام)</div>` : ''}

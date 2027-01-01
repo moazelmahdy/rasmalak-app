@@ -252,23 +252,23 @@ export default function OrderDetailScreen() {
 
         <View style={styles.receiptBody}>
           <View style={styles.infoBox}>
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <View style={{ flex: 1, gap: 4 }}>
-                <Text style={styles.infoLine}>
+            <View style={{ gap: 6 }}>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <Text style={[styles.infoLine, { flex: 1 }]}>
                   <Text style={{ fontWeight: '800' }}>العميل: </Text>
                   {order.customerName}
                 </Text>
-                <Text style={styles.infoLine}>
+                <Text style={[styles.infoLine, { flex: 1 }]}>
                   <Text style={{ fontWeight: '800' }}>رقم الجوال: </Text>
                   {order.customerPhone || '—'}
                 </Text>
               </View>
-              <View style={{ flex: 1, gap: 4 }}>
-                <Text style={styles.infoLine}>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <Text style={[styles.infoLine, { flex: 1 }]}>
                   <Text style={{ fontWeight: '800' }}>التاريخ: </Text>
                   {formatShortDate(order.createdAt)}
                 </Text>
-                <Text style={styles.infoLine}>
+                <Text style={[styles.infoLine, { flex: 1 }]}>
                   <Text style={{ fontWeight: '800' }}>الدفع: </Text>
                   {PAYMENT_TYPE_LABELS[order.paymentType]} ({PAYMENT_METHOD_LABELS[order.paymentMethod]})
                 </Text>
