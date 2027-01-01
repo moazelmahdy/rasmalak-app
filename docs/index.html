@@ -962,7 +962,10 @@
               <div class="text-xl font-black tabular-nums">${fmtPriv(capital.totalCapital)}</div>
             </div>
             <div class="grid grid-cols-3 gap-2">
-              <div class="rm-well rounded-xl p-2.5"><div class="text-[11px]" style="color:var(--rm-muted)">${L('صافي الكاش', 'Net Cash')}</div><div class="text-xs font-extrabold tabular-nums mt-1">${fmtPriv(capital.netCash)}</div></div>
+              <button type="button" onclick="openOpeningCashModal()" class="rm-well rounded-xl p-2.5 text-right border" style="border-color:var(--rm-border)">
+                <div class="text-[11px] flex items-center justify-between" style="color:var(--rm-muted)"><span>${L('صافي الكاش', 'Net Cash')}</span><span>✎</span></div>
+                <div class="text-xs font-extrabold tabular-nums mt-1">${fmtPriv(capital.netCash)}</div>
+              </button>
               <div class="rm-well rounded-xl p-2.5"><div class="text-[11px]" style="color:var(--rm-muted)">${L('مخزون بالتكلفة', 'Stock Value')}</div><div class="text-xs font-extrabold tabular-nums mt-1">${fmtPriv(capital.inventoryCostValue)}</div></div>
               <button type="button" onclick="ui.orderFilter='credit_deposit';ui.tab='orders';ui.subView=null;render()" class="rounded-xl p-2.5 text-right border" style="background:var(--rm-warning-bg);border-color:rgba(245,158,11,0.45)">
                 <div class="text-[11px] font-bold flex items-center justify-between" style="color:var(--rm-warning)"><span>${L('آجل عملاء', 'Credit Due')}</span><span>‹</span></div>
@@ -1111,6 +1114,28 @@
       saveState();
       closeModal();
       showToast(val > 0 ? L('تم حفظ هدف الربح الشهري', 'Monthly goal saved') : L('تم إخفاء هدف الشهر', 'Goal hidden'));
+      render();
+    }
+    function openOpeningCashModal() {
+      const cur = Number(state.settings.openingCash || 0);
+      openModal(L('تعديل الكاش الافتتاحي (راس المال)', 'Edit Opening Cash'), `
+        <div class="space-y-3">
+          <div class="rm-well rounded-xl p-2.5 text-xs leading-relaxed" style="color:var(--rm-text-sec)">
+            ${L('ده المبلغ اللي بدأت بيه المشروع أو الكاش اللي كان معاك قبل ما تسجل الطلبات والمصاريف.', 'The starting cash you had before recording orders and expenses.')}
+          </div>
+          <div>
+            <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('الكاش الافتتاحي', 'Opening Cash')}</label>
+            <input id="openingCashInput" type="text" inputmode="decimal" value="${cur}" placeholder="0" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none" />
+          </div>
+          <button type="button" onclick="saveOpeningCash()" class="w-full py-3 rounded-xl text-white text-sm font-extrabold" style="background:var(--rm-primary)">${L('حفظ الكاش الافتتاحي', 'Save Opening Cash')}</button>
+        </div>`);
+    }
+    function saveOpeningCash() {
+      const val = Math.max(0, parseNum(document.getElementById('openingCashInput')?.value || '0'));
+      state.settings.openingCash = val;
+      saveState();
+      closeModal();
+      showToast(L('تم تحديث الكاش الافتتاحي', 'Opening cash updated'));
       render();
     }
     function openFullProfitPdfModal() {
@@ -1743,6 +1768,7 @@
               ${s.logoUri ? `<button onclick="state.settings.logoUri=null;render()" class="text-xs font-bold" style="color:var(--rm-danger)">حذف</button>` : ''}
             </div>
             <div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">اسم المتجر</label><input id="setStoreName" type="text" value="${esc(s.storeName)}" class="rm-input w-full rounded-xl px-3 py-2 outline-none" /></div>
+            <div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('الكاش الافتتاحي (راس مال البداية)', 'Opening Cash (Starting Capital)')}</label><input id="setOpeningCash" type="text" inputmode="decimal" value="${s.openingCash ?? 0}" placeholder="0" class="rm-input w-full rounded-xl px-3 py-2 outline-none" /></div>
             <div>
               <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">لون البراند</label>
               <div class="flex gap-2.5">${BRAND_COLOR_PRESETS.map(hex => `<button onclick="state.settings.brandColor='${hex}';render()" class="w-8 h-8 rounded-full ${s.brandColor === hex ? 'ring-2 ring-offset-2 ring-teal-500' : ''}" style="background:${hex}"></button>`).join('')}</div>
@@ -1880,13 +1906,16 @@
 
     function saveSettingsForm() {
       const nameEl = document.getElementById('setStoreName');
+      const openCashEl = document.getElementById('setOpeningCash');
       const linkEl = document.getElementById('setStoreLink');
       const labelEl = document.getElementById('setQrLabel');
       const polEl = document.getElementById('setReturnPolicy');
       if (nameEl && nameEl.value.trim()) state.settings.storeName = nameEl.value.trim();
+      if (openCashEl) state.settings.openingCash = Math.max(0, parseNum(openCashEl.value));
       if (linkEl) state.settings.storeLink = linkEl.value.trim();
       if (labelEl) state.settings.qrLabel = labelEl.value.trim() || 'امسح للتواصل مع المتجر';
       if (polEl) state.settings.returnPolicy = polEl.value.trim();
+      saveState();
       ui.loyaltyEditing = false;
       ui.policyEditing = false;
       showToast('تم حفظ الإعدادات');

@@ -77,7 +77,7 @@ import { tr } from '@/utils/i18n';
 const BUILTIN_CATEGORIES: ExpenseCategory[] = ['ads', 'packaging', 'shipping', 'returns'];
 
 export default function ProfitsScreen() {
-  const { settings, subscription, colors, refreshTick, triggerRefresh, language } = useApp();
+  const { settings, subscription, colors, refreshTick, triggerRefresh, language, saveSettings } = useApp();
   const router = useRouter();
   const currency = settings?.currency ?? 'EGP';
 
@@ -118,6 +118,9 @@ export default function ProfitsScreen() {
   const [monthlyGoal, setMonthlyGoal] = useState(0);
   const [goalModalOpen, setGoalModalOpen] = useState(false);
   const [goalInput, setGoalInput] = useState('');
+  const [cashModalOpen, setCashModalOpen] = useState(false);
+  const [cashInput, setCashInput] = useState('');
+  const [savingCash, setSavingCash] = useState(false);
   const [dueCount, setDueCount] = useState(0);
   const [lowStockCount, setLowStockCount] = useState(0);
 
@@ -719,19 +722,26 @@ export default function ProfitsScreen() {
             </View>
 
             <View style={styles.capitalGrid}>
-              <View
+              <Pressable
+                onPress={() => {
+                  setCashInput(String(settings?.openingCash ?? 0));
+                  setCashModalOpen(true);
+                }}
                 style={[
                   styles.capitalBox,
                   { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
                 ]}
               >
-                <Text style={[styles.capitalBoxLabel, { color: colors.textMuted }]}>
-                  {tr(language, 'صافي الكاش', 'Net Cash')}
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                  <Text style={[styles.capitalBoxLabel, { color: colors.textMuted }]}>
+                    {tr(language, 'صافي الكاش', 'Net Cash')}
+                  </Text>
+                  <Text style={{ fontSize: 11, color: colors.textMuted }}>✎</Text>
+                </View>
                 <Text style={[styles.capitalBoxVal, { color: colors.text }]}>
                   {fmtPriv(capital?.netCash ?? 0)}
                 </Text>
-              </View>
+              </Pressable>
               <View
                 style={[
                   styles.capitalBox,
@@ -1509,6 +1519,59 @@ export default function ProfitsScreen() {
             </Pressable>
           ) : null}
         </View>
+      </AppModal>
+      <AppModal
+        visible={cashModalOpen}
+        title={tr(language, 'تعديل الكاش الافتتاحي (راس المال)', 'Edit Opening Cash')}
+        onClose={() => setCashModalOpen(false)}
+      >
+        <Text
+          style={{
+            fontSize: 12,
+            color: colors.textSecondary,
+            backgroundColor: colors.surfaceAlt,
+            padding: 10,
+            borderRadius: RADIUS.md,
+          }}
+        >
+          {tr(
+            language,
+            'ده المبلغ اللي بدأت بيه المشروع أو الكاش اللي كان معاك قبل ما تسجل الطلبات والمصاريف.',
+            'The starting cash you had before recording orders and expenses.'
+          )}
+        </Text>
+        <View style={styles.field}>
+          <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
+            {tr(language, 'الكاش الافتتاحي', 'Opening Cash')}
+          </Text>
+          <TextInput
+            value={cashInput}
+            onChangeText={setCashInput}
+            keyboardType="decimal-pad"
+            placeholder="0"
+            placeholderTextColor={colors.textMuted}
+            style={inputStyle}
+          />
+        </View>
+        <Pressable
+          disabled={savingCash}
+          onPress={async () => {
+            setSavingCash(true);
+            try {
+              await saveSettings({ openingCash: Math.max(0, parseAmount(cashInput)) });
+              setCashModalOpen(false);
+            } catch {
+              Alert.alert('خطأ', 'تعذر تحديث الكاش الافتتاحي.');
+            } finally {
+              setSavingCash(false);
+            }
+          }}
+          style={[styles.primaryBtn, { backgroundColor: colors.primary }, savingCash && { opacity: 0.6 }]}
+        >
+          <Text style={[styles.primaryBtnText, { color: colors.textInverse }]}>
+            {savingCash ? tr(language, 'جاري الحفظ...', 'Saving...') : tr(language, 'حفظ الكاش الافتتاحي', 'Save Opening Cash')}
+          </Text>
+        </Pressable>
       </AppModal>
     </SafeAreaView>
   );
