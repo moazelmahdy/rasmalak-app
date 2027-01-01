@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import { Cloud, Package, ShieldCheck, Store, TrendingUp } from 'lucide-react-native';
+import { BarChart3, Cloud, Package, ShieldCheck, Sparkles, Store, TrendingUp } from 'lucide-react-native';
 import { RADIUS, SPACING } from '@/config/theme';
 import { useApp } from '@/context/AppContext';
 
@@ -113,23 +113,26 @@ export function OnboardingModal() {
             </View>
             <Text style={styles.heroTitle}>
               {step === 0
-                ? 'أهلاً بك في راس مالك'
+                ? 'أهلاً بك في راس مالك 👋'
                 : step === 1
                   ? 'أدِر تجارتك في 3 خطوات'
-                  : 'بياناتك في أمان دائم'}
+                  : 'بياناتك في أمان تام'}
             </Text>
             <Text style={styles.heroSub}>
               {step === 0
-                ? 'احمِ رأس مالك واحسب صافي ربحك الحقيقي في ثواني.'
+                ? 'نورتنا! شريكك الذكي لحماية رأس مالك وحساب صافي ربحك الحقيقي بكل بساطة.'
                 : step === 1
-                  ? 'كل شيء مصمم ليكون سريع وبسيط بدون تعقيد المحاسبة.'
-                  : 'شغلك شغال أوفلاين 100% ومجهز للنسخ السحابي وقت ما تحب.'}
+                  ? 'كل حاجة مترتبة ببساطة بدون تعقيد برامج المحاسبة.'
+                  : 'التطبيق شغال معاك بدون إنترنت في أي وقت.'}
             </Text>
           </View>
 
           <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
             {step === 0 ? (
               <View style={styles.formBlock}>
+                <Text style={[styles.tipDesc, { color: colors.textSecondary, marginBottom: 6 }]}>
+                  ابدأ بكتابة اسم متجرك ليظهر بشكل احترافي على فواتيرك وإيصالاتك:
+                </Text>
                 <Text style={[styles.label, { color: colors.text }]}>اسم متجرك (يظهر في الفواتير)</Text>
                 <TextInput
                   value={storeName}
@@ -164,9 +167,9 @@ export function OnboardingModal() {
                 <View style={[styles.tipRow, { backgroundColor: colors.surfaceAlt }]}>
                   <Package size={18} color={colors.primary} />
                   <View style={{ flex: 1 }}>
-                    <Text style={[styles.tipTitle, { color: colors.text }]}>1. أضف منتجاتك أو خدماتك</Text>
+                    <Text style={[styles.tipTitle, { color: colors.text }]}>1. أضف منتجاتك أو خدماتك في المخزون</Text>
                     <Text style={[styles.tipDesc, { color: colors.textSecondary }]}>
-                      حدّد التكلفة وسعر البيع، والتطبيق ينبهك عند قرب نفاد الكمية.
+                      حدّد التكلفة وسعر البيع، والتطبيق يحسب رأس مالك وينبهك عند قرب نفاد الكمية.
                     </Text>
                   </View>
                 </View>
@@ -175,7 +178,16 @@ export function OnboardingModal() {
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.tipTitle, { color: colors.text }]}>2. سجّل طلباتك وعروض الأسعار</Text>
                     <Text style={[styles.tipDesc, { color: colors.textSecondary }]}>
-                      أصدر فواتير PDF بـ QR Code، وتابع العربون والمواعيد والولاء.
+                      أصدر فواتير PDF احترافية بـ QR Code، وتابع العربون والمواعيد ونقاط الولاء.
+                    </Text>
+                  </View>
+                </View>
+                <View style={[styles.tipRow, { backgroundColor: colors.surfaceAlt }]}>
+                  <BarChart3 size={18} color={colors.primary} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.tipTitle, { color: colors.text }]}>3. تابع صافي ربحك ومصاريفك لحظة بلحظة</Text>
+                    <Text style={[styles.tipDesc, { color: colors.textSecondary }]}>
+                      شوف مكسبك الصافي، أكثر المنتجات ربحاً، ومصاريف الشهر بوضوح.
                     </Text>
                   </View>
                 </View>
@@ -185,9 +197,18 @@ export function OnboardingModal() {
                 <View style={[styles.tipRow, { backgroundColor: colors.primarySoft }]}>
                   <ShieldCheck size={18} color={colors.primary} />
                   <View style={{ flex: 1 }}>
-                    <Text style={[styles.tipTitle, { color: colors.text }]}>نسخ احتياطي سحابي عبر Supabase</Text>
+                    <Text style={[styles.tipTitle, { color: colors.text }]}>نسخ احتياطي سحابي آمن</Text>
                     <Text style={[styles.tipDesc, { color: colors.textSecondary }]}>
                       من «الإعدادات ← حساب التاجر»، تقدر تحفظ آخر نسخة على السحابة وتستعيدها لو غيّرت موبايلك.
+                    </Text>
+                  </View>
+                </View>
+                <View style={[styles.tipRow, { backgroundColor: colors.surfaceAlt }]}>
+                  <Sparkles size={18} color={colors.primary} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.tipTitle, { color: colors.text }]}>جاهز تبدأ تجارتك المنظمة؟</Text>
+                    <Text style={[styles.tipDesc, { color: colors.textSecondary }]}>
+                      اضغط «ابدأ الآن» وابدأ بأول منتج أو طلب في ثواني.
                     </Text>
                   </View>
                 </View>
@@ -228,7 +249,7 @@ export function OnboardingModal() {
                 }}
                 style={[styles.nextBtn, { backgroundColor: colors.primary }, saving && { opacity: 0.6 }]}
               >
-                <Text style={styles.nextText}>{step < 2 ? 'التالي' : 'ابدأ الآن'}</Text>
+                <Text style={styles.nextText}>{step < 2 ? 'التالي' : 'ابدأ الآن 🚀'}</Text>
               </Pressable>
             </View>
           </ScrollView>

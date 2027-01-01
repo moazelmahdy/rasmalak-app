@@ -124,6 +124,9 @@
       </div>
     </div>
 
+    <!-- Onboarding Welcome Root -->
+    <div id="onboardingRoot" class="hidden fixed inset-0 z-[55] flex items-center justify-center p-4" style="background:rgba(15,23,42,0.72)"></div>
+
     <!-- Toast Root -->
     <div id="toastRoot" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[60] max-w-[90vw] px-4 py-2.5 rounded-xl bg-[#0E222E] text-white border border-teal-500/40 text-xs font-bold shadow-xl text-center"></div>
   </div>
@@ -357,6 +360,10 @@
       draft: { isQuote: false, customerId: null, customerName: '', customerPhone: '', cart: [], paymentType: 'full', paymentMethod: 'cash', deposit: '', shipping: '0', discount: '0', quoteValidity: false, quoteValidDays: '7', paymentDueDate: '', voucherId: null, refundPolicyType: 'store', refundUntilDate: '', refundCustomText: '' },
       calc: { unitCost: '50', extra: '15', salePrice: '120', fixed: '1000' },
       campaign: { segment: 'all', message: CAMPAIGN_TEMPLATES[0].body, queueMode: false, index: 0, sent: 0 },
+      onboardingStep: 0,
+      showQuickStartCard: false,
+      onbStoreName: '',
+      onbPhone: '',
     };
 
     // Hide bottom tab bar when typing on mobile (fixes keyboard overlap in Safari/Android webview)
@@ -762,9 +769,49 @@
           </div>`;
       }
 
+      const showQuickStart = ui.showQuickStartCard || (state.products.length === 0 && state.orders.length === 0);
+      const quickStartHtml = showQuickStart ? `
+          <div class="rm-card rounded-2xl p-4 space-y-2.5 shadow-sm" style="border:1.5px solid var(--rm-primary-light)">
+            <div class="flex items-start justify-between gap-2">
+              <div class="space-y-0.5">
+                <div class="text-sm font-black">مرحباً بك في راس مالك 👋 — ابدأ في 3 خطوات</div>
+                <div class="text-xs font-semibold" style="color:var(--rm-text-sec)">شغّال لأول مرة؟ ابدأ بأي خطوة من دول والتطبيق هيحسب كل شيء تلقائياً:</div>
+              </div>
+              <button type="button" onclick="ui.showQuickStartCard=false;render()" aria-label="إخفاء" class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0" style="background:var(--rm-well);color:var(--rm-muted)">✕</button>
+            </div>
+            <button type="button" onclick="ui.tab='inventory';ui.subView=null;render();setTimeout(()=>openQuickAddProductModal(false),60)" class="w-full flex items-center gap-2.5 rounded-xl p-2.5 text-right border" style="background:var(--rm-well);border-color:var(--rm-border)">
+              <span class="w-6 h-6 rounded-full text-white text-xs font-black flex items-center justify-center shrink-0" style="background:var(--rm-primary)">1</span>
+              <span class="text-base shrink-0">📦</span>
+              <div class="flex-1 min-w-0">
+                <div class="text-xs font-extrabold">أضف أول منتج أو خدمة في المخزون</div>
+                <div class="text-[11px]" style="color:var(--rm-muted)">حدّد التكلفة وسعر البيع لحساب رأس المال والأرباح</div>
+              </div>
+              <span style="color:var(--rm-muted)">‹</span>
+            </button>
+            <button type="button" onclick="ui.tab='create';ui.subView=null;render()" class="w-full flex items-center gap-2.5 rounded-xl p-2.5 text-right border" style="background:var(--rm-well);border-color:var(--rm-border)">
+              <span class="w-6 h-6 rounded-full text-white text-xs font-black flex items-center justify-center shrink-0" style="background:var(--rm-primary)">2</span>
+              <span class="text-base shrink-0">➕</span>
+              <div class="flex-1 min-w-0">
+                <div class="text-xs font-extrabold">سجّل أول طلب أو عرض سعر</div>
+                <div class="text-[11px]" style="color:var(--rm-muted)">أصدر إيصال PDF بـ QR Code وتابع الدفع والولاء</div>
+              </div>
+              <span style="color:var(--rm-muted)">‹</span>
+            </button>
+            <button type="button" onclick="openOnboardingModal(0)" class="w-full flex items-center gap-2.5 rounded-xl p-2.5 text-right border" style="background:var(--rm-primary-soft);border-color:var(--rm-primary-light)">
+              <span class="w-6 h-6 rounded-full text-white text-xs font-black flex items-center justify-center shrink-0" style="background:var(--rm-primary-dark)">3</span>
+              <span class="text-base shrink-0">👋</span>
+              <div class="flex-1 min-w-0">
+                <div class="text-xs font-extrabold" style="color:var(--rm-primary-dark)">إعادة عرض رسالة الترحيب</div>
+                <div class="text-[11px]" style="color:var(--rm-primary)">شوف خطوات البداية السريعة تاني (البيانات التجريبية محملة حالياً)</div>
+              </div>
+              <span style="color:var(--rm-primary)">‹</span>
+            </button>
+          </div>` : '';
+
       return `
         ${renderMonthPicker('profits', ui.profitYear, ui.profitMonth, true, restrict)}
         <div class="p-4 space-y-3.5">
+          ${quickStartHtml}
           <!-- Hero P&L -->
           <div class="rounded-2xl p-4 text-white space-y-2.5 shadow-md" style="background:${isPos ? 'var(--rm-hero-profit)' : 'var(--rm-hero-loss)'}">
             <div class="flex items-center justify-between gap-2">
@@ -1460,6 +1507,16 @@
             <div class="flex-1 min-w-0">
               <div class="text-sm font-extrabold">حساب التاجر والنسخ السحابي</div>
               <div class="text-xs truncate mt-0.5" style="color:var(--rm-muted)">${s.accountEmail ? `مربوط: ${esc(s.accountEmail)}` : 'وضع محلي (بدون حساب) — اضغط لربط حسابك'}</div>
+            </div>
+            <span style="color:var(--rm-muted)">‹</span>
+          </button>
+
+          <!-- Welcome & Onboarding Preview Shortcut -->
+          <button type="button" onclick="openOnboardingModal(0)" class="rm-card w-full rounded-2xl p-4 flex items-center gap-3 text-right">
+            <span class="w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-lg" style="background:var(--rm-primary-soft);color:var(--rm-primary)">👋</span>
+            <div class="flex-1 min-w-0">
+              <div class="text-sm font-extrabold">معاينة رسالة الترحيب ودليل البداية</div>
+              <div class="text-xs truncate mt-0.5" style="color:var(--rm-muted)">شوف تجربة التاجر الجديد عند أول فتح للتطبيق</div>
             </div>
             <span style="color:var(--rm-muted)">‹</span>
           </button>
@@ -2198,6 +2255,125 @@
       }
     }
 
+    function openOnboardingModal(step = 0) {
+      ui.onboardingStep = step;
+      if (step === 0) {
+        ui.onbStoreName = state.settings.storeName && state.settings.storeName !== 'متجري' ? state.settings.storeName : '';
+        ui.onbPhone = state.settings.phone || '';
+      }
+      renderOnboardingModal();
+      document.getElementById('onboardingRoot').classList.remove('hidden');
+    }
+
+    function finishPreviewOnboarding(saveInfo) {
+      if (saveInfo) {
+        const cleanName = (ui.onbStoreName || '').trim();
+        const cleanPhone = (ui.onbPhone || '').trim();
+        if (cleanName) state.settings.storeName = cleanName;
+        if (cleanPhone) state.settings.phone = cleanPhone;
+      }
+      try { localStorage.setItem('rasmalak_preview_onboarded_v1', '1'); } catch {}
+      document.getElementById('onboardingRoot').classList.add('hidden');
+      ui.showQuickStartCard = true;
+      ui.tab = 'profits';
+      ui.subView = null;
+      render();
+      showToast(saveInfo ? 'أهلاً بك في راس مالك! جاهز تبدأ 🚀' : 'تقدر تعيد عرض الترحيب من الإعدادات في أي وقت');
+    }
+
+    function renderOnboardingModal() {
+      const step = ui.onboardingStep;
+      const icons = ['🏪', '📈', '☁️'];
+      const titles = ['أهلاً بك في راس مالك 👋', 'أدِر تجارتك في 3 خطوات', 'بياناتك في أمان تام'];
+      const subs = [
+        'نورتنا! شريكك الذكي لحماية رأس مالك وحساب صافي ربحك الحقيقي بكل بساطة.',
+        'كل حاجة مترتبة ببساطة بدون تعقيد برامج المحاسبة.',
+        'التطبيق شغال معاك بدون إنترنت في أي وقت.',
+      ];
+
+      let bodyHtml = '';
+      if (step === 0) {
+        bodyHtml = `
+          <div class="space-y-3">
+            <p class="text-xs leading-relaxed" style="color:var(--rm-text-sec)">ابدأ بكتابة اسم متجرك ليظهر بشكل احترافي على فواتيرك وإيصالاتك:</p>
+            <div>
+              <label class="text-xs font-extrabold block mb-1" style="color:var(--rm-text)">اسم متجرك (يظهر في الفواتير)</label>
+              <input type="text" value="${esc(ui.onbStoreName)}" oninput="ui.onbStoreName=this.value" placeholder="مثال: متجر النور" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none text-right" />
+            </div>
+            <div>
+              <label class="text-xs font-extrabold block mb-1" style="color:var(--rm-text)">رقم الجوال / الواتساب (اختياري)</label>
+              <input type="tel" value="${esc(ui.onbPhone)}" oninput="ui.onbPhone=this.value" placeholder="01xxxxxxxxx" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none text-right" />
+            </div>
+          </div>`;
+      } else if (step === 1) {
+        bodyHtml = `
+          <div class="space-y-2.5">
+            <div class="rounded-xl p-3 flex items-start gap-2.5" style="background:var(--rm-well)">
+              <span class="text-lg shrink-0">📦</span>
+              <div>
+                <div class="text-xs font-extrabold">1. أضف منتجاتك أو خدماتك في المخزون</div>
+                <div class="text-[11px] mt-0.5 leading-relaxed" style="color:var(--rm-text-sec)">حدّد التكلفة وسعر البيع، والتطبيق يحسب رأس مالك وينبهك عند قرب نفاد الكمية.</div>
+              </div>
+            </div>
+            <div class="rounded-xl p-3 flex items-start gap-2.5" style="background:var(--rm-well)">
+              <span class="text-lg shrink-0">📈</span>
+              <div>
+                <div class="text-xs font-extrabold">2. سجّل طلباتك وعروض الأسعار</div>
+                <div class="text-[11px] mt-0.5 leading-relaxed" style="color:var(--rm-text-sec)">أصدر فواتير PDF احترافية بـ QR Code، وتابع العربون والمواعيد ونقاط الولاء.</div>
+              </div>
+            </div>
+            <div class="rounded-xl p-3 flex items-start gap-2.5" style="background:var(--rm-well)">
+              <span class="text-lg shrink-0">📊</span>
+              <div>
+                <div class="text-xs font-extrabold">3. تابع صافي ربحك ومصاريفك لحظة بلحظة</div>
+                <div class="text-[11px] mt-0.5 leading-relaxed" style="color:var(--rm-text-sec)">شوف مكسبك الصافي، أكثر المنتجات ربحاً، ومصاريف الشهر بوضوح.</div>
+              </div>
+            </div>
+          </div>`;
+      } else {
+        bodyHtml = `
+          <div class="space-y-2.5">
+            <div class="rounded-xl p-3 flex items-start gap-2.5" style="background:var(--rm-primary-soft)">
+              <span class="text-lg shrink-0">🛡️</span>
+              <div>
+                <div class="text-xs font-extrabold">نسخ احتياطي سحابي آمن</div>
+                <div class="text-[11px] mt-0.5 leading-relaxed" style="color:var(--rm-text-sec)">من «الإعدادات ← حساب التاجر»، تقدر تحفظ آخر نسخة على السحابة وتستعيدها لو غيّرت موبايلك.</div>
+              </div>
+            </div>
+            <div class="rounded-xl p-3 flex items-start gap-2.5" style="background:var(--rm-well)">
+              <span class="text-lg shrink-0">✨</span>
+              <div>
+                <div class="text-xs font-extrabold">جاهز تبدأ تجارتك المنظمة؟</div>
+                <div class="text-[11px] mt-0.5 leading-relaxed" style="color:var(--rm-text-sec)">اضغط «ابدأ الآن» وابدأ بأول منتج أو طلب في ثواني.</div>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      document.getElementById('onboardingRoot').innerHTML = `
+        <div class="w-full max-w-[390px] rounded-2xl overflow-hidden border shadow-2xl" style="background:var(--rm-card);border-color:var(--rm-border);color:var(--rm-text)">
+          <div class="p-5 text-center space-y-2 text-white" style="background:var(--rm-hero-profit)">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full" style="color:#CCFBF1;background:rgba(255,255,255,0.14)">خطوة ${step + 1} من 3</span>
+              <button type="button" onclick="finishPreviewOnboarding(false)" class="text-xs font-extrabold text-white/95 hover:text-white">تخطي</button>
+            </div>
+            <div class="w-14 h-14 rounded-full mx-auto flex items-center justify-center text-2xl" style="background:rgba(255,255,255,0.16)">${icons[step]}</div>
+            <h2 class="text-lg font-black">${titles[step]}</h2>
+            <p class="text-xs leading-relaxed" style="color:#E6FFFA">${subs[step]}</p>
+          </div>
+          <div class="p-4 space-y-4 max-h-[60vh] overflow-y-auto">
+            ${bodyHtml}
+            <div class="flex items-center justify-center gap-1.5">
+              ${[0, 1, 2].map(i => `<span class="h-[7px] rounded-full transition-all" style="width:${i === step ? '18px' : '7px'};background:${i === step ? 'var(--rm-primary)' : 'var(--rm-border-strong)'}"></span>`).join('')}
+            </div>
+            <div class="flex items-center gap-2.5">
+              ${step > 0 ? `<button type="button" onclick="ui.onboardingStep--;renderOnboardingModal()" class="px-4 py-3 rounded-xl border text-xs font-extrabold" style="border-color:var(--rm-border-strong);color:var(--rm-text-sec)">السابق</button>` : ''}
+              <button type="button" onclick="${step < 2 ? 'ui.onboardingStep++;renderOnboardingModal()' : 'finishPreviewOnboarding(true)'}" class="flex-1 py-3 rounded-xl text-white text-sm font-black" style="background:var(--rm-primary)">${step < 2 ? 'التالي' : 'ابدأ الآن 🚀'}</button>
+            </div>
+          </div>
+        </div>`;
+    }
+
     function render() {
       savePreviewState();
       document.getElementById('appShell').setAttribute('data-theme', state.settings.themeMode);
@@ -2215,6 +2391,11 @@
     }
 
     render();
+    try {
+      if (!localStorage.getItem('rasmalak_preview_onboarded_v1')) {
+        openOnboardingModal(0);
+      }
+    } catch {}
   </script>
 </body>
 </html>

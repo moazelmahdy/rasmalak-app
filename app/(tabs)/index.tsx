@@ -10,13 +10,18 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import {
   Award,
   ChevronDown,
+  ChevronLeft,
   ChevronUp,
   FileText,
+  Package,
   Plus,
+  PlusCircle,
   Receipt,
+  Sparkles,
   Trash2,
   TrendingDown,
   TrendingUp,
@@ -27,6 +32,9 @@ import { MonthYearPicker } from '@/components/MonthYearPicker';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { CARD_ELEVATION, RADIUS, SPACING } from '@/config/theme';
 import { useApp } from '@/context/AppContext';
+import { getDb } from '@/db/client';
+import { getActiveCatalogCount } from '@/db/repositories/productsRepo';
+import { seedDemoData } from '@/db/seedDemoData';
 import {
   exportExpensesReportAsPdf,
   exportProductPerformanceAsPdf,
@@ -63,6 +71,7 @@ const BUILTIN_CATEGORIES: ExpenseCategory[] = ['ads', 'packaging', 'shipping', '
 
 export default function ProfitsScreen() {
   const { settings, subscription, colors, refreshTick, triggerRefresh } = useApp();
+  const router = useRouter();
   const currency = settings?.currency ?? 'EGP';
 
   const now = new Date();
@@ -71,6 +80,8 @@ export default function ProfitsScreen() {
   const [multiSelect, setMultiSelect] = useState(false);
   const [selectedMonths, setSelectedMonths] = useState<number[]>([now.getMonth() + 1]);
   const [refreshing, setRefreshing] = useState(false);
+  const [isNewStore, setIsNewStore] = useState(false);
+  const [seedingDemo, setSeedingDemo] = useState(false);
 
   const [summary, setSummary] = useState<PeriodProfitSummary | null>(null);
   const [capital, setCapital] = useState<TotalCapitalSummary | null>(null);
@@ -97,18 +108,22 @@ export default function ProfitsScreen() {
 
   const loadData = useCallback(async () => {
     const activeMonths = multiSelect ? selectedMonths : undefined;
-    const [pSummary, capSummary, expList, savedCustomCats, perfList] = await Promise.all([
+    const db = await getDb();
+    const [pSummary, capSummary, expList, savedCustomCats, perfList, catalogCount, orderCountRow] = await Promise.all([
       getPeriodProfitSummary({ year, month, months: activeMonths }),
       getTotalCapitalSummary(),
       listExpenses({ year, month, months: activeMonths, limit: 25 }),
       listCustomExpenseCategories(),
       getPeriodProductPerformance({ year, month, months: activeMonths }),
+      getActiveCatalogCount(),
+      db.getFirstAsync<{ cnt: number }>('SELECT COUNT(*) AS cnt FROM orders WHERE is_deleted = 0'),
     ]);
     setSummary(pSummary);
     setCapital(capSummary);
     setExpenses(expList);
     setCustomCategories(savedCustomCats);
     setProductPerfRows(perfList);
+    setIsNewStore(catalogCount === 0 && (orderCountRow?.cnt ?? 0) === 0);
 
     if (month === null && !multiSelect) {
       const breakdown = await getYearlyMonthlyBreakdown(year);
@@ -239,6 +254,111 @@ export default function ProfitsScreen() {
           contentContainerStyle={styles.scroll}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         >
+          {isNewStore ? (
+            <View
+              style={[
+                styles.quickStartCard,
+                CARD_ELEVATION,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.primaryLight,
+                  shadowColor: colors.shadowColor,
+                },
+              ]}
+            >
+              <View style={styles.quickStartHeader}>
+                <Text style={[styles.quickStartTitle, { color: colors.text }]}>
+                  مرحباً بك في راس مالك 👋 — ابدأ في 3 خطوات
+                </Text>
+                <Text style={[styles.quickStartSub, { color: colors.textSecondary }]}>
+                  شغّال لأول مرة؟ ابدأ بأي خطوة من دول والتطبيق هيحسب كل شيء تلقائياً:
+                </Text>
+              </View>
+
+              <Pressable
+                onPress={() => router.push('/(tabs)/inventory')}
+                style={[styles.quickStartRow, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
+              >
+                <View style={[styles.quickStartNum, { backgroundColor: colors.primary }]}>
+                  <Text style={styles.quickStartNumText}>1</Text>
+                </View>
+                <Package size={18} color={colors.primary} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.quickStartRowTitle, { color: colors.text }]}>
+                    أضف أول منتج أو خدمة في المخزون
+                  </Text>
+                  <Text style={[styles.quickStartRowSub, { color: colors.textMuted }]}>
+                    حدّد التكلفة وسعر البيع لحساب رأس المال والأرباح
+                  </Text>
+                </View>
+                <ChevronLeft size={16} color={colors.textMuted} />
+              </Pressable>
+
+              <Pressable
+                onPress={() => router.push('/(tabs)/create')}
+                style={[styles.quickStartRow, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
+              >
+                <View style={[styles.quickStartNum, { backgroundColor: colors.primary }]}>
+                  <Text style={styles.quickStartNumText}>2</Text>
+                </View>
+                <PlusCircle size={18} color={colors.primary} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.quickStartRowTitle, { color: colors.text }]}>
+                    سجّل أول طلب أو عرض سعر
+                  </Text>
+                  <Text style={[styles.quickStartRowSub, { color: colors.textMuted }]}>
+                    أصدر إيصال PDF بـ QR Code وتابع الدفع والولاء
+                  </Text>
+                </View>
+                <ChevronLeft size={16} color={colors.textMuted} />
+              </Pressable>
+
+              <Pressable
+                disabled={seedingDemo}
+                onPress={() => {
+                  Alert.alert(
+                    'بيانات تجريبية',
+                    'هنضيف منتجات وطلبات ومصاريف تجريبية تشوف بيها شكل التقارير والأرباح، وتقدر تمسحها في أي وقت من الإعدادات.',
+                    [
+                      { text: 'إلغاء', style: 'cancel' },
+                      {
+                        text: 'تحميل البيانات',
+                        onPress: async () => {
+                          setSeedingDemo(true);
+                          try {
+                            await seedDemoData();
+                            triggerRefresh();
+                          } finally {
+                            setSeedingDemo(false);
+                          }
+                        },
+                      },
+                    ]
+                  );
+                }}
+                style={[
+                  styles.quickStartRow,
+                  { backgroundColor: colors.primarySoft, borderColor: colors.primaryLight },
+                  seedingDemo && { opacity: 0.6 },
+                ]}
+              >
+                <View style={[styles.quickStartNum, { backgroundColor: colors.primaryDark }]}>
+                  <Text style={styles.quickStartNumText}>3</Text>
+                </View>
+                <Sparkles size={18} color={colors.primary} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.quickStartRowTitle, { color: colors.primaryDark }]}>
+                    {seedingDemo ? 'جاري تحميل البيانات...' : 'جرّب التطبيق ببيانات تجريبية جاهزة'}
+                  </Text>
+                  <Text style={[styles.quickStartRowSub, { color: colors.primary }]}>
+                    شوف التطبيق مليان أرقام وتقارير، وامسحها من الإعدادات وقت ما تحب
+                  </Text>
+                </View>
+                <ChevronLeft size={16} color={colors.primary} />
+              </Pressable>
+            </View>
+          ) : null}
+
           {/* كارت صافي الربح والخسارة */}
           <View
             style={[
@@ -1142,4 +1262,32 @@ const styles = StyleSheet.create({
   },
   primaryBtn: { borderRadius: RADIUS.md, paddingVertical: 14, alignItems: 'center', marginTop: 4 },
   primaryBtnText: { fontSize: 15, fontWeight: '800' },
+  quickStartCard: {
+    borderRadius: RADIUS.xl,
+    borderWidth: 1.5,
+    padding: SPACING.md,
+    gap: 10,
+  },
+  quickStartHeader: { gap: 3, marginBottom: 2 },
+  quickStartTitle: { fontSize: 15, fontWeight: '900' },
+  quickStartSub: { fontSize: 12, fontWeight: '600', lineHeight: 18 },
+  quickStartRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  quickStartNum: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickStartNumText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900' },
+  quickStartRowTitle: { fontSize: 13, fontWeight: '800' },
+  quickStartRowSub: { fontSize: 11, fontWeight: '600', marginTop: 1 },
 });
