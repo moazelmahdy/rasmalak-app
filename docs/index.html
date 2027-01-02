@@ -168,7 +168,7 @@
     }
     const ORDER_STATUS_LABELS = makeBiMap({
       quote: ['عرض سعر', 'Quote'],
-      shipping: ['مع الشحن', 'Shipping'],
+      shipping: ['قيد الشحن', 'Shipping'],
       delivered: ['مُسلّم', 'Delivered'],
       returned: ['مرتجع', 'Returned'],
     });
@@ -1350,7 +1350,7 @@
     }
     function renderOrders() {
       const filters = [
-        { k: 'all', l: 'الكل' }, { k: 'shipping', l: 'مع الشحن' }, { k: 'credit_deposit', l: 'آجل / عربون' },
+        { k: 'all', l: 'الكل' }, { k: 'shipping', l: 'قيد الشحن' }, { k: 'credit_deposit', l: 'آجل / عربون' },
         { k: 'delivered', l: 'مُسلّم' }, { k: 'returned', l: 'مرتجع' }, { k: 'quote', l: 'عروض أسعار' },
       ];
       const rems = getDueRemindersList();

@@ -37,7 +37,7 @@ export function getMonthNames(lang: 'ar' | 'en' = 'ar') {
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   quote: 'عرض سعر',
-  shipping: 'مع الشحن',
+  shipping: 'قيد الشحن',
   delivered: 'مُسلّم',
   returned: 'مرتجع',
 };

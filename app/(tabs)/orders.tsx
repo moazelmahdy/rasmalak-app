@@ -56,7 +56,7 @@ import { tr } from '@/utils/i18n';
 
 const STATUS_FILTERS: { key: OrderListFilter; label: string; labelEn: string }[] = [
   { key: 'all', label: 'الكل', labelEn: 'All' },
-  { key: 'shipping', label: 'مع الشحن', labelEn: 'Shipping' },
+  { key: 'shipping', label: 'قيد الشحن', labelEn: 'Shipping' },
   { key: 'credit_deposit', label: 'آجل / عربون', labelEn: 'Credit / Deposit' },
   { key: 'delivered', label: 'مُسلّم', labelEn: 'Delivered' },
   { key: 'returned', label: 'مرتجع', labelEn: 'Returned' },
