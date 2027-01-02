@@ -1791,7 +1791,7 @@
           <div class="flex items-center gap-2">
             <div class="rm-input rounded-2xl px-3 py-2.5 flex items-center gap-2 flex-1">
               <span style="color:var(--rm-muted)">${ICONS.search}</span>
-              <input type="text" value="${esc(ui.invSearch)}" oninput="ui.invSearch=this.value;renderInventoryListOnly()" placeholder="${L('ابحث باسم الصنف أو الكود...', 'Search by item name or code...')}" class="flex-1 bg-transparent outline-none text-xs" style="color:var(--rm-text)" />
+              <input type="text" value="${esc(ui.invSearch)}" oninput="ui.invSearch=this.value;renderInventoryListOnly()" placeholder="${L('ابحث باسم الصنف...', 'Search by item name...')}" class="flex-1 bg-transparent outline-none text-xs" style="color:var(--rm-text)" />
             </div>
             <button type="button" onclick="openInventoryPdfModal()" aria-label="PDF" class="px-3.5 py-2.5 rounded-2xl text-xs font-black text-white shrink-0 flex items-center gap-1" style="background:#0E4439">
               ${ICONS.pdf}<span>PDF</span>
@@ -2478,10 +2478,6 @@
             <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('تنبيه النفاد عند', 'Low-Stock Alert At')}</label>
             <input id="epLow" type="number" value="${p.lowStockThreshold ?? 3}" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none" />
           </div>` : ''}
-          <div>
-            <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('كود المنتج (اختياري)', 'Product Code (optional)')}</label>
-            <input id="epSku" type="text" value="${esc(p.sku || '')}" class="rm-input w-full rounded-xl px-3 py-2.5 outline-none" />
-          </div>
           <button type="button" onclick="saveEditedProduct(${id})" class="w-full py-3 rounded-xl text-white text-sm font-extrabold" style="background:var(--rm-primary)">${L('حفظ التعديلات', 'Save Changes')}</button>
         </div>`);
       updateEditProductPreview(isProd);
@@ -2509,7 +2505,6 @@
       p.name = name;
       p.costPrice = costPrice;
       p.salePrice = salePrice;
-      p.sku = (document.getElementById('epSku')?.value || '').trim() || null;
       if (p.type === 'product') {
         p.lowStockThreshold = Math.max(0, Math.floor(parseNum(document.getElementById('epLow')?.value || '3')));
       }

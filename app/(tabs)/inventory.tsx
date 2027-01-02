@@ -467,7 +467,7 @@ export default function InventoryScreen() {
               <TextInput
                 value={search}
                 onChangeText={setSearch}
-                placeholder={tr(language, 'ابحث باسم الصنف أو الكود...', 'Search by item name or code...')}
+                placeholder={tr(language, 'ابحث باسم الصنف...', 'Search by item name...')}
                 placeholderTextColor={colors.textMuted}
                 style={[styles.searchInput, { color: colors.text }]}
               />
@@ -591,11 +591,6 @@ export default function InventoryScreen() {
                             />
                           ) : null}
                         </View>
-                        {item.sku ? (
-                          <Text style={[styles.skuText, { color: colors.textMuted }]}>
-                            {tr(language, 'كود:', 'Code:')} {item.sku}
-                          </Text>
-                        ) : null}
                       </View>
 
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -883,17 +878,6 @@ export default function InventoryScreen() {
           );
         })()}
 
-        <View style={styles.field}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>
-            {tr(language, 'كود المنتج (اختياري)', 'Product Code (optional)')}
-          </Text>
-          <TextInput
-            value={sku}
-            onChangeText={setSku}
-            style={inputStyle}
-          />
-        </View>
-
         <Pressable
           onPress={handleAddItem}
           disabled={savingAdd}
@@ -1007,17 +991,6 @@ export default function InventoryScreen() {
             />
           </View>
         ) : null}
-
-        <View style={styles.field}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>
-            {tr(language, 'كود المنتج (اختياري)', 'Product Code (optional)')}
-          </Text>
-          <TextInput
-            value={editSku}
-            onChangeText={setEditSku}
-            style={inputStyle}
-          />
-        </View>
 
         <Pressable
           onPress={handleSaveEdit}
