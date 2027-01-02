@@ -255,7 +255,7 @@
 
       return {
         settings: {
-          storeName: 'متجر ليان للهدايا والعطور',
+          storeName: '',
           phone: '01012345678',
           storeLink: '',
           qrMode: 'upload',
@@ -1956,7 +1956,7 @@
               </label>
               ${s.logoUri ? `<button onclick="state.settings.logoUri=null;render()" class="text-xs font-bold" style="color:var(--rm-danger)">${L('حذف', 'Remove')}</button>` : ''}
             </div>
-            <div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('اسم المتجر', 'Store Name')}</label><input id="setStoreName" type="text" value="${esc(s.storeName)}" class="rm-input w-full rounded-xl px-3 py-2 outline-none" /></div>
+            <div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('اسم المتجر', 'Store Name')}</label><input id="setStoreName" type="text" value="${esc(s.storeName && s.storeName !== 'متجر ليان للهدايا والعطور' && s.storeName !== 'متجر راس مالك' && s.storeName !== 'متجري' ? s.storeName : '')}" placeholder="${L('اكتب اسم متجرك', 'Enter your store name')}" class="rm-input w-full rounded-xl px-3 py-2 outline-none" /></div>
             <div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('الكاش الافتتاحي (راس مال البداية)', 'Opening Cash (Starting Capital)')}</label><input id="setOpeningCash" type="text" inputmode="decimal" value="${(s.openingCash ?? 0) > 0 ? s.openingCash : ''}" placeholder="0" class="rm-input w-full rounded-xl px-3 py-2 outline-none" /></div>
           </div>
 

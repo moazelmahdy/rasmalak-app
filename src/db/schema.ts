@@ -3,7 +3,7 @@ PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS store_settings (
   id INTEGER PRIMARY KEY CHECK (id = 1),
-  store_name TEXT NOT NULL DEFAULT 'متجري',
+  store_name TEXT NOT NULL DEFAULT '',
   phone TEXT NOT NULL DEFAULT '',
   currency TEXT NOT NULL DEFAULT 'EGP',
   brand_color TEXT NOT NULL DEFAULT '#0F766E',

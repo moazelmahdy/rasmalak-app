@@ -105,7 +105,7 @@ async function initializeDatabase(): Promise<SQLite.SQLiteDatabase> {
         created_at, updated_at
       ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        'متجر راس مالك',
+        '',
         '',
         'EGP',
         '#0F766E',

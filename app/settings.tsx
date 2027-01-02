@@ -54,7 +54,14 @@ export default function SettingsScreen() {
   const router = useRouter();
   const { settings, subscription, colors, isDark, saveSettings, triggerRefresh, language, setLanguage } = useApp();
 
-  const [storeName, setStoreName] = useState(settings?.storeName ?? 'متجر راس مالك');
+  const [storeName, setStoreName] = useState(
+    settings?.storeName &&
+      settings.storeName !== 'متجر راس مالك' &&
+      settings.storeName !== 'متجري' &&
+      settings.storeName !== 'متجر ليان للهدايا والعطور'
+      ? settings.storeName
+      : ''
+  );
   const [phone, setPhone] = useState(settings?.phone ?? '');
   const [storeLink, setStoreLink] = useState(settings?.storeLink ?? '');
   const [qrMode, setQrMode] = useState<'auto' | 'upload'>(
@@ -550,7 +557,13 @@ export default function SettingsScreen() {
             <Text style={[styles.label, { color: colors.textSecondary }]}>
               {tr(language, 'اسم المتجر / المشروع', 'Store / Business Name')}
             </Text>
-            <TextInput value={storeName} onChangeText={setStoreName} style={inputStyle} />
+            <TextInput
+              value={storeName}
+              onChangeText={setStoreName}
+              placeholder={tr(language, 'اكتب اسم متجرك', 'Enter your store name')}
+              placeholderTextColor={colors.textMuted}
+              style={inputStyle}
+            />
           </View>
 
           <View style={styles.field}>
