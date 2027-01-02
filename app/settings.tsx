@@ -116,8 +116,8 @@ export default function SettingsScreen() {
         tr(language, 'ميزة Pro', 'Pro Feature'),
         tr(
           language,
-          'رفع لوجو المتجر وتخصيص لون البراند متاح في باقة Pro أو خلال فترة التجربة المجانية.',
-          'Uploading a store logo and custom brand color is available on Pro or during the free trial.'
+          'رفع لوجو المتجر متاح في باقة Pro أو خلال فترة التجربة المجانية.',
+          'Uploading a store logo is available on Pro or during the free trial.'
         )
       );
       return;
@@ -551,25 +551,6 @@ export default function SettingsScreen() {
               placeholderTextColor={colors.textMuted}
               style={inputStyle}
             />
-          </View>
-
-          <View style={styles.field}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>
-              {tr(language, 'لون البراند (يظهر في الإيصال في Pro)', 'Brand Color (shown on Pro receipts)')}
-            </Text>
-            <View style={styles.colorRow}>
-              {BRAND_COLOR_PRESETS.map((hex) => (
-                <Pressable
-                  key={hex}
-                  onPress={() => setBrandColor(hex)}
-                  style={[
-                    styles.colorDot,
-                    { backgroundColor: hex },
-                    brandColor === hex && { borderWidth: 3, borderColor: colors.text },
-                  ]}
-                />
-              ))}
-            </View>
           </View>
 
           <View style={[styles.field, { gap: 8 }]}>
