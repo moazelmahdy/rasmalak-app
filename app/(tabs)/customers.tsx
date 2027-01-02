@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { FileText, MessageCircle, Plus, Search, Send, Users, X } from 'lucide-react-native';
+import { FileText, Gift, MessageCircle, Plus, Search, Send, Store, Users, X } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
 import { EmptyState } from '@/components/EmptyState';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -673,7 +673,6 @@ export default function CustomersScreen() {
             </View>
             {previewVoucher ? (() => {
               const sName = settings?.storeName?.trim() ?? '';
-              const storeInitial = (sName || 'ر').charAt(0).toUpperCase();
               const unitLabel =
                 currency === 'SAR'
                   ? tr(language, 'ريال', 'SAR')
@@ -730,25 +729,26 @@ export default function CustomersScreen() {
                             style={{ width: 46, height: 46, borderRadius: 23 }}
                           />
                         ) : (
-                          <Text style={{ color: '#E3C78A', fontSize: 20, fontWeight: '900' }}>
-                            {storeInitial}
-                          </Text>
+                          <Store size={22} color="#E3C78A" />
                         )}
                       </View>
                       <Text
                         style={{
-                          color: '#E3C78A',
+                          color: sName ? '#E3C78A' : 'rgba(227,199,138,0.72)',
                           fontSize: 11.5,
-                          fontWeight: '800',
+                          fontWeight: '700',
                           textAlign: 'center',
                         }}
                         numberOfLines={2}
                       >
-                        {sName || tr(language, 'راس مالك', 'RasMalak')}
+                        {sName || tr(language, 'اسم متجرك', 'Your Store')}
                       </Text>
-                      <Text style={{ color: 'rgba(227,199,138,0.82)', fontSize: 10, fontWeight: '700' }}>
-                        {tr(language, '🎁 بطاقة هدايا', '🎁 Gift Card')}
-                      </Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                        <Gift size={12} color="rgba(227,199,138,0.85)" />
+                        <Text style={{ color: 'rgba(227,199,138,0.85)', fontSize: 10, fontWeight: '600' }}>
+                          {tr(language, 'بطاقة هدايا', 'Gift Card')}
+                        </Text>
+                      </View>
                     </View>
 
                     {/* Warm Ivory Main Panel */}
