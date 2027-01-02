@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
+  Image,
   Modal,
   Pressable,
   RefreshControl,
@@ -670,76 +671,162 @@ export default function CustomersScreen() {
                 <X size={20} color={colors.textSecondary} />
               </Pressable>
             </View>
-            {previewVoucher ? (
-              <View style={{ gap: 12 }}>
-                <View
-                  style={{
-                    borderRadius: RADIUS.lg,
-                    padding: 16,
-                    backgroundColor: colors.heroProfitBg,
-                    alignItems: 'center',
-                    gap: 6,
-                  }}
-                >
-                  <Text style={{ color: '#99F6E4', fontSize: 12, fontWeight: '700' }}>
-                    {settings?.storeName ?? tr(language, 'متجرك', 'Your Store')}
-                  </Text>
-                  <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '900' }}>
-                    {tr(language, '🎁 قسيمة خصم خاصة', '🎁 Special Discount Voucher')}
-                  </Text>
-                  <Text style={{ color: '#CCFBF1', fontSize: 12 }}>
-                    {tr(
-                      language,
-                      `مقدمة لـ: ${previewVoucher.customer.name}`,
-                      `For: ${previewVoucher.customer.name}`
-                    )}
-                  </Text>
-                  <Text style={{ color: '#FFFFFF', fontSize: 26, fontWeight: '900', marginVertical: 4 }}>
-                    {formatMoney(previewVoucher.voucher.discountAmount, currency)}
-                  </Text>
+            {previewVoucher ? (() => {
+              const sName = settings?.storeName?.trim() ?? '';
+              const storeInitial = (sName || 'ر').charAt(0).toUpperCase();
+              const unitLabel =
+                currency === 'SAR'
+                  ? tr(language, 'ريال', 'SAR')
+                  : currency === 'AED'
+                    ? tr(language, 'درهم', 'AED')
+                    : tr(language, 'جنيه', 'EGP');
+              const fromAr = sName ? ` من ${sName}` : '';
+              const fromEn = sName ? ` from ${sName}` : '';
+              const expDate = previewVoucher.voucher.expiresAt.slice(0, 10);
+              return (
+                <View style={{ gap: 12 }}>
+                  {/* Luxury Emerald & Gold Perforated Ticket Voucher */}
                   <View
                     style={{
-                      backgroundColor: 'rgba(255,255,255,0.16)',
-                      paddingHorizontal: 14,
-                      paddingVertical: 6,
-                      borderRadius: RADIUS.full,
+                      flexDirection: 'row',
+                      borderRadius: 16,
+                      overflow: 'hidden',
+                      borderWidth: 1,
+                      borderColor: '#E3C78A',
+                      backgroundColor: '#FBF9F5',
                     }}
                   >
-                    <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '900' }}>
-                      {tr(language, 'الكود:', 'Code:')} {previewVoucher.voucher.code}
-                    </Text>
-                  </View>
-                  <Text style={{ color: '#CCFBF1', fontSize: 11, marginTop: 4 }}>
-                    {tr(language, 'ساري حتى:', 'Valid until:')}{' '}
-                    {previewVoucher.voucher.expiresAt.slice(0, 10)}
-                  </Text>
-                </View>
+                    {/* Emerald Stub with Merchant Logo & Name */}
+                    <View
+                      style={{
+                        width: 112,
+                        backgroundColor: '#0E4439',
+                        paddingVertical: 14,
+                        paddingHorizontal: 8,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 6,
+                        borderLeftWidth: 1,
+                        borderLeftColor: 'rgba(227,199,138,0.45)',
+                        borderStyle: 'dashed',
+                      }}
+                    >
+                      <View
+                        style={{
+                          width: 48,
+                          height: 48,
+                          borderRadius: 24,
+                          borderWidth: 1.5,
+                          borderColor: '#E3C78A',
+                          backgroundColor: 'rgba(227,199,138,0.12)',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          overflow: 'hidden',
+                        }}
+                      >
+                        {settings?.logoUri ? (
+                          <Image
+                            source={{ uri: settings.logoUri }}
+                            style={{ width: 46, height: 46, borderRadius: 23 }}
+                          />
+                        ) : (
+                          <Text style={{ color: '#E3C78A', fontSize: 20, fontWeight: '900' }}>
+                            {storeInitial}
+                          </Text>
+                        )}
+                      </View>
+                      <Text
+                        style={{
+                          color: '#E3C78A',
+                          fontSize: 11.5,
+                          fontWeight: '800',
+                          textAlign: 'center',
+                        }}
+                        numberOfLines={2}
+                      >
+                        {sName || tr(language, 'راس مالك', 'RasMalak')}
+                      </Text>
+                      <Text style={{ color: 'rgba(227,199,138,0.82)', fontSize: 10, fontWeight: '700' }}>
+                        {tr(language, '🎁 بطاقة هدايا', '🎁 Gift Card')}
+                      </Text>
+                    </View>
 
-                {previewVoucher.customer.phone ? (
-                  <Pressable
-                    onPress={() => {
-                      const pv = previewVoucher;
-                      setPreviewVoucher(null);
-                      openWhatsAppMessage({
-                        phone: pv.customer.phone,
-                        message: tr(
+                    {/* Warm Ivory Main Panel */}
+                    <View
+                      style={{
+                        flex: 1,
+                        backgroundColor: '#FBF9F5',
+                        paddingVertical: 14,
+                        paddingHorizontal: 12,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 6,
+                      }}
+                    >
+                      <Text style={{ color: '#0E4439', fontSize: 13.5, fontWeight: '900' }}>
+                        ✦ {tr(language, 'قسيمة خصم', 'Discount Voucher')} ✦
+                      </Text>
+                      <Text style={{ color: '#57534E', fontSize: 10.5, fontWeight: '600' }}>
+                        {tr(
                           language,
-                          `أهلاً ${pv.customer.name}، مبروك! تم إصدار فاوتشر خصم لك من ${settings?.storeName ?? 'متجرنا'}\nالكود: ${pv.voucher.code}\nالقيمة: ${formatMoney(pv.voucher.discountAmount, currency)}\nساري حتى: ${pv.voucher.expiresAt.slice(0, 10)}`,
-                          `Hi ${pv.customer.name}, congratulations! A discount voucher has been issued for you from ${settings?.storeName ?? 'our store'}\nCode: ${pv.voucher.code}\nValue: ${formatMoney(pv.voucher.discountAmount, currency)}\nValid until: ${pv.voucher.expiresAt.slice(0, 10)}`
-                        ),
-                        currency,
-                      });
-                    }}
-                    style={[styles.newOrderForCustBtn, { backgroundColor: '#15803D' }]}
-                  >
-                    <MessageCircle size={16} color="#FFFFFF" />
-                    <Text style={[styles.newOrderForCustText, { color: '#FFFFFF' }]}>
-                      {tr(language, 'إرسال الآن عبر واتساب', 'Send Now via WhatsApp')}
-                    </Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            ) : null}
+                          `مقدمة لـ: ${previewVoucher.customer.name}`,
+                          `For: ${previewVoucher.customer.name}`
+                        )}
+                      </Text>
+                      <Text style={{ color: '#0E4439', fontSize: 23, fontWeight: '900', marginVertical: 2 }}>
+                        {tr(
+                          language,
+                          `خصم ${formatMoney(previewVoucher.voucher.discountAmount, currency)} ${unitLabel}`,
+                          `${formatMoney(previewVoucher.voucher.discountAmount, currency)} ${unitLabel} OFF`
+                        )}
+                      </Text>
+                      <View
+                        style={{
+                          backgroundColor: '#F5EFE2',
+                          borderWidth: 1,
+                          borderColor: '#D4AF6A',
+                          borderStyle: 'dashed',
+                          paddingHorizontal: 12,
+                          paddingVertical: 5,
+                          borderRadius: RADIUS.full,
+                        }}
+                      >
+                        <Text style={{ color: '#0E4439', fontSize: 11.5, fontWeight: '900' }}>
+                          {tr(language, 'رمز الكوبون:', 'Code:')} {previewVoucher.voucher.code}
+                        </Text>
+                      </View>
+                      <Text style={{ color: '#64748B', fontSize: 10, fontWeight: '700', marginTop: 2 }}>
+                        {tr(language, 'صالح حتى:', 'Valid until:')} {expDate}
+                      </Text>
+                    </View>
+                  </View>
+
+                  {previewVoucher.customer.phone ? (
+                    <Pressable
+                      onPress={() => {
+                        const pv = previewVoucher;
+                        setPreviewVoucher(null);
+                        openWhatsAppMessage({
+                          phone: pv.customer.phone,
+                          message: tr(
+                            language,
+                            `أهلاً ${pv.customer.name}، مبروك! تم إصدار قسيمة خصم لك${fromAr}\nقيمة الخصم: ${formatMoney(pv.voucher.discountAmount, currency)} ${unitLabel}\nرمز الكوبون: ${pv.voucher.code}\nصالح حتى: ${expDate}`,
+                            `Hi ${pv.customer.name}, congratulations! A discount voucher has been issued for you${fromEn}\nDiscount: ${formatMoney(pv.voucher.discountAmount, currency)} ${unitLabel}\nCode: ${pv.voucher.code}\nValid until: ${expDate}`
+                          ),
+                          currency,
+                        });
+                      }}
+                      style={[styles.newOrderForCustBtn, { backgroundColor: '#15803D' }]}
+                    >
+                      <MessageCircle size={16} color="#FFFFFF" />
+                      <Text style={[styles.newOrderForCustText, { color: '#FFFFFF' }]}>
+                        {tr(language, 'إرسال الآن عبر واتساب', 'Send Now via WhatsApp')}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              );
+            })() : null}
           </View>
         </View>
       </Modal>
