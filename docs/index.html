@@ -112,8 +112,8 @@
     <!-- Scrollable Screen Content -->
     <main id="appMain" class="flex-1 pb-24"></main>
 
-    <!-- Bottom 5-Tab Navigation (auto-hidden when keyboard/input is focused) -->
-    <nav id="bottomNav" class="sticky bottom-0 z-20 border-t px-1 py-1.5 grid grid-cols-5 gap-0.5 transition-all" style="background:var(--rm-tabbar);border-color:var(--rm-border)"></nav>
+    <!-- Bottom 5-Tab Navigation (fixed at bottom, auto-hidden when keyboard/input is focused) -->
+    <nav id="bottomNav" class="fixed bottom-3 left-1/2 -translate-x-1/2 w-full max-w-md z-30 px-3 pointer-events-none transition-all"></nav>
 
     <!-- Modal / Sheet Root -->
     <div id="modalRoot" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center">
@@ -691,6 +691,10 @@
       const nav = document.getElementById('bottomNav');
       if (ui.subView) { nav.classList.add('hidden'); return; }
       nav.classList.remove('hidden');
+      const isDark = state.settings.themeMode === 'dark';
+      const pillBg = isDark ? '#132033' : '#FFFFFF';
+      const strokeCol = isDark ? 'rgba(255,255,255,0.09)' : '#E8ECEF';
+      const activeCol = isDark ? '#5EEAD4' : '#0E4439';
       const items = [
         { id: 'profits', label: L('الأرباح', 'Profits'), icon: ICONS.chart },
         { id: 'orders', label: L('الطلبات', 'Orders'), icon: ICONS.orders },
@@ -698,22 +702,34 @@
         { id: 'inventory', label: L('المخزون', 'Inventory'), icon: ICONS.box },
         { id: 'customers', label: L('العملاء', 'Customers'), icon: ICONS.users },
       ];
-      nav.innerHTML = items.map(it => {
-        const active = ui.tab === it.id;
-        if (it.center) {
-          return `
-            <button onclick="setTab('${it.id}')" class="flex flex-col items-center justify-center py-0.5">
-              <span class="w-12 h-12 rounded-full flex items-center justify-center text-white shadow-lg -mt-4 border-2 border-white" style="background:${active ? '#0B352D' : '#0E4439'}">${it.icon}</span>
-            </button>
-          `;
-        }
-        return `
-          <button onclick="setTab('${it.id}')" class="flex flex-col items-center justify-center gap-1 py-1.5" style="color:${active ? '#0E4439' : 'var(--rm-muted)'}">
-            ${it.icon}
-            <span class="text-xs ${active ? 'font-extrabold' : 'font-semibold'}">${it.label}</span>
-          </button>
-        `;
-      }).join('');
+      nav.innerHTML = `
+        <div class="relative h-[64px] w-full pointer-events-auto" style="filter:drop-shadow(0 8px 18px rgba(15,23,42,0.09))">
+          <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 380 64" preserveAspectRatio="none">
+            <path d="M 26,0 L 136,0 C 148,0 152,4 158,14 C 168,34 212,34 222,14 C 228,4 232,0 244,0 L 354,0 A 26,26 0 0 1 380,26 L 380,38 A 26,26 0 0 1 354,64 L 26,64 A 26,26 0 0 1 0,38 L 0,26 A 26,26 0 0 1 26,0 Z" fill="${pillBg}" stroke="${strokeCol}" stroke-width="1.2"/>
+          </svg>
+          <div class="relative h-full grid grid-cols-5 items-center px-1.5">
+            ${items.map(it => {
+              const active = ui.tab === it.id;
+              if (it.center) {
+                return `
+                  <div class="flex items-center justify-center">
+                    <button onclick="setTab('${it.id}')" aria-label="${L('طلب جديد', 'New order')}" class="w-[54px] h-[54px] -mt-9 rounded-full flex items-center justify-center text-white shadow-lg transition active:scale-95" style="background:${active ? '#0B352D' : '#0E4439'};border:4px solid ${pillBg}">
+                      ${it.icon}
+                    </button>
+                  </div>
+                `;
+              }
+              return `
+                <button onclick="setTab('${it.id}')" class="relative h-full flex flex-col items-center justify-center gap-0.5" style="color:${active ? activeCol : 'var(--rm-muted)'}">
+                  ${it.icon}
+                  <span class="text-[11px] ${active ? 'font-extrabold' : 'font-semibold'}">${it.label}</span>
+                  ${active ? `<span class="absolute -bottom-[5px] w-2.5 h-2.5 rounded-full" style="background:${activeCol};border:2px solid ${pillBg}"></span>` : ''}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
     }
 
     function renderMonthPicker(target, year, month, allowFullYear, restrictToCurrent) {
