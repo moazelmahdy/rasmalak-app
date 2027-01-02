@@ -1011,12 +1011,34 @@ export default function SettingsScreen() {
             const pctNum = Math.min(50, Math.max(0.5, parseAmount(loyaltyRewardPct) || 5));
             const sampleReward = Math.round((1000 * pctNum) / 100);
             const vDays = Math.max(1, Math.floor(parseAmount(loyaltyVoucherDays) || 30));
+            const unitLabel = currency === 'SAR'
+              ? tr(language, 'ريال', 'SAR')
+              : currency === 'AED'
+              ? tr(language, 'درهم', 'AED')
+              : tr(language, 'جنيه', 'EGP');
             const applyPct = (val: number) => {
               const clamped = Math.min(50, Math.max(0.5, val));
               setLoyaltyRewardPct(String(clamped));
               setLoyaltyRedeemPoints('100');
               setLoyaltyRedeemValue('100');
               setLoyaltyEarnAmount(String(Number((100 / clamped).toFixed(2))));
+            };
+            const handleSaveLoyalty = async () => {
+              const finalPct = Math.min(50, Math.max(0.5, parseAmount(loyaltyRewardPct) || 5));
+              const earn = Number((100 / finalPct).toFixed(2));
+              setLoyaltyRewardPct(String(finalPct));
+              setLoyaltyEarnAmount(String(earn));
+              setLoyaltyRedeemPoints('100');
+              setLoyaltyRedeemValue('100');
+              setLoyaltyVoucherDays(String(vDays));
+              await saveSettings({
+                loyaltyEnabled: true,
+                loyaltyEarnAmount: earn,
+                loyaltyRedeemPoints: 100,
+                loyaltyRedeemValue: 100,
+                loyaltyVoucherDays: vDays,
+              });
+              setLoyaltyEditing(false);
             };
             return loyaltyEditing ? (
               <View style={{ gap: 12, paddingTop: 6 }}>
@@ -1052,9 +1074,9 @@ export default function SettingsScreen() {
                     value={[2, 5, 10].includes(pctNum) ? '' : loyaltyRewardPct}
                     onChangeText={(txt) => {
                       setLoyaltyRewardPct(txt);
-                      const v = parseAmount(txt);
-                      if (v > 0) {
-                        const clamped = Math.min(50, Math.max(0.5, v));
+                      const raw = parseAmount(txt);
+                      if (raw > 0) {
+                        const clamped = Math.min(50, Math.max(0.5, raw));
                         setLoyaltyRedeemPoints('100');
                         setLoyaltyRedeemValue('100');
                         setLoyaltyEarnAmount(String(Number((100 / clamped).toFixed(2))));
@@ -1113,11 +1135,25 @@ export default function SettingsScreen() {
                   <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#0E4439', lineHeight: 20 }}>
                     {tr(
                       language,
-                      `العميل لما يشتري بـ 1,000 ياخد رصيد خصم ${sampleReward} لطلبه الجاي (صالح ${vDays} يوم).`,
-                      `When a customer spends 1,000, they earn ${sampleReward} off their next order (valid ${vDays} days).`
+                      `العميل لما يشتري بـ 1,000 ${unitLabel} ياخد رصيد خصم ${sampleReward} ${unitLabel} لطلبه الجاي (صالح ${vDays} يوم).`,
+                      `When a customer spends 1,000 ${unitLabel}, they earn ${sampleReward} ${unitLabel} off their next order (valid ${vDays} days).`
                     )}
                   </Text>
                 </View>
+
+                <Pressable
+                  onPress={handleSaveLoyalty}
+                  style={{
+                    paddingVertical: 11,
+                    borderRadius: RADIUS.md,
+                    backgroundColor: '#0E4439',
+                    alignItems: 'center',
+                  }}
+                >
+                  <Text style={{ fontSize: 13, fontWeight: '800', color: '#FFFFFF' }}>
+                    {tr(language, 'حفظ التعديلات', 'Save Changes')}
+                  </Text>
+                </Pressable>
               </View>
             ) : (
               <View
@@ -1153,8 +1189,8 @@ export default function SettingsScreen() {
                 <Text style={{ fontSize: 12, color: colors.text, fontWeight: '700' }}>
                   {tr(
                     language,
-                    `• نسبة المكافأة: ${pctNum}% (كل 1,000 = ${sampleReward} خصم)`,
-                    `• Reward rate: ${pctNum}% (every 1,000 = ${sampleReward} off)`
+                    `• نسبة المكافأة: ${pctNum}% (كل 1,000 ${unitLabel} = ${sampleReward} ${unitLabel} خصم)`,
+                    `• Reward rate: ${pctNum}% (every 1,000 ${unitLabel} = ${sampleReward} ${unitLabel} off)`
                   )}
                 </Text>
                 <Text style={{ fontSize: 12, color: colors.text, fontWeight: '700' }}>
