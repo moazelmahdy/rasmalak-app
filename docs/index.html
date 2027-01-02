@@ -1761,24 +1761,39 @@
     function renderInventoryListOnly() { const b = document.getElementById('inventoryListContainer'); if (b) b.innerHTML = getInventoryCardsHtml(); }
     function renderInventory() {
       const sum = getInventorySummary();
-      const filters = [{ k: 'all', l: 'الكل' }, { k: 'product', l: 'منتجات' }, { k: 'service', l: 'خدمات' }, { k: 'low_stock', l: 'أوشك على النفاد' }];
+      const filters = [
+        { k: 'all', l: L(`الكل (${state.products.length})`, `All (${state.products.length})`) },
+        { k: 'product', l: L(`منتجات (${state.products.filter(p=>p.type==='product').length})`, `Products (${state.products.filter(p=>p.type==='product').length})`) },
+        { k: 'service', l: L(`خدمات (${state.products.filter(p=>p.type==='service'&&!p.customTypeLabel).length})`, `Services (${state.products.filter(p=>p.type==='service'&&!p.customTypeLabel).length})`) },
+        { k: 'low_stock', l: L('أوشك على النفاد', 'Low Stock') },
+      ];
       return `
         <div class="p-4 space-y-3.5">
-          <div class="rounded-2xl p-4 text-white space-y-2.5 shadow-md" style="background:var(--rm-hero-profit)">
-            <div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-white">توتال رأس المال في المخزون (بالتكلفة)</span><span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full text-white" style="background:rgba(255,255,255,0.2)">${sum.totalUnits} قطعة</span></div>
-            <div class="text-2xl font-black text-white tabular-nums">${fmtMoney(sum.totalCostValue)}</div>
-            <div class="grid grid-cols-2 gap-2">
-              <div class="rounded-xl p-2.5" style="background:rgba(9,15,26,0.24)"><div class="text-xs font-semibold text-white">قيمة البيع</div><div class="text-sm font-extrabold text-white tabular-nums mt-0.5">${fmtMoney(sum.totalRetailValue)}</div></div>
-              <div class="rounded-xl p-2.5" style="background:rgba(9,15,26,0.24)"><div class="text-xs font-semibold text-white">المكسب المتوقع</div><div class="text-sm font-extrabold text-white tabular-nums mt-0.5">${fmtMoney(sum.expectedProfit)}</div></div>
+          <div class="rounded-[22px] p-5 text-white space-y-3 shadow-md" style="background:linear-gradient(135deg,#0E4439 0%,#145648 100%)">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[13.5px] font-bold" style="color:rgba(255,255,255,0.92)">${L('رأس مال المخزون (بالتكلفة)', 'Inventory Value (At Cost)')}</span>
+              <span class="text-[11.5px] font-extrabold px-2.5 py-0.5 rounded-full text-white" style="background:rgba(255,255,255,0.16)">${sum.totalUnits} ${L('قطعة', 'pcs')}</span>
+            </div>
+            <div class="text-[34px] font-black text-white tabular-nums leading-none">${fmtMoney(sum.totalCostValue)}</div>
+            <div class="h-px" style="background:rgba(255,255,255,0.16)"></div>
+            <div class="grid grid-cols-2 divide-x divide-white/15">
+              <div class="pl-3">
+                <div class="text-xs font-semibold" style="color:rgba(255,255,255,0.78)">${L('قيمة البيع', 'Retail Value')}</div>
+                <div class="text-lg font-black text-white tabular-nums mt-0.5">${fmtMoney(sum.totalRetailValue)}</div>
+              </div>
+              <div class="pr-3">
+                <div class="text-xs font-semibold" style="color:rgba(255,255,255,0.78)">${L('المكسب المتوقع', 'Expected Profit')}</div>
+                <div class="text-lg font-black tabular-nums mt-0.5" style="color:#6EE7B7">${fmtMoney(sum.expectedProfit)}</div>
+              </div>
             </div>
           </div>
-          <button onclick="openQuickAddProductModal(false)" class="w-full py-3 rounded-xl text-white text-sm font-extrabold flex items-center justify-center gap-1.5" style="background:var(--rm-primary)">${ICONS.plus}<span>إضافة منتج أو خدمة جديدة</span></button>
+          <button onclick="openQuickAddProductModal(false)" class="w-full py-3.5 rounded-2xl text-white text-sm font-extrabold flex items-center justify-center gap-1.5 shadow-md" style="background:#0E4439">${ICONS.plus}<span>${L('إضافة منتج أو خدمة جديدة', 'Add New Product or Service')}</span></button>
           <div class="flex items-center gap-2">
-            <div class="rm-input rounded-xl px-3 py-2 flex items-center gap-2 flex-1">
+            <div class="rm-input rounded-2xl px-3 py-2.5 flex items-center gap-2 flex-1">
               <span style="color:var(--rm-muted)">${ICONS.search}</span>
-              <input type="text" value="${esc(ui.invSearch)}" oninput="ui.invSearch=this.value;renderInventoryListOnly()" placeholder="ابحث باسم الصنف أو التصنيف..." class="flex-1 bg-transparent outline-none text-xs" style="color:var(--rm-text)" />
+              <input type="text" value="${esc(ui.invSearch)}" oninput="ui.invSearch=this.value;renderInventoryListOnly()" placeholder="${L('ابحث باسم الصنف أو الكود...', 'Search by item name or code...')}" class="flex-1 bg-transparent outline-none text-xs" style="color:var(--rm-text)" />
             </div>
-            <button type="button" onclick="openInventoryPdfModal()" aria-label="تصدير PDF" class="px-3 py-2 rounded-xl text-xs font-black border shrink-0 flex items-center gap-1" style="background:var(--rm-primary-soft);color:var(--rm-primary);border-color:var(--rm-primary-light)">
+            <button type="button" onclick="openInventoryPdfModal()" aria-label="PDF" class="px-3.5 py-2.5 rounded-2xl text-xs font-black text-white shrink-0 flex items-center gap-1" style="background:#0E4439">
               ${ICONS.pdf}<span>PDF</span>
             </button>
           </div>
@@ -1786,10 +1801,10 @@
             ${filters.map(f => {
               const active = ui.invFilter === f.k;
               const style = f.k === 'low_stock'
-                ? (active ? 'background:var(--rm-danger);color:#FFFFFF;border-color:var(--rm-danger)' : 'background:var(--rm-danger-bg);color:var(--rm-danger);border-color:var(--rm-danger)')
-                : (active ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-card);color:var(--rm-text-sec);border-color:var(--rm-border)');
+                ? (active ? 'background:#B45309;color:#FFFFFF;border-color:#B45309' : 'background:#FFFBEB;color:#92400E;border-color:#FDE68A')
+                : (active ? 'background:#0E4439;color:#FFFFFF;border-color:#0E4439' : 'background:var(--rm-card);color:var(--rm-text-sec);border-color:var(--rm-border)');
               const label = f.k === 'low_stock' ? `⚠️ ${f.l}` : f.l;
-              return `<button onclick="ui.invFilter='${f.k}';render()" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 border" style="${style}">${label}</button>`;
+              return `<button onclick="ui.invFilter='${f.k}';render()" class="px-3 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap shrink-0 border" style="${style}">${label}</button>`;
             }).join('')}
           </div>
           <div id="inventoryListContainer" class="space-y-3">${getInventoryCardsHtml()}</div>

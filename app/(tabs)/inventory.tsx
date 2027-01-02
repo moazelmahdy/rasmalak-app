@@ -372,45 +372,55 @@ export default function InventoryScreen() {
           contentContainerStyle={styles.scroll}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         >
-          {/* كارت توتال رأس المال في المخزون */}
+          {/* كارت رأس مال المخزون — تصميم زمردي هادي */}
           <View
             style={[
               styles.capitalCard,
               CARD_ELEVATION,
-              { backgroundColor: colors.heroProfitBg, shadowColor: colors.shadowColor },
+              {
+                backgroundColor: '#0E4439',
+                borderRadius: 22,
+                padding: 18,
+                gap: 12,
+                shadowColor: '#0E4439',
+              },
             ]}
           >
             <View style={styles.capitalHeader}>
-              <Text style={styles.capitalTitle}>
-                {tr(language, 'توتال رأس المال في المخزون (بالتكلفة)', 'Inventory Value (At Cost)')}
+              <Text style={[styles.capitalTitle, { fontSize: 13.5, color: 'rgba(255,255,255,0.9)' }]}>
+                {tr(language, 'رأس مال المخزون (بالتكلفة)', 'Inventory Value (At Cost)')}
               </Text>
-              <Text style={styles.unitsBadge}>
-                {formatNumber(summary?.totalUnits ?? 0)} {tr(language, 'قطعة', 'pcs')}
-              </Text>
+              <View style={{ backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: RADIUS.full, paddingHorizontal: 10, paddingVertical: 3 }}>
+                <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#FFFFFF' }}>
+                  {formatNumber(summary?.totalUnits ?? 0)} {tr(language, 'قطعة', 'pcs')}
+                </Text>
+              </View>
             </View>
-            <Text style={styles.capitalValue}>
+            <Text style={[styles.capitalValue, { fontSize: 34, fontWeight: '900', color: '#FFFFFF' }]}>
               {formatMoney(summary?.totalCostValue ?? 0, currency)}
             </Text>
 
-            <View style={styles.capitalSubRow}>
-              <View style={styles.capitalSubBox}>
-                <Text style={styles.subLabel}>
-                  {tr(language, 'إجمالي قيمة البيع', 'Retail Value')}
+            <View style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.16)' }} />
+
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={{ fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.78)' }}>
+                  {tr(language, 'قيمة البيع', 'Retail Value')}
                 </Text>
-                <Text style={styles.subVal}>
+                <Text style={{ fontSize: 18, fontWeight: '900', color: '#FFFFFF' }}>
                   {formatMoney(summary?.totalRetailValue ?? 0, currency)}
                 </Text>
               </View>
-              <View style={styles.capitalSubBox}>
-                <Text style={styles.subLabel}>
+              <View style={{ width: 1, height: 30, backgroundColor: 'rgba(255,255,255,0.14)', marginHorizontal: 12 }} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={{ fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.78)' }}>
                   {tr(language, 'المكسب المتوقع', 'Expected Profit')}
                 </Text>
-                <Text style={styles.subVal}>
+                <Text style={{ fontSize: 18, fontWeight: '900', color: '#6EE7B7' }}>
                   {formatMoney(summary?.expectedProfit ?? 0, currency)}
                 </Text>
               </View>
             </View>
-
           </View>
 
           {(summary?.lowStockCount ?? 0) > 0 ? (
@@ -418,11 +428,11 @@ export default function InventoryScreen() {
               onPress={() => setFilter(filter === 'low_stock' ? 'all' : 'low_stock')}
               style={[
                 styles.lowStockAlert,
-                { backgroundColor: colors.warningBg, borderColor: colors.warning },
+                { backgroundColor: '#FFFBEB', borderColor: '#FDE68A', borderRadius: 14 },
               ]}
             >
-              <AlertTriangle size={18} color={colors.warning} />
-              <Text style={[styles.lowStockText, { color: colors.warning }]}>
+              <AlertTriangle size={17} color="#B45309" />
+              <Text style={[styles.lowStockText, { color: '#92400E' }]}>
                 {tr(
                   language,
                   `عندك ${summary?.lowStockCount} منتج أوشك على النفاد — اضغط للعرض والإضافة`,
@@ -434,10 +444,14 @@ export default function InventoryScreen() {
 
           <Pressable
             onPress={openAddModal}
-            style={[styles.addMainBtn, { backgroundColor: colors.primary }]}
+            style={[
+              styles.addMainBtn,
+              CARD_ELEVATION,
+              { backgroundColor: '#0E4439', borderRadius: 14, shadowColor: '#0E4439' },
+            ]}
           >
-            <Plus size={18} color={colors.textInverse} />
-            <Text style={[styles.addMainBtnText, { color: colors.textInverse }]}>
+            <Plus size={19} color="#FFFFFF" strokeWidth={2.5} />
+            <Text style={[styles.addMainBtnText, { color: '#FFFFFF' }]}>
               {tr(language, 'إضافة منتج أو خدمة جديدة', 'Add New Product or Service')}
             </Text>
           </Pressable>
@@ -446,7 +460,7 @@ export default function InventoryScreen() {
             <View
               style={[
                 styles.searchBox,
-                { flex: 1, backgroundColor: colors.surface, borderColor: colors.border },
+                { flex: 1, backgroundColor: colors.surface, borderColor: colors.border, borderRadius: 14 },
               ]}
             >
               <Search size={17} color={colors.textMuted} />
@@ -474,14 +488,15 @@ export default function InventoryScreen() {
               style={[
                 styles.searchBox,
                 {
-                  backgroundColor: colors.primarySoft,
-                  borderColor: colors.primaryLight,
-                  paddingHorizontal: 12,
+                  backgroundColor: '#0E4439',
+                  borderColor: '#0E4439',
+                  borderRadius: 14,
+                  paddingHorizontal: 14,
                 },
               ]}
             >
-              <FileText size={16} color={colors.primary} />
-              <Text style={{ fontSize: 12, fontWeight: '900', color: colors.primary }}>PDF</Text>
+              <FileText size={16} color="#FFFFFF" />
+              <Text style={{ fontSize: 12, fontWeight: '900', color: '#FFFFFF' }}>PDF</Text>
             </Pressable>
           </View>
 
@@ -500,12 +515,12 @@ export default function InventoryScreen() {
                     styles.filterChip,
                     f.key === 'low_stock'
                       ? {
-                          backgroundColor: active ? colors.danger : colors.dangerBg,
-                          borderColor: colors.danger,
+                          backgroundColor: active ? '#B45309' : '#FFFBEB',
+                          borderColor: active ? '#B45309' : '#FDE68A',
                         }
                       : {
-                          backgroundColor: active ? colors.primary : colors.surface,
-                          borderColor: active ? colors.primary : colors.border,
+                          backgroundColor: active ? '#0E4439' : colors.surface,
+                          borderColor: active ? '#0E4439' : colors.border,
                         },
                   ]}
                 >
@@ -513,8 +528,8 @@ export default function InventoryScreen() {
                     style={[
                       styles.filterText,
                       f.key === 'low_stock'
-                        ? { color: active ? colors.textInverse : colors.danger }
-                        : { color: active ? colors.textInverse : colors.textSecondary },
+                        ? { color: active ? '#FFFFFF' : '#92400E', fontWeight: '800' }
+                        : { color: active ? '#FFFFFF' : colors.textSecondary, fontWeight: '700' },
                     ]}
                   >
                     {f.key === 'low_stock' ? `⚠️ ${f.label}` : f.label}
