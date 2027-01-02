@@ -54,6 +54,8 @@ export default function CustomersScreen() {
   const params = useLocalSearchParams<{ customerId?: string }>();
   const { settings, subscription, colors, refreshTick, language } = useApp();
   const currency = settings?.currency ?? 'EGP';
+  const vipMinOrders = settings?.vipMinOrders ?? 2;
+  const dormantDays = settings?.dormantDays ?? 45;
 
   const [filter, setFilter] = useState<CustomerSegmentFilter>('all');
   const [search, setSearch] = useState('');
@@ -75,14 +77,14 @@ export default function CustomersScreen() {
 
   const loadData = useCallback(async () => {
     const [ret, allList, filteredList] = await Promise.all([
-      getRetentionSummary(),
-      listCustomersWithMetrics(),
-      listCustomersWithMetrics({ filter, search }),
+      getRetentionSummary({ vipMinOrders, dormantDays }),
+      listCustomersWithMetrics({ vipMinOrders, dormantDays }),
+      listCustomersWithMetrics({ filter, search, vipMinOrders, dormantDays }),
     ]);
     setRetention(ret);
     setAllCustomers(allList);
     setCustomers(filteredList);
-  }, [filter, search]);
+  }, [filter, search, vipMinOrders, dormantDays]);
 
   useEffect(() => {
     void loadData();
@@ -231,31 +233,16 @@ export default function CustomersScreen() {
                       { color: active ? colors.textInverse : colors.textSecondary },
                     ]}
                   >
-                    {language === 'en' ? seg.labelEn : seg.label}
+                    {seg.key === 'dormant'
+                      ? tr(language, `غايبين +${dormantDays} يوم`, `Inactive ${dormantDays}d+`)
+                      : language === 'en'
+                      ? seg.labelEn
+                      : seg.label}
                   </Text>
                 </Pressable>
               );
             })}
           </ScrollView>
-
-          <Pressable
-            onPress={handleOpenCampaign}
-            style={[
-              styles.campaignBanner,
-              CARD_ELEVATION,
-              { backgroundColor: colors.heroProfitBg, shadowColor: colors.shadowColor },
-            ]}
-          >
-            <Send size={18} color="#99F6E4" />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.campaignTitle}>
-                {tr(language, 'حملة واتساب سريعة', 'Quick WhatsApp Campaign')}
-              </Text>
-              <Text style={styles.campaignSub}>
-                {tr(language, 'ابعت رسالة واحدة فيها {الاسم} لشريحة كاملة واحد ورا التاني', 'Send one personalized message to a full segment')}
-              </Text>
-            </View>
-          </Pressable>
 
           {customers.length === 0 ? (
             <EmptyState
@@ -278,7 +265,7 @@ export default function CustomersScreen() {
                   <View style={{ flex: 1, gap: 4 }}>
                     <View style={styles.nameLine}>
                       <Text style={[styles.name, { color: colors.text }]}>{c.name}</Text>
-                      {c.orderCount >= 2 ? <StatusBadge label="VIP" tone="success" /> : null}
+                      {c.orderCount >= vipMinOrders ? <StatusBadge label="VIP" tone="success" /> : null}
                       {settings?.loyaltyEnabled ? (
                         <StatusBadge
                           label={tr(language, `⭐ ${c.pointsBalance} نقطة`, `⭐ ${c.pointsBalance} pts`)}

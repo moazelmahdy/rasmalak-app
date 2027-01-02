@@ -36,6 +36,8 @@ export interface StoreSettings {
   loyaltyRedeemPoints: number;
   loyaltyRedeemValue: number;
   loyaltyVoucherDays: number;
+  vipMinOrders: number;
+  dormantDays: number;
   createdAt: string;
   updatedAt: string;
 }

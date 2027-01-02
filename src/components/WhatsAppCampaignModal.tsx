@@ -60,6 +60,8 @@ export function WhatsAppCampaignModal({
   const isEn = language === 'en';
   const storeName = settings?.storeName ?? tr(language, 'المتجر', 'Store');
   const currency = settings?.currency ?? 'EGP';
+  const vipMinOrders = settings?.vipMinOrders ?? 2;
+  const dormantDays = settings?.dormantDays ?? 45;
 
   const [segment, setSegment] = useState<CustomerSegmentFilter>('all');
   const [message, setMessage] = useState(
@@ -72,13 +74,13 @@ export function WhatsAppCampaignModal({
   const recipients = useMemo(() => {
     return customers.filter((c) => {
       if (!c.phone?.trim()) return false;
-      if (segment === 'vip') return c.orderCount >= 2;
-      if (segment === 'dormant') return c.daysSinceLastOrder !== null && c.daysSinceLastOrder >= 45;
+      if (segment === 'vip') return c.orderCount >= vipMinOrders;
+      if (segment === 'dormant') return c.daysSinceLastOrder !== null && c.daysSinceLastOrder >= dormantDays;
       if (segment === 'returns') return c.returnCount >= 1;
       if (segment === 'credit') return c.totalDue > 0;
       return true;
     });
-  }, [customers, segment]);
+  }, [customers, segment, vipMinOrders, dormantDays]);
 
   const nameToken = isEn ? '{name}' : '{الاسم}';
 
@@ -181,7 +183,9 @@ export function WhatsAppCampaignModal({
                       { color: active ? colors.textInverse : colors.textSecondary },
                     ]}
                   >
-                    {tr(language, seg.ar, seg.en)}
+                    {seg.key === 'dormant'
+                      ? tr(language, `غايبين +${dormantDays}ي`, `Inactive ${dormantDays}d+`)
+                      : tr(language, seg.ar, seg.en)}
                   </Text>
                 </Pressable>
               );

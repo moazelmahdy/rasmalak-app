@@ -1840,10 +1840,12 @@
     // TAB 5: CUSTOMERS + FULL WORKING WHATSAPP CAMPAIGN
     function getCustomersCardsHtml() {
       const all = getCustomersWithMetrics();
+      const vipMin = Math.max(2, Number(state.settings.vipMinOrders || 2));
+      const dormantMin = Math.max(1, Number(state.settings.dormantDays || 45));
       const q = (ui.custSearch || '').trim().toLowerCase();
       const list = all.filter(c => {
-        if (ui.custFilter === 'vip' && c.orderCount < 2) return false;
-        if (ui.custFilter === 'dormant' && !(c.daysSinceLastOrder !== null && c.daysSinceLastOrder >= 45)) return false;
+        if (ui.custFilter === 'vip' && c.orderCount < vipMin) return false;
+        if (ui.custFilter === 'dormant' && !(c.daysSinceLastOrder !== null && c.daysSinceLastOrder >= dormantMin)) return false;
         if (ui.custFilter === 'returns' && c.returnCount < 1) return false;
         if (ui.custFilter === 'credit' && c.totalDue <= 0) return false;
         return q ? (c.name.toLowerCase().includes(q) || (c.phone || '').includes(q)) : true;
@@ -1853,7 +1855,7 @@
         <div onclick="openCustomerOrdersModal(${c.id})" class="rm-card rounded-2xl p-3.5 space-y-2 cursor-pointer">
           <div class="flex items-start justify-between gap-2">
             <div>
-              <div class="flex items-center flex-wrap gap-1.5"><span class="text-sm font-extrabold">${esc(c.name)}</span>${c.orderCount >= 2 ? badgeHtml('VIP','success') : ''}${state.settings.loyaltyEnabled ? badgeHtml(`⭐ ${c.pointsBalance || 0} نقطة`, 'info') : ''}${c.returnCount >= 2 ? badgeHtml(`تحذير: ${c.returnCount} مرتجع`,'danger') : c.returnCount === 1 ? badgeHtml('1 مرتجع','warning') : ''}</div>
+              <div class="flex items-center flex-wrap gap-1.5"><span class="text-sm font-extrabold">${esc(c.name)}</span>${c.orderCount >= vipMin ? badgeHtml('VIP','success') : ''}${state.settings.loyaltyEnabled ? badgeHtml(`⭐ ${c.pointsBalance || 0} نقطة`, 'info') : ''}${c.returnCount >= 2 ? badgeHtml(`تحذير: ${c.returnCount} مرتجع`,'danger') : c.returnCount === 1 ? badgeHtml('1 مرتجع','warning') : ''}</div>
               <div class="text-xs mt-0.5" style="color:var(--rm-muted)">${esc(c.phone)} • ${c.orderCount} طلب</div>
             </div>
             <button onclick="event.stopPropagation();showToast('واتساب لـ ${esc(c.name)}')" class="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style="background:var(--rm-success-bg);color:var(--rm-success)">${ICONS.wa}</button>
@@ -1870,16 +1872,9 @@
     }
     function renderCustomersListOnly() { const b = document.getElementById('customersListContainer'); if (b) b.innerHTML = getCustomersCardsHtml(); }
     function renderCustomers() {
+      const dormantMin = Math.max(1, Number(state.settings.dormantDays || 45));
       return `
         <div class="p-4 space-y-3.5">
-
-          <button onclick="openCampaignModal()" class="w-full rounded-2xl p-3.5 text-white flex items-center gap-3 text-right shadow-md" style="background:var(--rm-hero-profit)">
-            <span class="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style="background:rgba(255,255,255,0.18)">${ICONS.send}</span>
-            <div>
-              <div class="text-sm font-extrabold">حملة واتساب سريعة</div>
-              <div class="text-xs text-teal-100">ابعت رسالة واحدة فيها {الاسم} لشريحة كاملة بشريط تقدم</div>
-            </div>
-          </button>
 
           <div class="rm-input rounded-xl px-3 py-2 flex items-center gap-2">
             <span style="color:var(--rm-muted)">${ICONS.search}</span>
@@ -1887,7 +1882,7 @@
           </div>
 
           <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            ${[['all','الكل'],['vip','VIP'],['dormant','غايبين +45ي'],['returns','مرتجعات'],['credit','باقي حساب']].map(([k,l]) => `<button onclick="ui.custFilter='${k}';render()" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 border" style="${ui.custFilter === k ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-card);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${l}</button>`).join('')}
+            ${[['all','الكل'],['vip','VIP'],['dormant',`غايبين +${dormantMin}ي`],['returns','مرتجعات'],['credit','باقي حساب']].map(([k,l]) => `<button onclick="ui.custFilter='${k}';render()" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 border" style="${ui.custFilter === k ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-card);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${l}</button>`).join('')}
           </div>
 
           <div id="customersListContainer" class="space-y-2.5">${getCustomersCardsHtml()}</div>
@@ -2073,6 +2068,44 @@
             `) : ''}
           </div>
 
+          <!-- Customer Segments Card (VIP & Dormant) -->
+          <div class="rm-card rounded-2xl p-4 space-y-3">
+            <div>
+              <h2 class="text-sm font-extrabold">👥 ${L('تصنيف العملاء (VIP والغائبين)', 'Customer Segments (VIP & Inactive)')}</h2>
+              <p class="text-xs mt-0.5" style="color:var(--rm-muted)">${L('حدد إمتى العميل ياخد علامة VIP وإمتى يتحسب غايب في صفحة العملاء.', 'Choose when a customer becomes VIP or is marked inactive.')}</p>
+            </div>
+            ${(() => {
+              const vOrders = Math.max(2, Number(s.vipMinOrders || 2));
+              const dDays = Math.max(1, Number(s.dormantDays || 45));
+              return ui.segmentsEditing ? `
+                <div class="space-y-3 pt-2 border-t" style="border-color:var(--rm-border)">
+                  <div>
+                    <label class="text-xs font-bold block mb-1.5" style="color:var(--rm-text-sec)">${L('عدد الطلبات ليصبح العميل VIP', 'Orders required for VIP')}</label>
+                    <div class="grid grid-cols-4 gap-1.5">
+                      ${[2, 3, 5, 10].map(n => `<button type="button" onclick="state.settings.vipMinOrders=${n};render()" class="py-1.5 rounded-xl text-xs font-extrabold border" style="${vOrders === n ? 'background:#0E4439;color:#FFFFFF;border-color:#0E4439' : 'background:var(--rm-well);color:var(--rm-text);border-color:var(--rm-border)'}">${n} ${L('طلبات', 'ord')}</button>`).join('')}
+                    </div>
+                  </div>
+                  <div>
+                    <label class="text-xs font-bold block mb-1.5" style="color:var(--rm-text-sec)">${L('عدد الأيام لاعتبار العميل غايب', 'Days before marked inactive')}</label>
+                    <div class="grid grid-cols-4 gap-1.5">
+                      ${[30, 45, 60, 90].map(d => `<button type="button" onclick="state.settings.dormantDays=${d};render()" class="py-1.5 rounded-xl text-xs font-extrabold border" style="${dDays === d ? 'background:#0E4439;color:#FFFFFF;border-color:#0E4439' : 'background:var(--rm-well);color:var(--rm-text);border-color:var(--rm-border)'}">${d} ${L('يوم', 'd')}</button>`).join('')}
+                    </div>
+                  </div>
+                  <button type="button" onclick="ui.segmentsEditing=false;saveSettingsForm()" class="w-full py-2.5 rounded-xl text-white text-xs font-extrabold" style="background:#0E4439">${L('حفظ التعديلات', 'Save Changes')}</button>
+                </div>
+              ` : `
+                <div class="rounded-xl p-3 border space-y-1.5" style="background:var(--rm-primary-soft);border-color:var(--rm-primary-light)">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold" style="color:var(--rm-primary)">${L('✓ الإعدادات مفعّلة', '✓ Rules active')}</span>
+                    <button type="button" onclick="ui.segmentsEditing=true;render()" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold border" style="background:var(--rm-card);color:var(--rm-primary);border-color:var(--rm-primary-light)">${L('✏️ تعديل', '✏️ Edit')}</button>
+                  </div>
+                  <div class="text-xs font-bold">${L(`• العميل VIP: ${vOrders} طلبات أو أكثر`, `• VIP customer: ${vOrders}+ orders`)}</div>
+                  <div class="text-xs font-bold">${L(`• العميل غايب: بعد ${dDays} يوم بدون طلب`, `• Inactive after: ${dDays} days without order`)}</div>
+                </div>
+              `;
+            })()}
+          </div>
+
           <button onclick="saveSettingsForm()" class="w-full py-3 rounded-xl text-white text-sm font-extrabold" style="background:var(--rm-primary)">${L('حفظ الإعدادات', 'Save Settings')}</button>
         </div>`;
     }
@@ -2107,6 +2140,7 @@
       saveState();
       ui.loyaltyEditing = false;
       ui.policyEditing = false;
+      ui.segmentsEditing = false;
       showToast(L('تم حفظ الإعدادات', 'Settings saved'));
       render();
     }

@@ -26,6 +26,8 @@ CREATE TABLE IF NOT EXISTS store_settings (
   loyalty_redeem_points INTEGER NOT NULL DEFAULT 100,
   loyalty_redeem_value REAL NOT NULL DEFAULT 20,
   loyalty_voucher_days INTEGER NOT NULL DEFAULT 30,
+  vip_min_orders INTEGER NOT NULL DEFAULT 2,
+  dormant_days INTEGER NOT NULL DEFAULT 45,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );

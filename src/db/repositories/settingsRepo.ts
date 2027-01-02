@@ -31,6 +31,8 @@ interface StoreSettingsRow {
   loyalty_redeem_points: number | null;
   loyalty_redeem_value: number | null;
   loyalty_voucher_days: number | null;
+  vip_min_orders: number | null;
+  dormant_days: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -61,6 +63,8 @@ function mapSettings(row: StoreSettingsRow): StoreSettings {
     loyaltyRedeemPoints: row.loyalty_redeem_points && row.loyalty_redeem_points > 0 ? row.loyalty_redeem_points : 100,
     loyaltyRedeemValue: row.loyalty_redeem_value && row.loyalty_redeem_value > 0 ? row.loyalty_redeem_value : 20,
     loyaltyVoucherDays: row.loyalty_voucher_days && row.loyalty_voucher_days > 0 ? row.loyalty_voucher_days : 30,
+    vipMinOrders: row.vip_min_orders && row.vip_min_orders >= 2 ? Math.floor(row.vip_min_orders) : 2,
+    dormantDays: row.dormant_days && row.dormant_days >= 1 ? Math.floor(row.dormant_days) : 45,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -100,6 +104,8 @@ export interface UpdateStoreSettingsInput {
   loyaltyRedeemPoints?: number;
   loyaltyRedeemValue?: number;
   loyaltyVoucherDays?: number;
+  vipMinOrders?: number;
+  dormantDays?: number;
 }
 
 export async function updateStoreSettings(input: UpdateStoreSettingsInput): Promise<StoreSettings> {
@@ -131,6 +137,8 @@ export async function updateStoreSettings(input: UpdateStoreSettingsInput): Prom
       loyalty_redeem_points = ?,
       loyalty_redeem_value = ?,
       loyalty_voucher_days = ?,
+      vip_min_orders = ?,
+      dormant_days = ?,
       updated_at = ?
     WHERE id = 1`,
     [
@@ -182,6 +190,12 @@ export async function updateStoreSettings(input: UpdateStoreSettingsInput): Prom
       input.loyaltyVoucherDays !== undefined && input.loyaltyVoucherDays > 0
         ? Math.floor(input.loyaltyVoucherDays)
         : current.loyaltyVoucherDays,
+      input.vipMinOrders !== undefined && input.vipMinOrders >= 2
+        ? Math.floor(input.vipMinOrders)
+        : current.vipMinOrders,
+      input.dormantDays !== undefined && input.dormantDays >= 1
+        ? Math.floor(input.dormantDays)
+        : current.dormantDays,
       now,
     ]
   );

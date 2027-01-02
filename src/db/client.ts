@@ -24,6 +24,8 @@ async function ensureStoreSettingsColumns(db: SQLite.SQLiteDatabase): Promise<vo
     { name: 'loyalty_redeem_points', ddl: 'INTEGER NOT NULL DEFAULT 100' },
     { name: 'loyalty_redeem_value', ddl: 'REAL NOT NULL DEFAULT 20' },
     { name: 'loyalty_voucher_days', ddl: 'INTEGER NOT NULL DEFAULT 30' },
+    { name: 'vip_min_orders', ddl: 'INTEGER NOT NULL DEFAULT 2' },
+    { name: 'dormant_days', ddl: 'INTEGER NOT NULL DEFAULT 45' },
   ];
 
   for (const col of additions) {

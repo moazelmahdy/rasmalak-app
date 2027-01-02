@@ -107,6 +107,13 @@ export default function SettingsScreen() {
     String(settings?.loyaltyVoucherDays ?? 30)
   );
   const [loyaltyEditing, setLoyaltyEditing] = useState(false);
+  const [vipMinOrders, setVipMinOrders] = useState(
+    String(settings?.vipMinOrders ?? 2)
+  );
+  const [dormantDays, setDormantDays] = useState(
+    String(settings?.dormantDays ?? 45)
+  );
+  const [segmentsEditing, setSegmentsEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [notifPrefs, setNotifPrefs] = useState<NotificationPrefs>({
     dueRemindersEnabled: true,
@@ -223,9 +230,12 @@ export default function SettingsScreen() {
         loyaltyRedeemPoints: Math.max(1, Math.floor(parseAmount(loyaltyRedeemPoints) || 100)),
         loyaltyRedeemValue: Math.max(1, parseAmount(loyaltyRedeemValue) || 20),
         loyaltyVoucherDays: Math.max(1, Math.floor(parseAmount(loyaltyVoucherDays) || 30)),
+        vipMinOrders: Math.max(2, Math.floor(parseAmount(vipMinOrders) || 2)),
+        dormantDays: Math.max(1, Math.floor(parseAmount(dormantDays) || 45)),
       });
       setLoyaltyEditing(false);
       setPolicyEditing(false);
+      setSegmentsEditing(false);
       Alert.alert(
         tr(language, 'تم الحفظ', 'Saved'),
         tr(language, 'تم تحديث إعدادات متجرك بنجاح.', 'Store settings updated successfully.')
@@ -1151,6 +1161,151 @@ export default function SettingsScreen() {
               </View>
             );
           })() : null}
+        </View>
+
+        {/* تصنيف العملاء (VIP والغائبين) */}
+        <View style={cardStyle}>
+          <View style={{ gap: 4 }}>
+            <Text style={[styles.cardTitle, { color: colors.text }]}>
+              {tr(language, '👥 تصنيف العملاء (VIP والغائبين)', '👥 Customer Segments (VIP & Inactive)')}
+            </Text>
+            <Text style={[styles.helperText, { color: colors.textMuted }]}>
+              {tr(
+                language,
+                'حدد إمتى العميل ياخد علامة VIP وإمتى يتحسب غايب في صفحة العملاء.',
+                'Choose when a customer becomes VIP or is marked inactive.'
+              )}
+            </Text>
+          </View>
+
+          {(() => {
+            const vOrders = Math.max(2, Math.floor(parseAmount(vipMinOrders) || 2));
+            const dDays = Math.max(1, Math.floor(parseAmount(dormantDays) || 45));
+            const handleSaveSegments = async () => {
+              setVipMinOrders(String(vOrders));
+              setDormantDays(String(dDays));
+              await saveSettings({
+                vipMinOrders: vOrders,
+                dormantDays: dDays,
+              });
+              setSegmentsEditing(false);
+            };
+            return segmentsEditing ? (
+              <View style={{ gap: 12, paddingTop: 4 }}>
+                <View style={styles.field}>
+                  <Text style={[styles.label, { color: colors.textSecondary }]}>
+                    {tr(language, 'عدد الطلبات ليصبح العميل VIP', 'Orders required for VIP')}
+                  </Text>
+                  <View style={{ flexDirection: 'row', gap: 6 }}>
+                    {[2, 3, 5, 10].map((n) => {
+                      const active = vOrders === n;
+                      return (
+                        <Pressable
+                          key={n}
+                          onPress={() => setVipMinOrders(String(n))}
+                          style={{
+                            flex: 1,
+                            paddingVertical: 9,
+                            borderRadius: RADIUS.md,
+                            borderWidth: 1,
+                            alignItems: 'center',
+                            backgroundColor: active ? '#0E4439' : colors.surfaceAlt,
+                            borderColor: active ? '#0E4439' : colors.border,
+                          }}
+                        >
+                          <Text style={{ fontSize: 12.5, fontWeight: '800', color: active ? '#FFFFFF' : colors.text }}>
+                            {n} {tr(language, 'طلبات', 'ord')}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+
+                <View style={styles.field}>
+                  <Text style={[styles.label, { color: colors.textSecondary }]}>
+                    {tr(language, 'عدد الأيام لاعتبار العميل غايب', 'Days before marked inactive')}
+                  </Text>
+                  <View style={{ flexDirection: 'row', gap: 6 }}>
+                    {[30, 45, 60, 90].map((d) => {
+                      const active = dDays === d;
+                      return (
+                        <Pressable
+                          key={d}
+                          onPress={() => setDormantDays(String(d))}
+                          style={{
+                            flex: 1,
+                            paddingVertical: 9,
+                            borderRadius: RADIUS.md,
+                            borderWidth: 1,
+                            alignItems: 'center',
+                            backgroundColor: active ? '#0E4439' : colors.surfaceAlt,
+                            borderColor: active ? '#0E4439' : colors.border,
+                          }}
+                        >
+                          <Text style={{ fontSize: 12, fontWeight: '800', color: active ? '#FFFFFF' : colors.text }}>
+                            {d} {tr(language, 'يوم', 'd')}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+
+                <Pressable
+                  onPress={handleSaveSegments}
+                  style={{
+                    paddingVertical: 11,
+                    borderRadius: RADIUS.md,
+                    backgroundColor: '#0E4439',
+                    alignItems: 'center',
+                  }}
+                >
+                  <Text style={{ fontSize: 13, fontWeight: '800', color: '#FFFFFF' }}>
+                    {tr(language, 'حفظ التعديلات', 'Save Changes')}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : (
+              <View
+                style={{
+                  borderRadius: RADIUS.md,
+                  borderWidth: 1,
+                  borderColor: colors.primaryLight,
+                  backgroundColor: colors.primarySoft,
+                  padding: 12,
+                  gap: 6,
+                }}
+              >
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary }}>
+                    {tr(language, '✓ الإعدادات مفعّلة', '✓ Rules active')}
+                  </Text>
+                  <Pressable
+                    onPress={() => setSegmentsEditing(true)}
+                    style={{
+                      backgroundColor: colors.surface,
+                      borderWidth: 1,
+                      borderColor: colors.primaryLight,
+                      paddingHorizontal: 10,
+                      paddingVertical: 4,
+                      borderRadius: RADIUS.full,
+                    }}
+                  >
+                    <Text style={{ fontSize: 11, fontWeight: '800', color: colors.primary }}>
+                      {tr(language, '✏️ تعديل', '✏️ Edit')}
+                    </Text>
+                  </Pressable>
+                </View>
+                <Text style={{ fontSize: 12, color: colors.text, fontWeight: '700' }}>
+                  {tr(language, `• العميل VIP: ${vOrders} طلبات أو أكثر`, `• VIP customer: ${vOrders}+ orders`)}
+                </Text>
+                <Text style={{ fontSize: 12, color: colors.text, fontWeight: '700' }}>
+                  {tr(language, `• العميل غايب: بعد ${dDays} يوم بدون طلب`, `• Inactive after: ${dDays} days without order`)}
+                </Text>
+              </View>
+            );
+          })()}
         </View>
 
         {/* التنبيهات والإشعارات */}

@@ -97,9 +97,13 @@ export type CustomerSegmentFilter = 'all' | 'vip' | 'dormant' | 'returns' | 'cre
 export async function listCustomersWithMetrics(params?: {
   search?: string;
   filter?: CustomerSegmentFilter;
+  vipMinOrders?: number;
+  dormantDays?: number;
 }): Promise<CustomerWithMetrics[]> {
   const db = await getDb();
   const customers = await listCustomers(params?.search);
+  const vipMin = params?.vipMinOrders && params.vipMinOrders >= 2 ? Math.floor(params.vipMinOrders) : 2;
+  const dormantMin = params?.dormantDays && params.dormantDays >= 1 ? Math.floor(params.dormantDays) : 45;
   const nowMs = Date.now();
   const msPerDay = 24 * 60 * 60 * 1000;
 
@@ -173,10 +177,10 @@ export async function listCustomersWithMetrics(params?: {
 
   const filter = params?.filter ?? 'all';
   if (filter === 'vip') {
-    return enriched.filter((c) => c.orderCount >= 2);
+    return enriched.filter((c) => c.orderCount >= vipMin);
   }
   if (filter === 'dormant') {
-    return enriched.filter((c) => c.daysSinceLastOrder !== null && c.daysSinceLastOrder >= 45);
+    return enriched.filter((c) => c.daysSinceLastOrder !== null && c.daysSinceLastOrder >= dormantMin);
   }
   if (filter === 'returns') {
     return enriched.filter((c) => c.returnCount >= 1);
@@ -195,10 +199,15 @@ export interface RetentionSummary {
   dormantCount: number;
 }
 
-export async function getRetentionSummary(): Promise<RetentionSummary> {
-  const customers = await listCustomersWithMetrics();
+export async function getRetentionSummary(params?: {
+  vipMinOrders?: number;
+  dormantDays?: number;
+}): Promise<RetentionSummary> {
+  const vipMin = params?.vipMinOrders && params.vipMinOrders >= 2 ? Math.floor(params.vipMinOrders) : 2;
+  const dormantMin = params?.dormantDays && params.dormantDays >= 1 ? Math.floor(params.dormantDays) : 45;
+  const customers = await listCustomersWithMetrics({ vipMinOrders: vipMin, dormantDays: dormantMin });
   const activeBuyers = customers.filter((c) => c.orderCount > 0);
-  const repeatBuyersCount = activeBuyers.filter((c) => c.orderCount >= 2).length;
+  const repeatBuyersCount = activeBuyers.filter((c) => c.orderCount >= vipMin).length;
   const repeatRatePercent =
     activeBuyers.length > 0 ? (repeatBuyersCount / activeBuyers.length) * 100 : 0;
 
@@ -206,7 +215,7 @@ export async function getRetentionSummary(): Promise<RetentionSummary> {
   const totalOrders = activeBuyers.reduce((sum, c) => sum + c.orderCount, 0);
   const avgOrderValue = totalOrders > 0 ? totalSpent / totalOrders : 0;
   const dormantCount = activeBuyers.filter(
-    (c) => c.daysSinceLastOrder !== null && c.daysSinceLastOrder >= 45
+    (c) => c.daysSinceLastOrder !== null && c.daysSinceLastOrder >= dormantMin
   ).length;
 
   return {
