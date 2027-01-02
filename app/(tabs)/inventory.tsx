@@ -593,20 +593,20 @@ export default function InventoryScreen() {
                         </View>
                       </View>
 
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                         <Pressable
                           onPress={() => openEditModal(item)}
                           style={styles.trashBtn}
                           accessibilityLabel={tr(language, 'تعديل الصنف', 'Edit Item')}
                         >
-                          <Pencil size={16} color={colors.primary} />
+                          <Pencil size={19} color={colors.primary} />
                         </Pressable>
                         <Pressable
                           onPress={() => handleArchive(item)}
                           style={styles.trashBtn}
                           accessibilityLabel={tr(language, 'حذف', 'Delete')}
                         >
-                          <Trash2 size={16} color={colors.textMuted} />
+                          <Trash2 size={19} color={colors.textMuted} />
                         </Pressable>
                       </View>
                     </View>
