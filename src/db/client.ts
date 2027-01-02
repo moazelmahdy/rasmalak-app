@@ -107,7 +107,7 @@ async function initializeDatabase(): Promise<SQLite.SQLiteDatabase> {
         '',
         'EGP',
         '#0F766E',
-        'الاستبدال خلال 3 أيام من الاستلام بشرط بقاء المنتج بحالته الأصلية.',
+        '',
         'whatsapp_card',
         0,
         now,

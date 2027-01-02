@@ -264,7 +264,7 @@
           logoUri: null,
           currency: 'EGP',
           brandColor: '#0F766E',
-          returnPolicy: 'الاستبدال خلال 3 أيام من الاستلام بشرط بقاء المنتج بحالته الأصلية.',
+          returnPolicy: '',
           returnPolicyEnabled: true,
           openingCash: 0,
           planTier: 'trial',
@@ -2059,7 +2059,7 @@
             </div>
             ${s.returnPolicyEnabled !== false ? (ui.policyEditing ? `
               <div class="space-y-2.5 pt-2 border-t" style="border-color:var(--rm-border)">
-                <textarea id="setReturnPolicy" rows="3" oninput="state.settings.returnPolicy=this.value" placeholder="${L('اكتب سياسة الإلغاء والاستبدال والاسترداد الخاصة بمتجرك...', 'Write your return & refund policy...')}" class="rm-input w-full rounded-xl px-3 py-2 outline-none text-xs">${esc(s.returnPolicy || '')}</textarea>
+                <textarea id="setReturnPolicy" rows="3" oninput="state.settings.returnPolicy=this.value" placeholder="${L('اكتب سياسة الإلغاء والاستبدال والاسترداد الخاصة بمتجرك...', 'Write your return & refund policy...')}" class="rm-input w-full rounded-xl px-3 py-2 outline-none text-xs">${esc(s.returnPolicy && s.returnPolicy !== 'الاستبدال خلال 3 أيام من الاستلام بشرط بقاء المنتج بحالته الأصلية.' ? s.returnPolicy : '')}</textarea>
                 <button type="button" onclick="ui.policyEditing=false;saveSettingsForm()" class="w-full py-2.5 rounded-xl text-white text-xs font-extrabold" style="background:#0E4439">${L('حفظ التعديلات', 'Save Changes')}</button>
               </div>
             ` : `

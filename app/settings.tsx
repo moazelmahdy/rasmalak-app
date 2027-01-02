@@ -72,7 +72,12 @@ export default function SettingsScreen() {
   const [openingCash, setOpeningCash] = useState(
     (settings?.openingCash ?? 0) > 0 ? String(settings?.openingCash) : ''
   );
-  const [returnPolicy, setReturnPolicy] = useState(settings?.returnPolicy ?? '');
+  const [returnPolicy, setReturnPolicy] = useState(
+    settings?.returnPolicy &&
+      settings.returnPolicy !== 'الاستبدال خلال 3 أيام من الاستلام بشرط بقاء المنتج بحالته الأصلية.'
+      ? settings.returnPolicy
+      : ''
+  );
   const [returnPolicyEnabled, setReturnPolicyEnabled] = useState(
     settings?.returnPolicyEnabled ?? true
   );

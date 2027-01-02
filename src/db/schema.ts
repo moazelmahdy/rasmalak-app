@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS store_settings (
   store_link TEXT NOT NULL DEFAULT '',
   qr_image_uri TEXT,
   qr_label TEXT NOT NULL DEFAULT 'امسح للتواصل مع المتجر',
-  return_policy TEXT NOT NULL DEFAULT 'الاستبدال خلال 3 أيام من الاستلام بشرط بقاء المنتج بحالته الأصلية.',
+  return_policy TEXT NOT NULL DEFAULT '',
   return_policy_enabled INTEGER NOT NULL DEFAULT 1,
   default_template TEXT NOT NULL DEFAULT 'whatsapp_card',
   opening_cash REAL NOT NULL DEFAULT 0,
