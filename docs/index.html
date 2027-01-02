@@ -956,28 +956,28 @@
           ${quickStartHtml}
 
           <!-- Hero P&L — Calm Bank-Grade Emerald -->
-          <div class="relative overflow-hidden rounded-[22px] p-5 text-white space-y-3.5 shadow-md" style="background:${isPos ? 'linear-gradient(135deg,#0E4439 0%,#145648 100%)' : 'var(--rm-hero-loss)'}">
+          <div class="relative overflow-hidden rounded-[20px] px-4 py-3.5 text-white space-y-2.5 shadow-md" style="background:${isPos ? 'linear-gradient(135deg,#0E4439 0%,#145648 100%)' : 'var(--rm-hero-loss)'}">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-1.5 min-w-0">
-                <span class="text-[13.5px] font-bold truncate" style="color:rgba(255,255,255,0.92)">${L('صافي الربح', 'Net Profit')} — ${esc(periodLabel)}</span>
-                <button type="button" onclick="ui.hideAmounts=!ui.hideAmounts;render()" aria-label="${L('إخفاء الأرقام', 'Toggle privacy')}" class="p-0.5 shrink-0" style="color:rgba(255,255,255,0.84)">
+                <span class="text-[14.5px] font-bold truncate" style="color:rgba(255,255,255,0.94)">${L('صافي الربح', 'Net Profit')} — ${esc(periodLabel)}</span>
+                <button type="button" onclick="ui.hideAmounts=!ui.hideAmounts;render()" aria-label="${L('إخفاء الأرقام', 'Toggle privacy')}" class="p-0.5 shrink-0" style="color:rgba(255,255,255,0.86)">
                   ${ui.hideAmounts
                     ? `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`
                     : `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`}
                 </button>
               </div>
               <div class="flex items-center rounded-full p-0.5 shrink-0" style="background:rgba(0,0,0,0.22)">
-                <button type="button" onclick="ui.profitMode='cash';render()" class="px-2.5 py-1 rounded-full text-[11.5px] font-extrabold transition" style="${!isAccrual ? 'background:#FFFFFF;color:#0E4439' : 'color:rgba(255,255,255,0.9)'}">${L('كاش فعلي', 'Cash')}</button>
-                <button type="button" onclick="ui.profitMode='accrual';render()" class="px-2.5 py-1 rounded-full text-[11.5px] font-extrabold transition" style="${isAccrual ? 'background:#FFFFFF;color:#0E4439' : 'color:rgba(255,255,255,0.9)'}">${L('شامل الآجل', 'Incl. Credit')}</button>
+                <button type="button" onclick="ui.profitMode='cash';render()" class="px-2.5 py-0.5 rounded-full text-[12px] font-extrabold transition" style="${!isAccrual ? 'background:#FFFFFF;color:#0E4439' : 'color:rgba(255,255,255,0.92)'}">${L('كاش فعلي', 'Cash')}</button>
+                <button type="button" onclick="ui.profitMode='accrual';render()" class="px-2.5 py-0.5 rounded-full text-[12px] font-extrabold transition" style="${isAccrual ? 'background:#FFFFFF;color:#0E4439' : 'color:rgba(255,255,255,0.92)'}">${L('شامل الآجل', 'Incl. Credit')}</button>
               </div>
             </div>
 
-            <div class="space-y-1.5">
+            <div class="space-y-0.5">
               <div class="flex items-center justify-between gap-2">
-                <div class="text-[42px] font-black text-white tabular-nums tracking-tight leading-none">${fmtPriv(activeProfit)}</div>
-                <span class="text-[12.5px] font-extrabold px-3 py-1 rounded-full shrink-0" style="background:rgba(255,255,255,0.14);color:#E6F4F1">${L('هامش', 'Margin')} ${fmtPct(activeMargin)}</span>
+                <div class="text-[44px] font-black text-white tabular-nums tracking-tight leading-none">${fmtPriv(activeProfit)}</div>
+                <span class="text-[13px] font-extrabold px-2.5 py-0.5 rounded-full shrink-0" style="background:rgba(255,255,255,0.14);color:#E6F4F1">${L('هامش', 'Margin')} ${fmtPct(activeMargin)}</span>
               </div>
-              <div class="text-[12.5px] font-bold" style="color:${activeDelta >= 0 ? '#6EE7B7' : '#FCA5A5'}">
+              <div class="text-[13px] font-bold" style="color:${activeDelta >= 0 ? '#6EE7B7' : '#FCA5A5'}">
                 ${activeDelta >= 0 ? '▲' : '▼'} ${fmtPriv(Math.abs(activeDelta))}
                 ${activeDeltaPct !== null ? `(${activeDeltaPct >= 0 ? '+' : ''}${activeDeltaPct.toFixed(0)}%) ` : ''}
                 ${ui.profitMonth !== null ? L('مقارنة بالشهر السابق', 'vs prev month') : L('مقارنة بالسنة السابقة', 'vs prev year')}
@@ -988,22 +988,22 @@
 
             <div class="grid grid-cols-3 divide-x divide-white/15">
               <div class="pl-2">
-                <div class="text-xs font-semibold" style="color:rgba(255,255,255,0.78)">${isAccrual ? L('إجمالي البيع', 'Sales') : L('المحصّل', 'Collected')}</div>
-                <div class="text-lg font-black tabular-nums mt-0.5" style="color:#6EE7B7">${fmtPriv(activeSales)}</div>
+                <div class="text-[13px] font-semibold" style="color:rgba(255,255,255,0.82)">${isAccrual ? L('إجمالي البيع', 'Sales') : L('المحصّل', 'Collected')}</div>
+                <div class="text-[19px] font-black tabular-nums leading-tight" style="color:#6EE7B7">${fmtPriv(activeSales)}</div>
               </div>
               <div class="px-3">
-                <div class="text-xs font-semibold" style="color:rgba(255,255,255,0.78)">${L('التكلفة', 'COGS')}</div>
-                <div class="text-lg font-black tabular-nums mt-0.5" style="color:#FCD34D">${fmtPriv(summary.cogs)}</div>
+                <div class="text-[13px] font-semibold" style="color:rgba(255,255,255,0.82)">${L('التكلفة', 'COGS')}</div>
+                <div class="text-[19px] font-black tabular-nums leading-tight" style="color:#FCD34D">${fmtPriv(summary.cogs)}</div>
               </div>
               <div class="pr-3">
-                <div class="text-xs font-semibold" style="color:rgba(255,255,255,0.78)">${L('المصاريف', 'Expenses')}</div>
-                <div class="text-lg font-black tabular-nums mt-0.5" style="color:#FCA5A5">${fmtPriv(summary.expenses)}</div>
+                <div class="text-[13px] font-semibold" style="color:rgba(255,255,255,0.82)">${L('المصاريف', 'Expenses')}</div>
+                <div class="text-[19px] font-black tabular-nums leading-tight" style="color:#FCA5A5">${fmtPriv(summary.expenses)}</div>
               </div>
             </div>
 
             ${goalVal > 0 ? `
-              <button type="button" onclick="openProfitGoalModal()" class="w-full pt-0.5 space-y-1.5 text-right">
-                <div class="flex items-center justify-between text-xs font-bold" style="color:rgba(255,255,255,0.9)">
+              <button type="button" onclick="openProfitGoalModal()" class="w-full space-y-1 text-right">
+                <div class="flex items-center justify-between text-[12.5px] font-bold" style="color:rgba(255,255,255,0.92)">
                   <span>${L('هدف الشهر', 'Monthly Goal')} ${goalPct}%</span>
                   <span class="tabular-nums">${fmtPriv(activeProfit)} / ${fmtPriv(goalVal)}</span>
                 </div>
@@ -1011,7 +1011,7 @@
                   <div class="h-full rounded-full" style="width:${goalPct}%;background:#6EE7B7"></div>
                 </div>
               </button>` : `
-              <button type="button" onclick="openProfitGoalModal()" class="block text-[12.5px] font-bold text-right" style="color:rgba(255,255,255,0.82)">
+              <button type="button" onclick="openProfitGoalModal()" class="block text-[13px] font-bold text-right" style="color:rgba(255,255,255,0.86)">
                 ${L('+ حدّد هدف الشهر', '+ Set monthly goal')}
               </button>`}
           </div>

@@ -536,7 +536,10 @@ export default function ProfitsScreen() {
               CARD_ELEVATION,
               {
                 backgroundColor: activeIsPos ? '#0E4439' : colors.heroLossBg,
-                borderRadius: 22,
+                borderRadius: 20,
+                paddingVertical: 13,
+                paddingHorizontal: 16,
+                gap: 7,
                 overflow: 'hidden',
                 shadowColor: '#0E4439',
               },
@@ -570,7 +573,7 @@ export default function ProfitsScreen() {
 
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
-                <Text style={{ fontSize: 14.5, fontWeight: '700', color: 'rgba(255,255,255,0.92)', flexShrink: 1 }} numberOfLines={1}>
+                <Text style={{ fontSize: 15, fontWeight: '700', color: 'rgba(255,255,255,0.94)', flexShrink: 1 }} numberOfLines={1}>
                   {tr(language, 'صافي الربح', 'Net Profit')} — {periodLabel}
                 </Text>
                 <Pressable
@@ -580,9 +583,9 @@ export default function ProfitsScreen() {
                   style={{ padding: 2 }}
                 >
                   {hideAmounts ? (
-                    <EyeOff size={16} color="rgba(255,255,255,0.84)" />
+                    <EyeOff size={16} color="rgba(255,255,255,0.86)" />
                   ) : (
-                    <Eye size={16} color="rgba(255,255,255,0.84)" />
+                    <Eye size={16} color="rgba(255,255,255,0.86)" />
                   )}
                 </Pressable>
               </View>
@@ -599,12 +602,12 @@ export default function ProfitsScreen() {
                   onPress={() => setProfitMode('cash')}
                   style={{
                     paddingHorizontal: 10,
-                    paddingVertical: 4,
+                    paddingVertical: 3,
                     borderRadius: RADIUS.full,
                     backgroundColor: !isAccrual ? '#FFFFFF' : 'transparent',
                   }}
                 >
-                  <Text style={{ fontSize: 11.5, fontWeight: '800', color: !isAccrual ? '#0E4439' : 'rgba(255,255,255,0.9)' }}>
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: !isAccrual ? '#0E4439' : 'rgba(255,255,255,0.92)' }}>
                     {tr(language, 'كاش فعلي', 'Cash')}
                   </Text>
                 </Pressable>
@@ -612,21 +615,21 @@ export default function ProfitsScreen() {
                   onPress={() => setProfitMode('accrual')}
                   style={{
                     paddingHorizontal: 10,
-                    paddingVertical: 4,
+                    paddingVertical: 3,
                     borderRadius: RADIUS.full,
                     backgroundColor: isAccrual ? '#FFFFFF' : 'transparent',
                   }}
                 >
-                  <Text style={{ fontSize: 11.5, fontWeight: '800', color: isAccrual ? '#0E4439' : 'rgba(255,255,255,0.9)' }}>
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: isAccrual ? '#0E4439' : 'rgba(255,255,255,0.92)' }}>
                     {tr(language, 'شامل الآجل', 'Incl. Credit')}
                   </Text>
                 </Pressable>
               </View>
             </View>
 
-            <View style={{ gap: 5, paddingTop: 2 }}>
+            <View style={{ gap: 2 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                <Text style={{ fontSize: 42, fontWeight: '900', color: '#FFFFFF', letterSpacing: -0.5 }}>
+                <Text style={{ fontSize: 44, lineHeight: 48, fontWeight: '900', color: '#FFFFFF', letterSpacing: -0.5 }}>
                   {fmtPriv(activeProfit)}
                 </Text>
                 <View
@@ -634,10 +637,10 @@ export default function ProfitsScreen() {
                     backgroundColor: 'rgba(255,255,255,0.14)',
                     borderRadius: RADIUS.full,
                     paddingHorizontal: 11,
-                    paddingVertical: 5,
+                    paddingVertical: 4,
                   }}
                 >
-                  <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#E6F4F1' }}>
+                  <Text style={{ fontSize: 13, fontWeight: '800', color: '#E6F4F1' }}>
                     {tr(language, 'هامش', 'Margin')} {formatPercent(activeMargin)}
                   </Text>
                 </View>
@@ -646,7 +649,7 @@ export default function ProfitsScreen() {
               {summary && summary.profitDelta !== null && !isAccrual ? (
                 <Text
                   style={{
-                    fontSize: 12.5,
+                    fontSize: 13,
                     fontWeight: '700',
                     color: summary.profitDelta >= 0 ? '#6EE7B7' : '#FCA5A5',
                   }}
@@ -661,36 +664,36 @@ export default function ProfitsScreen() {
               ) : null}
             </View>
 
-            <View style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.16)', marginVertical: 2 }} />
+            <View style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.16)' }} />
 
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <View style={{ flex: 1, alignItems: 'flex-start', gap: 3 }}>
-                <Text style={{ fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.78)' }}>
+              <View style={{ flex: 1, alignItems: 'flex-start', gap: 1 }}>
+                <Text style={{ fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.82)' }}>
                   {isAccrual ? tr(language, 'إجمالي البيع', 'Sales') : tr(language, 'المحصّل', 'Collected')}
                 </Text>
-                <Text style={{ fontSize: 18, fontWeight: '900', color: '#6EE7B7' }} numberOfLines={1}>
+                <Text style={{ fontSize: 19.5, fontWeight: '900', color: '#6EE7B7' }} numberOfLines={1}>
                   {fmtPriv(activeSales)}
                 </Text>
               </View>
 
-              <View style={{ width: 1, height: 30, backgroundColor: 'rgba(255,255,255,0.14)', marginHorizontal: 10 }} />
+              <View style={{ width: 1, height: 28, backgroundColor: 'rgba(255,255,255,0.14)', marginHorizontal: 10 }} />
 
-              <View style={{ flex: 1, alignItems: 'flex-start', gap: 3 }}>
-                <Text style={{ fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.78)' }}>
+              <View style={{ flex: 1, alignItems: 'flex-start', gap: 1 }}>
+                <Text style={{ fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.82)' }}>
                   {tr(language, 'التكلفة', 'COGS')}
                 </Text>
-                <Text style={{ fontSize: 18, fontWeight: '900', color: '#FCD34D' }} numberOfLines={1}>
+                <Text style={{ fontSize: 19.5, fontWeight: '900', color: '#FCD34D' }} numberOfLines={1}>
                   {fmtPriv(cogsVal)}
                 </Text>
               </View>
 
-              <View style={{ width: 1, height: 30, backgroundColor: 'rgba(255,255,255,0.14)', marginHorizontal: 10 }} />
+              <View style={{ width: 1, height: 28, backgroundColor: 'rgba(255,255,255,0.14)', marginHorizontal: 10 }} />
 
-              <View style={{ flex: 1, alignItems: 'flex-start', gap: 3 }}>
-                <Text style={{ fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.78)' }}>
+              <View style={{ flex: 1, alignItems: 'flex-start', gap: 1 }}>
+                <Text style={{ fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.82)' }}>
                   {tr(language, 'المصاريف', 'Expenses')}
                 </Text>
-                <Text style={{ fontSize: 18, fontWeight: '900', color: '#FCA5A5' }} numberOfLines={1}>
+                <Text style={{ fontSize: 19.5, fontWeight: '900', color: '#FCA5A5' }} numberOfLines={1}>
                   {fmtPriv(expVal)}
                 </Text>
               </View>
@@ -701,15 +704,15 @@ export default function ProfitsScreen() {
                 setGoalInput(monthlyGoal > 0 ? String(monthlyGoal) : '');
                 setGoalModalOpen(true);
               }}
-              style={{ paddingTop: 2, gap: 5 }}
+              style={{ gap: 4 }}
             >
               {monthlyGoal > 0 ? (
                 <>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Text style={{ fontSize: 12, fontWeight: '700', color: 'rgba(255,255,255,0.9)' }}>
+                    <Text style={{ fontSize: 12.5, fontWeight: '700', color: 'rgba(255,255,255,0.92)' }}>
                       {tr(language, 'هدف الشهر', 'Monthly Goal')} {goalPct}%
                     </Text>
-                    <Text style={{ fontSize: 12, fontWeight: '700', color: 'rgba(255,255,255,0.9)' }}>
+                    <Text style={{ fontSize: 12.5, fontWeight: '700', color: 'rgba(255,255,255,0.92)' }}>
                       {fmtPriv(activeProfit)} / {fmtPriv(monthlyGoal)}
                     </Text>
                   </View>
@@ -718,7 +721,7 @@ export default function ProfitsScreen() {
                   </View>
                 </>
               ) : (
-                <Text style={{ fontSize: 12.5, fontWeight: '700', color: 'rgba(255,255,255,0.82)' }}>
+                <Text style={{ fontSize: 13, fontWeight: '700', color: 'rgba(255,255,255,0.86)' }}>
                   {tr(language, '+ حدّد هدف الشهر', '+ Set monthly goal')}
                 </Text>
               )}
