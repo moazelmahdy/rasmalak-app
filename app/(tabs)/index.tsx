@@ -336,7 +336,7 @@ export default function ProfitsScreen() {
   ];
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.headerBg }]} edges={['top']}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]} edges={['top']}>
       <View style={[styles.bodyWrap, { backgroundColor: colors.bg }]}>
         <ScreenHeader
           title={tr(language, 'الأرباح', 'Profits')}
@@ -377,16 +377,18 @@ export default function ProfitsScreen() {
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 3,
-                backgroundColor: '#FFFFFF',
-                paddingHorizontal: 8,
-                paddingVertical: 4,
+                gap: 4,
+                backgroundColor: '#E6F4F1',
+                borderWidth: 1,
+                borderColor: '#A7F3D0',
+                paddingHorizontal: 10,
+                paddingVertical: 6,
                 borderRadius: RADIUS.full,
                 opacity: exportingFullPdf ? 0.6 : 1,
               }}
             >
-              <FileText size={11} color="#0E4439" />
-              <Text style={{ fontSize: 10.5, fontWeight: '900', color: '#0E4439' }}>
+              <FileText size={12} color="#0E4439" />
+              <Text style={{ fontSize: 11, fontWeight: '900', color: '#0E4439' }}>
                 {exportingFullPdf ? '...' : 'PDF'}
               </Text>
             </Pressable>

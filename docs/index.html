@@ -106,8 +106,8 @@
 <body class="bg-[var(--background)] m-0 p-0 antialiased">
   <div id="appShell" data-theme="light" class="w-full max-w-md mx-auto min-h-screen flex flex-col relative transition-colors duration-200" style="background:var(--rm-bg);color:var(--rm-text)">
 
-    <!-- Sticky Executive Header -->
-    <header id="appHeader" class="sticky top-0 z-20 px-4 py-3 flex items-center justify-between gap-2 border-b" style="background:var(--rm-header);border-color:var(--rm-header-border);color:#FFFFFF"></header>
+    <!-- Sticky Clean Bank-Grade Header -->
+    <header id="appHeader" class="sticky top-0 z-20 px-4 py-3 flex items-center justify-between gap-2.5 border-b" style="background:var(--rm-bg);border-color:var(--rm-border);color:var(--rm-text)"></header>
 
     <!-- Scrollable Screen Content -->
     <main id="appMain" class="flex-1 pb-24"></main>
@@ -649,9 +649,9 @@
             ? L('حساب التاجر والنسخ الاحتياطي', 'Merchant Account & Backup')
             : L('تفاصيل ومعاينة الإيصال', 'Receipt Details & Preview');
         header.innerHTML = `
-          <div class="flex items-center gap-2 min-w-0">
-            <button onclick="closeSubView()" class="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style="background:rgba(255,255,255,0.12)" aria-label="${L('رجوع', 'Back')}">${ICONS.arrowBack}</button>
-            <h1 class="text-base font-extrabold truncate">${label}</h1>
+          <div class="flex items-center gap-2.5 min-w-0">
+            <button onclick="closeSubView()" class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 border" style="background:var(--rm-card);border-color:var(--rm-border);color:var(--rm-text)" aria-label="${L('رجوع', 'Back')}">${ICONS.arrowBack}</button>
+            <h1 class="text-base font-extrabold truncate" style="color:var(--rm-text)">${label}</h1>
           </div>
         `;
         return;
@@ -665,26 +665,22 @@
         customers: [L('العملاء', 'Customers'), L(`عدد العملاء: ${state.customers.length}`, `Total customers: ${state.customers.length}`)],
       };
       const [title, sub] = titles[ui.tab] || titles.profits;
-      const tier = state.settings.planTier;
-      const isPro = tier !== 'free';
-      const planLabel = tier === 'pro' ? 'Pro' : tier === 'trial' ? L(`تجربة ${state.settings.trialDaysRemaining}ي`, `Trial ${state.settings.trialDaysRemaining}d`) : L('مجاني', 'Free');
       const dueCnt = getDueRemindersList().filter(r => r.isDue).length;
 
       header.innerHTML = `
         <div class="min-w-0 flex-1">
-          <h1 class="text-lg font-extrabold truncate leading-tight">${esc(title)}</h1>
-          <p class="text-xs text-slate-300 truncate mt-0.5">${esc(sub)}</p>
+          <h1 class="text-[21px] font-black truncate leading-tight" style="color:var(--rm-text)">${esc(title)}</h1>
+          ${sub ? `<p class="text-xs truncate mt-0.5" style="color:var(--rm-muted)">${esc(sub)}</p>` : ''}
         </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          ${ui.tab === 'profits' ? `<button onclick="openFullProfitPdfModal()" class="flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-black bg-white shadow-sm" style="color:#0E4439"><span>📄</span><span>PDF</span></button>` : ''}
-          ${ui.tab === 'inventory' ? `<button onclick="openCalcModal()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-bold text-teal-200" style="background:rgba(255,255,255,0.12)">${ICONS.calc}<span>${L('التسعير', 'Pricing')}</span></button>` : ''}
-          <button onclick="openSettings()" class="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border" style="${isPro ? 'background:rgba(245,158,11,0.2);border-color:rgba(251,191,36,0.4);color:#FDE68A' : 'background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.2);color:#E2E8F0'}">${ICONS.crown}<span>${planLabel}</span></button>
-          <button onclick="openRemindersModal()" class="relative w-8 h-8 rounded-full flex items-center justify-center text-white" style="background:rgba(255,255,255,0.12)" aria-label="${L('تذكيرات السداد', 'Payment reminders')}">${ICONS.bell}${dueCnt > 0 ? `<span class="absolute -top-1 -left-1 min-w-[16px] h-[16px] px-1 rounded-full text-[10px] font-black flex items-center justify-center text-white" style="background:var(--rm-danger)">${dueCnt}</span>` : ''}</button>
-          <button onclick="openSettings()" class="relative w-8 h-8 rounded-full flex items-center justify-center text-white border" style="background:rgba(14,68,57,0.35);border-color:rgba(209,250,229,0.5)" aria-label="${L('حساب المتجر والإعدادات', 'Store account & settings')}">
+        <div class="flex items-center gap-2.5 shrink-0">
+          ${ui.tab === 'profits' ? `<button onclick="openFullProfitPdfModal()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11.5px] font-extrabold border" style="background:#E6F4F1;color:#0E4439;border-color:#A7F3D0" aria-label="PDF"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>PDF</span></button>` : ''}
+          ${ui.tab === 'inventory' ? `<button onclick="openCalcModal()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-extrabold border" style="background:#E6F4F1;color:#0E4439;border-color:#A7F3D0">${ICONS.calc}<span>${L('التسعير', 'Pricing')}</span></button>` : ''}
+          <button onclick="openRemindersModal()" class="relative w-9 h-9 rounded-full flex items-center justify-center border" style="background:var(--rm-card);border-color:var(--rm-border);color:var(--rm-text)" aria-label="${L('تذكيرات السداد', 'Payment reminders')}">${ICONS.bell}${dueCnt > 0 ? `<span class="absolute -top-1 -left-1 min-w-[16px] h-[16px] px-1 rounded-full text-[9.5px] font-black flex items-center justify-center text-white" style="background:var(--rm-danger);border:1.5px solid var(--rm-bg)">${dueCnt}</span>` : ''}</button>
+          <button onclick="openSettings()" class="relative w-9 h-9 rounded-full flex items-center justify-center border" style="background:#E6F4F1;border-color:#A7F3D0" aria-label="${L('حساب المتجر والإعدادات', 'Store account & settings')}">
             ${state.settings.logoUri
-              ? `<img src="${state.settings.logoUri}" alt="store" class="w-8 h-8 rounded-full object-cover"/>`
-              : `<svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`}
-            <span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-slate-900"></span>
+              ? `<img src="${state.settings.logoUri}" alt="store" class="w-9 h-9 rounded-full object-cover"/>`
+              : `<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="#0E4439" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`}
+            <span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500" style="border:1.5px solid var(--rm-bg)"></span>
           </button>
         </div>
       `;
