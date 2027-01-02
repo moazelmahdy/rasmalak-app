@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Bell, Crown, User } from 'lucide-react-native';
+import { Bell, User } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { RADIUS, SPACING } from '@/config/theme';
 import { useApp } from '@/context/AppContext';
@@ -15,8 +15,10 @@ interface ScreenHeaderProps {
 
 export function ScreenHeader({ title, subtitle, rightSlot }: ScreenHeaderProps) {
   const router = useRouter();
-  const { settings, subscription, colors, refreshTick, language } = useApp();
+  const { settings, colors, isDark, refreshTick, language } = useApp();
   const [dueRemindersCount, setDueRemindersCount] = useState(0);
+  const headerSurface = isDark ? '#0D2520' : '#E6F2EE';
+  const headerBorderCol = isDark ? '#1A3E36' : '#CDE4DC';
 
   useEffect(() => {
     let active = true;
@@ -39,15 +41,15 @@ export function ScreenHeader({ title, subtitle, rightSlot }: ScreenHeaderProps) 
       style={[
         styles.container,
         {
-          backgroundColor: colors.bg,
-          borderBottomColor: colors.border,
+          backgroundColor: headerSurface,
+          borderBottomColor: headerBorderCol,
         },
       ]}
     >
       <View style={styles.titleBlock}>
-        <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
+        <Text style={[styles.title, { color: isDark ? '#F0FDF4' : '#0E4439' }]}>{title}</Text>
         {subtitle ? (
-          <Text style={[styles.subtitle, { color: colors.textMuted }]} numberOfLines={1}>
+          <Text style={[styles.subtitle, { color: isDark ? '#A7F3D0' : '#3F6B60' }]} numberOfLines={1}>
             {subtitle}
           </Text>
         ) : null}
@@ -63,14 +65,14 @@ export function ScreenHeader({ title, subtitle, rightSlot }: ScreenHeaderProps) 
           style={[
             styles.iconBtn,
             {
-              backgroundColor: colors.surface,
+              backgroundColor: isDark ? '#14332C' : '#FFFFFF',
               borderWidth: 1,
-              borderColor: colors.border,
+              borderColor: isDark ? '#1E4D42' : '#B7DAD0',
             },
           ]}
           accessibilityLabel={tr(language, 'تذكيرات السداد', 'Payment reminders')}
         >
-          <Bell size={17} color={colors.text} />
+          <Bell size={17} color={isDark ? '#F0FDF4' : '#0E4439'} />
           {dueRemindersCount > 0 ? (
             <View
               style={{
@@ -83,7 +85,7 @@ export function ScreenHeader({ title, subtitle, rightSlot }: ScreenHeaderProps) 
                 borderRadius: 99,
                 backgroundColor: colors.danger,
                 borderWidth: 1.5,
-                borderColor: colors.bg,
+                borderColor: headerSurface,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
@@ -102,9 +104,9 @@ export function ScreenHeader({ title, subtitle, rightSlot }: ScreenHeaderProps) 
             {
               borderRadius: 99,
               overflow: 'visible',
-              backgroundColor: '#E6F4F1',
+              backgroundColor: '#0E4439',
               borderWidth: 1.5,
-              borderColor: '#A7F3D0',
+              borderColor: isDark ? '#10B981' : '#0E4439',
             },
           ]}
           accessibilityLabel={tr(language, 'حساب المتجر والإعدادات', 'Store account & settings')}
@@ -115,7 +117,7 @@ export function ScreenHeader({ title, subtitle, rightSlot }: ScreenHeaderProps) 
               style={{ width: 32, height: 32, borderRadius: 16 }}
             />
           ) : (
-            <User size={18} color="#0E4439" />
+            <User size={18} color="#FFFFFF" />
           )}
           <View
             style={{
@@ -127,7 +129,7 @@ export function ScreenHeader({ title, subtitle, rightSlot }: ScreenHeaderProps) 
               borderRadius: 5,
               backgroundColor: '#10B981',
               borderWidth: 1.5,
-              borderColor: colors.bg,
+              borderColor: headerSurface,
             }}
           />
         </Pressable>
