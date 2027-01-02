@@ -2468,33 +2468,33 @@
       const msg = `أهلاً ${c.name}، مبروك! تم إصدار قسيمة خصم لك${fromPart}\nقيمة الخصم: ${fmtMoney(v.discountAmount)} ${unitLabel}\nرمز الكوبون: ${v.code}\nصالح حتى: ${v.expiresAt}`;
       openModal('معاينة قسيمة الخصم قبل الإرسال', `
         <div class="space-y-3">
-          <!-- Luxury Emerald & Gold Perforated Ticket Voucher (Tajawal font) -->
-          <div class="relative flex rounded-2xl overflow-hidden shadow-md border" style="border-color:#E3C78A;background:#FBF9F5;font-family:'Tajawal','IBM Plex Sans Arabic',sans-serif">
+          <!-- Luxury Emerald & Gold Perforated Ticket Voucher (Compact, Tajawal font) -->
+          <div class="relative flex rounded-2xl overflow-hidden shadow-sm border" style="border-color:#E3C78A;background:#FBF9F5;font-family:'Tajawal','IBM Plex Sans Arabic',sans-serif">
             <!-- Left & Right semicircular ticket notches -->
-            <span class="absolute top-1/2 -translate-y-1/2 -right-2.5 w-5 h-5 rounded-full z-10 border" style="background:var(--rm-card);border-color:#E3C78A"></span>
-            <span class="absolute top-1/2 -translate-y-1/2 -left-2.5 w-5 h-5 rounded-full z-10 border" style="background:var(--rm-card);border-color:#E3C78A"></span>
+            <span class="absolute top-1/2 -translate-y-1/2 -right-2 w-4 h-4 rounded-full z-10 border" style="background:var(--rm-card);border-color:#E3C78A"></span>
+            <span class="absolute top-1/2 -translate-y-1/2 -left-2 w-4 h-4 rounded-full z-10 border" style="background:var(--rm-card);border-color:#E3C78A"></span>
 
             <!-- Emerald Stub with Merchant Logo & Store Name -->
-            <div class="w-[36%] p-3.5 flex flex-col items-center justify-center text-center gap-1.5 border-l border-dashed" style="background:linear-gradient(160deg,#0E4439 0%,#145648 100%);border-color:rgba(227,199,138,0.5)">
-              <div class="w-14 h-14 rounded-full flex items-center justify-center overflow-hidden border-2 shrink-0" style="border-color:#E3C78A;background:rgba(227,199,138,0.12)">
+            <div class="w-[32%] px-2.5 py-2.5 flex flex-col items-center justify-center text-center gap-1 border-l border-dashed" style="background:linear-gradient(160deg,#0E4439 0%,#145648 100%);border-color:rgba(227,199,138,0.5)">
+              <div class="w-11 h-11 rounded-full flex items-center justify-center overflow-hidden border-[1.5px] shrink-0" style="border-color:#E3C78A;background:rgba(227,199,138,0.12)">
                 ${state.settings.logoUri
                   ? `<img src="${state.settings.logoUri}" alt="logo" class="w-full h-full object-cover" />`
-                  : `<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="#E3C78A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/></svg>`}
+                  : `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="#E3C78A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/></svg>`}
               </div>
-              <div class="text-[11.5px] font-bold leading-tight line-clamp-2" style="color:${sName ? '#E3C78A' : 'rgba(227,199,138,0.75)'}">${esc(sName || 'اسم متجرك')}</div>
-              <div class="inline-flex items-center gap-1 text-[10px] font-semibold" style="color:rgba(227,199,138,0.88)">
-                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>
+              <div class="text-[11px] font-bold leading-tight line-clamp-1" style="color:${sName ? '#E3C78A' : 'rgba(227,199,138,0.75)'}">${esc(sName || 'اسم متجرك')}</div>
+              <div class="inline-flex items-center gap-1 text-[9.5px] font-semibold" style="color:rgba(227,199,138,0.88)">
+                <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>
                 <span>بطاقة هدايا</span>
               </div>
             </div>
 
             <!-- Warm Ivory Main Panel -->
-            <div class="flex-1 p-3.5 flex flex-col items-center justify-center text-center gap-1.5">
-              <div class="text-[13.5px] font-extrabold tracking-tight" style="color:#0E4439">✦ قسيمة خصم ✦</div>
-              <div class="text-[11px] font-semibold" style="color:#57534E">مقدمة لـ: ${esc(c.name)}</div>
-              <div class="text-[24px] font-black tabular-nums leading-tight py-0.5" style="color:#0E4439">خصم ${fmtMoney(v.discountAmount)} <span class="text-sm font-bold">${unitLabel}</span></div>
-              <div class="px-3.5 py-1 rounded-full text-[11.5px] font-extrabold border border-dashed" style="background:#F5EFE2;border-color:#D4AF6A;color:#0E4439;letter-spacing:0.3px">رمز الكوبون: ${esc(v.code)}</div>
-              <div class="text-[10.5px] font-semibold pt-0.5" style="color:#64748B">صالح حتى: ${esc(v.expiresAt)}</div>
+            <div class="flex-1 px-3 py-2.5 flex flex-col items-center justify-center text-center gap-1">
+              <div class="text-[12px] font-extrabold tracking-tight leading-none" style="color:#0E4439">✦ قسيمة خصم ✦</div>
+              <div class="text-[10px] font-semibold leading-tight" style="color:#57534E">مقدمة لـ: ${esc(c.name)}</div>
+              <div class="text-[20px] font-black tabular-nums leading-tight" style="color:#0E4439">خصم ${fmtMoney(v.discountAmount)} <span class="text-xs font-bold">${unitLabel}</span></div>
+              <div class="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold border border-dashed" style="background:#F5EFE2;border-color:#D4AF6A;color:#0E4439;letter-spacing:0.3px">رمز الكوبون: ${esc(v.code)}</div>
+              <div class="text-[9.5px] font-semibold leading-tight" style="color:#64748B">صالح حتى: ${esc(v.expiresAt)}</div>
             </div>
           </div>
 

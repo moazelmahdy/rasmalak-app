@@ -698,13 +698,13 @@ export default function CustomersScreen() {
                     {/* Emerald Stub with Merchant Logo & Name */}
                     <View
                       style={{
-                        width: 112,
+                        width: 98,
                         backgroundColor: '#0E4439',
-                        paddingVertical: 14,
-                        paddingHorizontal: 8,
+                        paddingVertical: 10,
+                        paddingHorizontal: 6,
                         alignItems: 'center',
                         justifyContent: 'center',
-                        gap: 6,
+                        gap: 4,
                         borderLeftWidth: 1,
                         borderLeftColor: 'rgba(227,199,138,0.45)',
                         borderStyle: 'dashed',
@@ -712,9 +712,9 @@ export default function CustomersScreen() {
                     >
                       <View
                         style={{
-                          width: 48,
-                          height: 48,
-                          borderRadius: 24,
+                          width: 40,
+                          height: 40,
+                          borderRadius: 20,
                           borderWidth: 1.5,
                           borderColor: '#E3C78A',
                           backgroundColor: 'rgba(227,199,138,0.12)',
@@ -726,26 +726,26 @@ export default function CustomersScreen() {
                         {settings?.logoUri ? (
                           <Image
                             source={{ uri: settings.logoUri }}
-                            style={{ width: 46, height: 46, borderRadius: 23 }}
+                            style={{ width: 38, height: 38, borderRadius: 19 }}
                           />
                         ) : (
-                          <Store size={22} color="#E3C78A" />
+                          <Store size={19} color="#E3C78A" />
                         )}
                       </View>
                       <Text
                         style={{
                           color: sName ? '#E3C78A' : 'rgba(227,199,138,0.72)',
-                          fontSize: 11.5,
+                          fontSize: 10.5,
                           fontWeight: '700',
                           textAlign: 'center',
                         }}
-                        numberOfLines={2}
+                        numberOfLines={1}
                       >
                         {sName || tr(language, 'اسم متجرك', 'Your Store')}
                       </Text>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                        <Gift size={12} color="rgba(227,199,138,0.85)" />
-                        <Text style={{ color: 'rgba(227,199,138,0.85)', fontSize: 10, fontWeight: '600' }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                        <Gift size={11} color="rgba(227,199,138,0.85)" />
+                        <Text style={{ color: 'rgba(227,199,138,0.85)', fontSize: 9.5, fontWeight: '600' }}>
                           {tr(language, 'بطاقة هدايا', 'Gift Card')}
                         </Text>
                       </View>
@@ -756,24 +756,24 @@ export default function CustomersScreen() {
                       style={{
                         flex: 1,
                         backgroundColor: '#FBF9F5',
-                        paddingVertical: 14,
-                        paddingHorizontal: 12,
+                        paddingVertical: 10,
+                        paddingHorizontal: 10,
                         alignItems: 'center',
                         justifyContent: 'center',
-                        gap: 6,
+                        gap: 4,
                       }}
                     >
-                      <Text style={{ color: '#0E4439', fontSize: 13.5, fontWeight: '900' }}>
+                      <Text style={{ color: '#0E4439', fontSize: 12, fontWeight: '900' }}>
                         ✦ {tr(language, 'قسيمة خصم', 'Discount Voucher')} ✦
                       </Text>
-                      <Text style={{ color: '#57534E', fontSize: 10.5, fontWeight: '600' }}>
+                      <Text style={{ color: '#57534E', fontSize: 10, fontWeight: '600' }}>
                         {tr(
                           language,
                           `مقدمة لـ: ${previewVoucher.customer.name}`,
                           `For: ${previewVoucher.customer.name}`
                         )}
                       </Text>
-                      <Text style={{ color: '#0E4439', fontSize: 23, fontWeight: '900', marginVertical: 2 }}>
+                      <Text style={{ color: '#0E4439', fontSize: 20, fontWeight: '900' }}>
                         {tr(
                           language,
                           `خصم ${formatMoney(previewVoucher.voucher.discountAmount, currency)} ${unitLabel}`,
@@ -786,16 +786,16 @@ export default function CustomersScreen() {
                           borderWidth: 1,
                           borderColor: '#D4AF6A',
                           borderStyle: 'dashed',
-                          paddingHorizontal: 12,
-                          paddingVertical: 5,
+                          paddingHorizontal: 10,
+                          paddingVertical: 3,
                           borderRadius: RADIUS.full,
                         }}
                       >
-                        <Text style={{ color: '#0E4439', fontSize: 11.5, fontWeight: '900' }}>
+                        <Text style={{ color: '#0E4439', fontSize: 10.5, fontWeight: '900' }}>
                           {tr(language, 'رمز الكوبون:', 'Code:')} {previewVoucher.voucher.code}
                         </Text>
                       </View>
-                      <Text style={{ color: '#64748B', fontSize: 10, fontWeight: '700', marginTop: 2 }}>
+                      <Text style={{ color: '#64748B', fontSize: 9.5, fontWeight: '700' }}>
                         {tr(language, 'صالح حتى:', 'Valid until:')} {expDate}
                       </Text>
                     </View>
