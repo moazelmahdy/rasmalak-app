@@ -1183,8 +1183,8 @@ export default function ProfitsScreen() {
             </View>
           </View>
 
-          {/* تحليل أداء المنتجات — مطوي افتراضياً مع 4 فلاتر وتصدير PDF */}
-          {(() => {
+          {/* تحليل أداء المنتجات — يظهر عند فتحه من كروت التقارير السريعة */}
+          {showProductPerf ? (() => {
             const PERF_TABS = [
               { key: 'highest_margin' as const, label: tr(language, 'أكثر هامش ربح', 'Highest Margin') },
               { key: 'lowest_margin' as const, label: tr(language, 'أقل هامش ربح', 'Lowest Margin') },
@@ -1444,10 +1444,10 @@ export default function ProfitsScreen() {
                 ) : null}
               </View>
             );
-          })()}
+          })() : null}
 
-          {/* مقارنة شهر بشهر عند عرض السنة بالكامل — مطوية افتراضياً مع خيارات ترتيب وPDF */}
-          {month === null && !multiSelect && yearlyRows.length > 0 ? (() => {
+          {/* مقارنة شهر بشهر — تظهر عند فتحها من كروت التقارير السريعة */}
+          {showYearlyList && yearlyRows.length > 0 ? (() => {
             const YEAR_TABS = [
               { key: 'chronological' as const, label: tr(language, 'ترتيب الشهور', 'By Month') },
               { key: 'most_sales' as const, label: tr(language, 'الأكثر مبيعاً', 'Highest Sales') },
@@ -1643,7 +1643,8 @@ export default function ProfitsScreen() {
             );
           })() : null}
 
-          {/* سجل المصاريف للفترة — مطوي افتراضياً مع زر عرض وتصدير PDF */}
+          {/* سجل المصاريف للفترة — يظهر عند فتحه من كروت التقارير السريعة */}
+          {showExpensesList ? (
           <View style={cardStyle}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
               <Pressable
@@ -1775,6 +1776,7 @@ export default function ProfitsScreen() {
               )
             ) : null}
           </View>
+          ) : null}
         </ScrollView>
       </View>
 

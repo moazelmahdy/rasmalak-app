@@ -1110,8 +1110,8 @@
             </div>
           </div>
 
-          <!-- 3 Collapsible PDF Report Cards -->
-          ${(() => {
+          <!-- 3 Collapsible PDF Report Cards (shown only when opened from Quick Reports grid) -->
+          ${ui.showProductPerf ? (() => {
             const tabs = [
               ['highest_margin', L('أكثر هامش ربح', 'Top Margin')],
               ['lowest_margin', L('أقل هامش ربح', 'Lowest Margin')],
@@ -1187,11 +1187,12 @@
                     })()}
                   </div>` : ''}
               </div>`;
-          })()}
+          })() : ''}
 
-          ${yearlySection}
+          ${ui.showYearlyBreakdown ? yearlySection : ''}
 
-          <!-- Period Expenses List (Collapsed by default + PDF export) -->
+          <!-- Period Expenses List (shown only when opened from Quick Reports grid) -->
+          ${ui.showPeriodExpenses ? `
           <div class="rm-card rounded-2xl p-4 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <button type="button" onclick="ui.showPeriodExpenses=!ui.showPeriodExpenses;render()" class="flex-1 flex items-center gap-1.5 text-right py-0.5">
@@ -1220,7 +1221,7 @@
                     </div>`;
                 }).join('')}
               </div>`) : ''}
-          </div>
+          </div>` : ''}
         </div>`;
     }
 
