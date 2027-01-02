@@ -875,8 +875,8 @@ export default function SettingsScreen() {
               onChangeText={setQrLabel}
               placeholder={tr(
                 language,
-                'امسح الكود للدفع أو المتابعة',
-                'Scan code to pay or follow us'
+                'مثال: امسح الكود للدفع أو المتابعة',
+                'e.g. Scan code to pay or follow us'
               )}
               placeholderTextColor={colors.textMuted}
               style={inputStyle}
