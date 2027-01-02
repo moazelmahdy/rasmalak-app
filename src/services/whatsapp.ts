@@ -27,9 +27,10 @@ export function buildBalanceReminderMessage(params: {
   currency: CurrencyCode;
 }): string {
   const amountText = formatMoney(params.remainingAmount, params.currency);
+  const storePart = params.storeName.trim() ? ` من ${params.storeName.trim()}` : '';
   return [
     `أهلاً ${params.customerName}،`,
-    `تذكير بسيط بخصوص طلبك رقم #${params.orderNumber} من ${params.storeName}.`,
+    `تذكير بسيط بخصوص طلبك رقم #${params.orderNumber}${storePart}.`,
     `المبلغ المتبقي: ${amountText}.`,
     `شكراً لتعاملك معانا!`,
   ].join('\n');

@@ -2316,8 +2316,16 @@
     }
     function openWaReminderModal(id) {
       const o = state.orders.find(x => x.id === id);
-      const msg = `أهلاً ${o.customerName}،\nتذكير بسيط بخصوص طلبك #${o.orderNumber} من ${state.settings.storeName}.\nالمبلغ المتبقي: ${fmtMoney(o.remainingAmount)}.`;
-      openModal('تذكير واتساب بالمبلغ المتبقي', `<div class="space-y-3"><div class="rounded-xl p-3 text-sm whitespace-pre-line border" style="background:var(--rm-success-bg);border-color:var(--rm-success)">${esc(msg)}</div><button onclick="closeModal();showToast('في التطبيق الحقيقي بيفتح واتساب مباشرة')" class="w-full py-3 rounded-xl text-white text-sm font-extrabold" style="background:#15803D">فتح في واتساب</button></div>`);
+      const storePart = (state.settings.storeName || '').trim() ? ` من ${state.settings.storeName.trim()}` : '';
+      const msg = `أهلاً ${o.customerName}،\nتذكير بسيط بخصوص طلبك #${o.orderNumber}${storePart}.\nالمبلغ المتبقي: ${fmtMoney(o.remainingAmount)}.`;
+      openModal(
+        'تذكير واتساب بالمبلغ المتبقي',
+        `<div class="space-y-3">
+          <div class="text-xs font-semibold" style="color:var(--rm-muted)">تقدر تعدّل نص الرسالة براحتك قبل الإرسال (أو تمسحها وتكتب رسالتك):</div>
+          <textarea id="waRemMsgInput" rows="4" class="w-full rounded-xl p-3 text-sm border outline-none leading-relaxed" style="background:#E8F8EE;border-color:#BBF7D0;color:#0F172A">${esc(msg)}</textarea>
+          <button type="button" onclick="const t=document.getElementById('waRemMsgInput')?.value?.trim()||'';closeModal();showToast(t ? 'في التطبيق الحقيقي بيفتح واتساب بنصك المعدّل' : 'في التطبيق الحقيقي بيفتح واتساب مباشرة')" class="w-full py-3 rounded-xl text-white text-sm font-extrabold" style="background:#15803D">فتح في واتساب</button>
+        </div>`
+      );
     }
     function buildCustomerPickerRows(query = '') {
       const q = query.trim().toLowerCase();
