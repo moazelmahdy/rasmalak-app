@@ -411,11 +411,11 @@ export async function exportYearlyComparisonAsPdf(params: {
   const tableRows = rows
     .map((r) => `
       <tr>
-        <td><strong>${escapeHtml(monthNames[r.month - 1] ?? String(r.month))}</strong></td>
+        <td style="text-align:center;"><strong>${escapeHtml(monthNames[r.month - 1] ?? String(r.month))}</strong></td>
         <td style="text-align:center;">${r.ordersCount}</td>
-        <td>${escapeHtml(formatMoney(r.collectedSales, currency))}</td>
-        <td style="color:#B91C1C;">${escapeHtml(formatMoney(r.expenses, currency))}</td>
-        <td style="text-align:left;font-weight:800;color:${r.netProfit >= 0 ? '#15803D' : '#B91C1C'};">${escapeHtml(formatMoney(r.netProfit, currency))}</td>
+        <td style="text-align:center;">${escapeHtml(formatMoney(r.collectedSales, currency))}</td>
+        <td style="text-align:center;color:#B91C1C;">${escapeHtml(formatMoney(r.expenses, currency))}</td>
+        <td style="text-align:center;font-weight:800;color:${r.netProfit >= 0 ? '#15803D' : '#B91C1C'};">${escapeHtml(formatMoney(r.netProfit, currency))}</td>
       </tr>`)
     .join('');
 
@@ -426,16 +426,16 @@ export async function exportYearlyComparisonAsPdf(params: {
   <style>
     body { font-family: 'IBM Plex Sans Arabic', 'Arial', sans-serif; color: #0F172A; margin: 0; padding: 24px; background: #fff; }
     .box { max-width: 720px; margin: 0 auto; border: 1.5px solid #CBD5E1; border-radius: 14px; overflow: hidden; }
-    .head { background: #0F172A; color: #fff; padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; }
+    .head { background: #0E4439; color: #fff; padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; }
     .head h1 { margin: 0; font-size: 18px; }
-    .head p { margin: 4px 0 0; font-size: 12px; color: #CBD5E1; }
+    .head p { margin: 4px 0 0; font-size: 12px; color: #D1FAE5; }
     .insights { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px 18px; background: #F8FAFC; border-bottom: 1px solid #E2E8F0; }
-    .insight { background: #fff; border: 1px solid #E2E8F0; border-radius: 10px; padding: 8px 12px; font-size: 12px; }
-    .insight span { color: #64748B; display: block; font-size: 11px; margin-bottom: 2px; }
+    .insight { background: #fff; border: 1px solid #E2E8F0; border-radius: 10px; padding: 10px 12px; font-size: 12px; text-align: center; }
+    .insight span { color: #64748B; display: block; font-size: 11px; margin-bottom: 3px; }
     table { width: 100%; border-collapse: collapse; }
-    th { background: #F1F5F9; padding: 10px 12px; font-size: 12px; color: #475569; text-align: right; border-bottom: 1px solid #CBD5E1; }
-    td { padding: 9px 12px; font-size: 13px; border-bottom: 1px solid #E2E8F0; }
-    .total-row td { background: #F0FDF4; font-weight: 900; border-top: 2px solid #86EFAC; border-bottom: none; }
+    th { background: #F1F5F9; padding: 10px 12px; font-size: 12px; color: #475569; text-align: center; border-bottom: 1px solid #CBD5E1; }
+    td { padding: 9px 12px; font-size: 13px; border-bottom: 1px solid #E2E8F0; text-align: center; }
+    .total-row td { background: #F0FDF4; font-weight: 900; border-top: 2px solid #86EFAC; border-bottom: none; text-align: center; }
   </style>
 </head>
 <body>
@@ -445,7 +445,7 @@ export async function exportYearlyComparisonAsPdf(params: {
         <h1>تقرير السنة كاملة — ${year}</h1>
         <p>${escapeHtml(settings.storeName)} • الترتيب: ${escapeHtml(sortLabel)}</p>
       </div>
-      <div style="font-size:12px;color:#CBD5E1;">راس مالك</div>
+      <div style="font-size:12px;color:#D1FAE5;">راس مالك</div>
     </div>
     ${rows.length > 0 ? `
     <div class="insights">
@@ -457,21 +457,21 @@ export async function exportYearlyComparisonAsPdf(params: {
     <table>
       <thead>
         <tr>
-          <th>الشهر</th>
+          <th style="text-align:center;">الشهر</th>
           <th style="text-align:center;">الطلبات</th>
-          <th>المبيعات المحصلة</th>
-          <th>المصاريف</th>
-          <th style="text-align:left;">صافي الربح</th>
+          <th style="text-align:center;">المبيعات المحصلة</th>
+          <th style="text-align:center;">المصاريف</th>
+          <th style="text-align:center;">صافي الربح</th>
         </tr>
       </thead>
       <tbody>
         ${tableRows}
         <tr class="total-row">
-          <td>المجموع (التوتال)</td>
+          <td style="text-align:center;">المجموع</td>
           <td style="text-align:center;">${totalOrders}</td>
-          <td>${escapeHtml(formatMoney(totalSales, currency))}</td>
-          <td style="color:#B91C1C;">${escapeHtml(formatMoney(totalExpenses, currency))}</td>
-          <td style="text-align:left;color:${totalProfit >= 0 ? '#15803D' : '#B91C1C'};">${escapeHtml(formatMoney(totalProfit, currency))}</td>
+          <td style="text-align:center;">${escapeHtml(formatMoney(totalSales, currency))}</td>
+          <td style="text-align:center;color:#B91C1C;">${escapeHtml(formatMoney(totalExpenses, currency))}</td>
+          <td style="text-align:center;color:${totalProfit >= 0 ? '#15803D' : '#B91C1C'};">${escapeHtml(formatMoney(totalProfit, currency))}</td>
         </tr>
       </tbody>
     </table>
