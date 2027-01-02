@@ -1059,48 +1059,39 @@
               </div>
 
               <div class="space-y-1.5">
-                <div class="flex items-center gap-1">
-                  ${cashV > 0 ? `<div style="width:${cashPct}%" class="flex justify-center min-w-0"><span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums truncate" style="background:#ECFDF5;color:#047857">${cashPct.toFixed(1)}%</span></div>` : ''}
-                  ${stockV > 0 ? `<div style="width:${stockPct}%" class="flex justify-center min-w-0"><span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums truncate" style="background:#F3E8FF;color:#7E22CE">${stockPct.toFixed(1)}%</span></div>` : ''}
-                  ${creditV > 0 ? `<div style="width:${creditPct}%" class="flex justify-center min-w-0"><span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums truncate" style="background:#FEF3C7;color:#B45309">${creditPct.toFixed(1)}%</span></div>` : ''}
+                <div class="flex items-center justify-between gap-2">
+                  ${cashV > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10.5px] font-extrabold tabular-nums whitespace-nowrap" style="background:#ECFDF5;color:#047857">${cashPct.toFixed(1)}%</span>` : '<span></span>'}
+                  ${stockV > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10.5px] font-extrabold tabular-nums whitespace-nowrap" style="background:#F3E8FF;color:#7E22CE">${stockPct.toFixed(1)}%</span>` : '<span></span>'}
+                  ${creditV > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10.5px] font-extrabold tabular-nums whitespace-nowrap" style="background:#FEF3C7;color:#B45309">${creditPct.toFixed(1)}%</span>` : '<span></span>'}
                 </div>
                 <div class="h-2.5 flex items-center gap-[3px]">
-                  ${cashV > 0 ? `<div class="h-full rounded-full" style="width:${cashPct}%;background:#10B981"></div>` : ''}
-                  ${stockV > 0 ? `<div class="h-full rounded-full" style="width:${stockPct}%;background:#8B5CF6"></div>` : ''}
-                  ${creditV > 0 ? `<div class="h-full rounded-full" style="width:${creditPct}%;background:#F59E0B"></div>` : ''}
+                  ${cashV > 0 ? `<div class="h-full rounded-full" style="width:${cashPct}%;min-width:10px;background:#10B981"></div>` : ''}
+                  ${stockV > 0 ? `<div class="h-full rounded-full" style="width:${stockPct}%;min-width:10px;background:#8B5CF6"></div>` : ''}
+                  ${creditV > 0 ? `<div class="h-full rounded-full" style="width:${creditPct}%;min-width:10px;background:#F59E0B"></div>` : ''}
                 </div>
               </div>
 
-              <div class="grid grid-cols-3 gap-2">
-                <button type="button" onclick="openOpeningCashModal()" class="rounded-2xl p-2.5 text-right border transition active:scale-[0.98]" style="background:#ECFDF5;border-color:#A7F3D0">
-                  <div class="flex items-center gap-1.5">
-                    <span class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0" style="background:#D1FAE5;color:#059669">
-                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
-                    </span>
-                    <span class="text-[11px] font-extrabold truncate" style="color:#047857">${L('صافي الكاش', 'Net Cash')}</span>
-                  </div>
-                  <div class="text-sm font-black tabular-nums mt-2" style="color:#065F46">${fmtPriv(capital.netCash)}</div>
+              <div class="grid grid-cols-3 gap-2 items-stretch">
+                <button type="button" onclick="openOpeningCashModal()" class="rounded-2xl py-2.5 px-1.5 flex flex-col items-center justify-between text-center gap-1.5 border transition active:scale-[0.98]" style="background:#ECFDF5;border-color:#A7F3D0">
+                  <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style="background:#D1FAE5;color:#059669">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
+                  </span>
+                  <span class="text-[10.5px] font-extrabold leading-tight whitespace-nowrap" style="color:#047857">${L('صافي الكاش', 'Net Cash')}</span>
+                  <span class="text-sm font-black tabular-nums leading-none" style="color:#065F46">${fmtPriv(capital.netCash)}</span>
                 </button>
-                <div class="rounded-2xl p-2.5 text-right border" style="background:#FAF5FF;border-color:#E9D5FF">
-                  <div class="flex items-center gap-1.5">
-                    <span class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0" style="background:#F3E8FF;color:#7E22CE">
-                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-                    </span>
-                    <span class="text-[11px] font-extrabold truncate" style="color:#7E22CE">${L('مخزون بالتكلفة', 'Stock Value')}</span>
-                  </div>
-                  <div class="text-sm font-black tabular-nums mt-2" style="color:#5B21B6">${fmtPriv(capital.inventoryCostValue)}</div>
+                <div class="rounded-2xl py-2.5 px-1.5 flex flex-col items-center justify-between text-center gap-1.5 border" style="background:#FAF5FF;border-color:#E9D5FF">
+                  <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style="background:#F3E8FF;color:#7E22CE">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                  </span>
+                  <span class="text-[10.5px] font-extrabold leading-tight whitespace-nowrap" style="color:#7E22CE">${L('مخزون بالتكلفة', 'Stock Value')}</span>
+                  <span class="text-sm font-black tabular-nums leading-none" style="color:#5B21B6">${fmtPriv(capital.inventoryCostValue)}</span>
                 </div>
-                <button type="button" onclick="ui.orderFilter='credit_deposit';ui.tab='orders';ui.subView=null;render()" class="rounded-2xl p-2.5 text-right border transition active:scale-[0.98]" style="background:#FFFBEB;border-color:#FDE68A">
-                  <div class="flex items-center justify-between gap-1">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                      <span class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0" style="background:#FEF3C7;color:#B45309">
-                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
-                      </span>
-                      <span class="text-[11px] font-extrabold truncate" style="color:#B45309">${L('آجل عملاء', 'Credit Due')}</span>
-                    </div>
-                    <span class="text-xs font-black shrink-0" style="color:#B45309">‹</span>
-                  </div>
-                  <div class="text-sm font-black tabular-nums mt-2" style="color:#92400E">${fmtPriv(capital.customerReceivables)}</div>
+                <button type="button" onclick="ui.orderFilter='credit_deposit';ui.tab='orders';ui.subView=null;render()" class="rounded-2xl py-2.5 px-1.5 flex flex-col items-center justify-between text-center gap-1.5 border transition active:scale-[0.98]" style="background:#FFFBEB;border-color:#FDE68A">
+                  <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style="background:#FEF3C7;color:#B45309">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+                  </span>
+                  <span class="text-[10.5px] font-extrabold leading-tight whitespace-nowrap" style="color:#B45309">${L('آجل عملاء', 'Credit Due')} ‹</span>
+                  <span class="text-sm font-black tabular-nums leading-none" style="color:#92400E">${fmtPriv(capital.customerReceivables)}</span>
                 </button>
               </div>
             </div>`;

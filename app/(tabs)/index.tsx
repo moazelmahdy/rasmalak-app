@@ -829,42 +829,36 @@ export default function ProfitsScreen() {
                   </Text>
                 </View>
 
-                {/* نسب مئوية فوق شريط توزيع رأس المال */}
+                {/* نسب مئوية واضحة فوق شريط توزيع رأس المال */}
                 <View style={{ gap: 6 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                     {cashV > 0 ? (
-                      <View style={{ width: `${cashPct}%`, alignItems: 'center' }}>
-                        <View style={{ backgroundColor: '#ECFDF5', borderRadius: 99, paddingHorizontal: 6, paddingVertical: 2 }}>
-                          <Text style={{ fontSize: 10, fontWeight: '800', color: '#047857' }} numberOfLines={1}>
-                            {cashPct.toFixed(1)}%
-                          </Text>
-                        </View>
+                      <View style={{ backgroundColor: '#ECFDF5', borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2 }}>
+                        <Text style={{ fontSize: 10.5, fontWeight: '800', color: '#047857' }}>
+                          {cashPct.toFixed(1)}%
+                        </Text>
                       </View>
-                    ) : null}
+                    ) : <View />}
                     {stockV > 0 ? (
-                      <View style={{ width: `${stockPct}%`, alignItems: 'center' }}>
-                        <View style={{ backgroundColor: '#F3E8FF', borderRadius: 99, paddingHorizontal: 6, paddingVertical: 2 }}>
-                          <Text style={{ fontSize: 10, fontWeight: '800', color: '#7E22CE' }} numberOfLines={1}>
-                            {stockPct.toFixed(1)}%
-                          </Text>
-                        </View>
+                      <View style={{ backgroundColor: '#F3E8FF', borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2 }}>
+                        <Text style={{ fontSize: 10.5, fontWeight: '800', color: '#7E22CE' }}>
+                          {stockPct.toFixed(1)}%
+                        </Text>
                       </View>
-                    ) : null}
+                    ) : <View />}
                     {creditV > 0 ? (
-                      <View style={{ width: `${creditPct}%`, alignItems: 'center' }}>
-                        <View style={{ backgroundColor: '#FEF3C7', borderRadius: 99, paddingHorizontal: 6, paddingVertical: 2 }}>
-                          <Text style={{ fontSize: 10, fontWeight: '800', color: '#B45309' }} numberOfLines={1}>
-                            {creditPct.toFixed(1)}%
-                          </Text>
-                        </View>
+                      <View style={{ backgroundColor: '#FEF3C7', borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2 }}>
+                        <Text style={{ fontSize: 10.5, fontWeight: '800', color: '#B45309' }}>
+                          {creditPct.toFixed(1)}%
+                        </Text>
                       </View>
-                    ) : null}
+                    ) : <View />}
                   </View>
 
                   <View style={{ height: 10, flexDirection: 'row', gap: 3 }}>
-                    {cashV > 0 ? <View style={{ flex: cashPct, borderRadius: 99, backgroundColor: '#10B981' }} /> : null}
-                    {stockV > 0 ? <View style={{ flex: stockPct, borderRadius: 99, backgroundColor: '#8B5CF6' }} /> : null}
-                    {creditV > 0 ? <View style={{ flex: creditPct, borderRadius: 99, backgroundColor: '#F59E0B' }} /> : null}
+                    {cashV > 0 ? <View style={{ flex: cashPct, minWidth: 10, borderRadius: 99, backgroundColor: '#10B981' }} /> : null}
+                    {stockV > 0 ? <View style={{ flex: stockPct, minWidth: 10, borderRadius: 99, backgroundColor: '#8B5CF6' }} /> : null}
+                    {creditV > 0 ? <View style={{ flex: creditPct, minWidth: 10, borderRadius: 99, backgroundColor: '#F59E0B' }} /> : null}
                   </View>
                 </View>
 
@@ -876,17 +870,15 @@ export default function ProfitsScreen() {
                     }}
                     style={[
                       styles.capitalBox,
-                      { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0', borderRadius: 16, gap: 8 },
+                      { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0', borderRadius: 16, alignItems: 'center', gap: 6, paddingVertical: 10, paddingHorizontal: 6 },
                     ]}
                   >
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, width: '100%' }}>
-                      <View style={{ width: 24, height: 24, borderRadius: 8, backgroundColor: '#D1FAE5', alignItems: 'center', justifyContent: 'center' }}>
-                        <Banknote size={14} color="#059669" />
-                      </View>
-                      <Text style={[styles.capitalBoxLabel, { color: '#047857', fontWeight: '800', flexShrink: 1 }]} numberOfLines={1}>
-                        {tr(language, 'صافي الكاش', 'Net Cash')}
-                      </Text>
+                    <View style={{ width: 28, height: 28, borderRadius: 9, backgroundColor: '#D1FAE5', alignItems: 'center', justifyContent: 'center' }}>
+                      <Banknote size={15} color="#059669" />
                     </View>
+                    <Text style={[styles.capitalBoxLabel, { color: '#047857', fontWeight: '800', textAlign: 'center' }]} numberOfLines={1}>
+                      {tr(language, 'صافي الكاش', 'Net Cash')}
+                    </Text>
                     <Text style={[styles.capitalBoxVal, { fontSize: 14.5, color: '#065F46' }]}>
                       {fmtPriv(capital?.netCash ?? 0)}
                     </Text>
@@ -894,17 +886,15 @@ export default function ProfitsScreen() {
                   <View
                     style={[
                       styles.capitalBox,
-                      { backgroundColor: '#FAF5FF', borderColor: '#E9D5FF', borderRadius: 16, gap: 8 },
+                      { backgroundColor: '#FAF5FF', borderColor: '#E9D5FF', borderRadius: 16, alignItems: 'center', gap: 6, paddingVertical: 10, paddingHorizontal: 6 },
                     ]}
                   >
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, width: '100%' }}>
-                      <View style={{ width: 24, height: 24, borderRadius: 8, backgroundColor: '#F3E8FF', alignItems: 'center', justifyContent: 'center' }}>
-                        <Package size={14} color="#7E22CE" />
-                      </View>
-                      <Text style={[styles.capitalBoxLabel, { color: '#7E22CE', fontWeight: '800', flexShrink: 1 }]} numberOfLines={1}>
-                        {tr(language, 'مخزون بالتكلفة', 'Stock Value')}
-                      </Text>
+                    <View style={{ width: 28, height: 28, borderRadius: 9, backgroundColor: '#F3E8FF', alignItems: 'center', justifyContent: 'center' }}>
+                      <Package size={15} color="#7E22CE" />
                     </View>
+                    <Text style={[styles.capitalBoxLabel, { color: '#7E22CE', fontWeight: '800', textAlign: 'center' }]} numberOfLines={1}>
+                      {tr(language, 'مخزون بالتكلفة', 'Stock Value')}
+                    </Text>
                     <Text style={[styles.capitalBoxVal, { fontSize: 14.5, color: '#5B21B6' }]}>
                       {fmtPriv(capital?.inventoryCostValue ?? 0)}
                     </Text>
@@ -913,20 +903,15 @@ export default function ProfitsScreen() {
                     onPress={() => router.push({ pathname: '/(tabs)/orders', params: { filter: 'credit_deposit' } })}
                     style={[
                       styles.capitalBox,
-                      { backgroundColor: '#FFFBEB', borderColor: '#FDE68A', borderRadius: 16, gap: 8 },
+                      { backgroundColor: '#FFFBEB', borderColor: '#FDE68A', borderRadius: 16, alignItems: 'center', gap: 6, paddingVertical: 10, paddingHorizontal: 6 },
                     ]}
                   >
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: 4 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, flex: 1 }}>
-                        <View style={{ width: 24, height: 24, borderRadius: 8, backgroundColor: '#FEF3C7', alignItems: 'center', justifyContent: 'center' }}>
-                          <Clock size={14} color="#B45309" />
-                        </View>
-                        <Text style={[styles.capitalBoxLabel, { color: '#B45309', fontWeight: '800', flexShrink: 1 }]} numberOfLines={1}>
-                          {tr(language, 'آجل عملاء', 'Credit Due')}
-                        </Text>
-                      </View>
-                      <ChevronLeft size={13} color="#B45309" />
+                    <View style={{ width: 28, height: 28, borderRadius: 9, backgroundColor: '#FEF3C7', alignItems: 'center', justifyContent: 'center' }}>
+                      <Clock size={15} color="#B45309" />
                     </View>
+                    <Text style={[styles.capitalBoxLabel, { color: '#B45309', fontWeight: '800', textAlign: 'center' }]} numberOfLines={1}>
+                      {tr(language, 'آجل عملاء ‹', 'Credit Due ‹')}
+                    </Text>
                     <Text style={[styles.capitalBoxVal, { fontSize: 14.5, color: '#92400E' }]}>
                       {fmtPriv(capital?.customerReceivables ?? 0)}
                     </Text>
