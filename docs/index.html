@@ -655,7 +655,7 @@
       }
 
       const titles = {
-        profits: [L('الأرباح ورأس المال', 'Profits & Capital'), state.settings.storeName],
+        profits: [L('الأرباح', 'Profits'), state.settings.storeName],
         orders: [L('الطلبات وعروض الأسعار', 'Orders & Quotes'), L(`${state.orders.length} سجل إجمالاً`, `${state.orders.length} total records`)],
         create: [L('طلب أو عرض سعر جديد', 'New Order or Quote'), L('خصم تلقائي للمنتجات فقط', 'Auto stock deduction for products')],
         inventory: [L('المخزون والخدمات', 'Inventory & Services'), L(`${state.products.filter(p => p.type === 'product').length} منتج • ${state.products.filter(p => p.type === 'service').length} خدمة`, `${state.products.filter(p => p.type === 'product').length} products • ${state.products.filter(p => p.type === 'service').length} services`)],
@@ -673,7 +673,7 @@
           <p class="text-xs text-slate-300 truncate mt-0.5">${esc(sub)}</p>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          ${ui.tab === 'profits' ? `<button onclick="openFullProfitPdfModal()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-black bg-white text-slate-900 shadow-sm"><span>📄</span><span>${L('PDF شامل', 'Full PDF')}</span></button>` : ''}
+          ${ui.tab === 'profits' ? `<button onclick="openFullProfitPdfModal()" class="flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-black bg-white shadow-sm" style="color:#0E4439"><span>📄</span><span>PDF</span></button>` : ''}
           ${ui.tab === 'inventory' ? `<button onclick="openCalcModal()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-bold text-teal-200" style="background:rgba(255,255,255,0.12)">${ICONS.calc}<span>${L('التسعير', 'Pricing')}</span></button>` : ''}
           <button onclick="openSettings()" class="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border" style="${isPro ? 'background:rgba(245,158,11,0.2);border-color:rgba(251,191,36,0.4);color:#FDE68A' : 'background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.2);color:#E2E8F0'}">${ICONS.crown}<span>${planLabel}</span></button>
           <button onclick="openRemindersModal()" class="relative w-8 h-8 rounded-full flex items-center justify-center text-white" style="background:rgba(255,255,255,0.12)" aria-label="${L('تذكيرات السداد', 'Payment reminders')}">${ICONS.bell}${dueCnt > 0 ? `<span class="absolute -top-1 -left-1 min-w-[16px] h-[16px] px-1 rounded-full text-[10px] font-black flex items-center justify-center text-white" style="background:var(--rm-danger)">${dueCnt}</span>` : ''}</button>
@@ -1078,6 +1078,37 @@
             <span class="text-lg leading-none font-black">+</span>
             <span class="text-sm font-extrabold">${L('تسجيل مصروف سريع', 'Quick Expense')}</span>
           </button>
+
+          <!-- Quick Reports 3-Card Grid -->
+          <div class="space-y-2.5 pt-1">
+            <div class="flex items-center justify-between px-0.5">
+              <h3 class="text-sm font-black" style="color:var(--rm-text)">${L('التقارير السريعة', 'Quick Reports')}</h3>
+              <button type="button" onclick="const allOpen=ui.showPeriodExpenses&&ui.showYearlyBreakdown&&ui.showProductPerf;ui.showPeriodExpenses=!allOpen;ui.showYearlyBreakdown=!allOpen;ui.showProductPerf=!allOpen;render();" class="text-xs font-extrabold" style="color:#0E4439">${ui.showPeriodExpenses&&ui.showYearlyBreakdown&&ui.showProductPerf ? L('إخفاء الكل', 'Hide All') : L('عرض الكل', 'View All')}</button>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div onclick="ui.showPeriodExpenses=!ui.showPeriodExpenses;render()" class="rm-card rounded-2xl p-2.5 flex flex-col justify-between gap-2 cursor-pointer border" style="border-color:${ui.showPeriodExpenses ? '#0E4439' : 'var(--rm-border)'}">
+                <div class="flex items-start gap-1.5">
+                  <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style="background:#F1F5F9;color:#475569"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1z"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="14" y2="14"/></svg></span>
+                  <span class="text-[10.5px] font-extrabold leading-tight line-clamp-2">${L(`عرض مصاريف الفترة (${periodExpenses.length})`, `Period Expenses (${periodExpenses.length})`)}</span>
+                </div>
+                <button type="button" onclick="event.stopPropagation();openExpensesPdfModal()" class="w-full py-1 rounded-full text-[10px] font-extrabold flex items-center justify-center gap-1" style="background:#F1F5F9;color:#334155">↓ PDF</button>
+              </div>
+              <div onclick="ui.showYearlyBreakdown=!ui.showYearlyBreakdown;render()" class="rm-card rounded-2xl p-2.5 flex flex-col justify-between gap-2 cursor-pointer border" style="border-color:${ui.showYearlyBreakdown ? '#0E4439' : 'var(--rm-border)'}">
+                <div class="flex items-start gap-1.5">
+                  <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style="background:#E6F4F1;color:#0E4439"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+                  <span class="text-[10.5px] font-extrabold leading-tight line-clamp-2">${L(`تفاصيل أرباح الشهور (${ui.profitYear})`, `Monthly Profits (${ui.profitYear})`)}</span>
+                </div>
+                <button type="button" onclick="event.stopPropagation();openYearlyPdfModal()" class="w-full py-1 rounded-full text-[10px] font-extrabold flex items-center justify-center gap-1" style="background:#F1F5F9;color:#334155">↓ PDF</button>
+              </div>
+              <div onclick="ui.showProductPerf=!ui.showProductPerf;render()" class="rm-card rounded-2xl p-2.5 flex flex-col justify-between gap-2 cursor-pointer border" style="border-color:${ui.showProductPerf ? '#0E4439' : 'var(--rm-border)'}">
+                <div class="flex items-start gap-1.5">
+                  <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style="background:#FEF3C7;color:#D97706"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+                  <span class="text-[10.5px] font-extrabold leading-tight line-clamp-2">${L(`تحليل أداء المنتجات (${summary.productPerf.length})`, `Product Perf (${summary.productPerf.length})`)}</span>
+                </div>
+                <button type="button" onclick="event.stopPropagation();openProductPerfPdfModal()" class="w-full py-1 rounded-full text-[10px] font-extrabold flex items-center justify-center gap-1" style="background:#F1F5F9;color:#334155">↓ PDF</button>
+              </div>
+            </div>
+          </div>
 
           <!-- 3 Collapsible PDF Report Cards -->
           ${(() => {

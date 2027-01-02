@@ -337,7 +337,7 @@ export default function ProfitsScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.headerBg }]} edges={['top']}>
       <View style={[styles.bodyWrap, { backgroundColor: colors.bg }]}>
         <ScreenHeader
-          title={tr(language, 'الأرباح ورأس المال', 'Profits & Capital')}
+          title={tr(language, 'الأرباح', 'Profits')}
           subtitle={settings?.storeName}
           rightSlot={
             <Pressable
@@ -375,17 +375,17 @@ export default function ProfitsScreen() {
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 4,
+                gap: 3,
                 backgroundColor: '#FFFFFF',
-                paddingHorizontal: 10,
-                paddingVertical: 5,
+                paddingHorizontal: 8,
+                paddingVertical: 4,
                 borderRadius: RADIUS.full,
                 opacity: exportingFullPdf ? 0.6 : 1,
               }}
             >
-              <FileText size={12} color="#0E222E" />
-              <Text style={{ fontSize: 11, fontWeight: '900', color: '#0E222E' }}>
-                {exportingFullPdf ? '...' : tr(language, 'PDF شامل', 'Full PDF')}
+              <FileText size={11} color="#0E4439" />
+              <Text style={{ fontSize: 10.5, fontWeight: '900', color: '#0E4439' }}>
+                {exportingFullPdf ? '...' : 'PDF'}
               </Text>
             </Pressable>
           }
@@ -959,6 +959,229 @@ export default function ProfitsScreen() {
               {tr(language, 'تسجيل مصروف سريع', 'Quick Expense')}
             </Text>
           </Pressable>
+
+          {/* قسم التقارير السريعة — 3 كروت متجاورة مع زر عرض الكل وتصدير PDF */}
+          <View style={{ gap: 10, marginTop: 4 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 2 }}>
+              <Text style={{ fontSize: 15, fontWeight: '900', color: colors.text }}>
+                {tr(language, 'التقارير السريعة', 'Quick Reports')}
+              </Text>
+              <Pressable
+                onPress={() => {
+                  const allOpen = showExpensesList && showYearlyList && showProductPerf;
+                  setShowExpensesList(!allOpen);
+                  setShowYearlyList(!allOpen);
+                  setShowProductPerf(!allOpen);
+                }}
+              >
+                <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#0E4439' }}>
+                  {showExpensesList && showYearlyList && showProductPerf
+                    ? tr(language, 'إخفاء الكل', 'Hide All')
+                    : tr(language, 'عرض الكل', 'View All')}
+                </Text>
+              </Pressable>
+            </View>
+
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {/* كارت 1: مصاريف الفترة */}
+              <Pressable
+                onPress={() => setShowExpensesList((prev) => !prev)}
+                style={[
+                  cardStyle,
+                  {
+                    flex: 1,
+                    padding: 10,
+                    gap: 8,
+                    borderRadius: 16,
+                    borderWidth: showExpensesList ? 1.5 : 1,
+                    borderColor: showExpensesList ? '#0E4439' : colors.border,
+                    justifyContent: 'space-between',
+                  },
+                ]}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
+                  <View style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' }}>
+                    <Receipt size={15} color="#475569" />
+                  </View>
+                  <Text style={{ flex: 1, fontSize: 10.5, fontWeight: '800', color: colors.text, lineHeight: 15 }} numberOfLines={2}>
+                    {tr(language, `عرض مصاريف الفترة (${expenses.length})`, `Period Expenses (${expenses.length})`)}
+                  </Text>
+                </View>
+                <Pressable
+                  disabled={exportingExpensesPdf}
+                  onPress={async (e) => {
+                    e.stopPropagation();
+                    if (!settings) return;
+                    if (expenses.length === 0) {
+                      Alert.alert(tr(language, 'تنبيه', 'Notice'), tr(language, `لا توجد مصاريف مسجلة في ${periodLabel}.`, `No expenses in ${periodLabel}.`));
+                      return;
+                    }
+                    setExportingExpensesPdf(true);
+                    try {
+                      await exportExpensesReportAsPdf({
+                        expenses,
+                        periodLabel,
+                        settings,
+                        categoryLabels: {
+                          ads: getExpenseCategoryLabel('ads', language),
+                          packaging: getExpenseCategoryLabel('packaging', language),
+                          shipping: getExpenseCategoryLabel('shipping', language),
+                          returns: getExpenseCategoryLabel('returns', language),
+                          other: getExpenseCategoryLabel('other', language),
+                        },
+                      });
+                    } catch {
+                      Alert.alert(tr(language, 'خطأ', 'Error'), tr(language, 'تعذر تصدير تقرير المصاريف PDF.', 'Could not export expenses PDF.'));
+                    } finally {
+                      setExportingExpensesPdf(false);
+                    }
+                  }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 4,
+                    backgroundColor: '#F1F5F9',
+                    paddingVertical: 5,
+                    borderRadius: RADIUS.full,
+                  }}
+                >
+                  <FileText size={11} color="#334155" />
+                  <Text style={{ fontSize: 10, fontWeight: '800', color: '#334155' }}>
+                    {exportingExpensesPdf ? '...' : '↓ PDF'}
+                  </Text>
+                </Pressable>
+              </Pressable>
+
+              {/* كارت 2: تفاصيل أرباح الشهور */}
+              <Pressable
+                onPress={() => setShowYearlyList((prev) => !prev)}
+                style={[
+                  cardStyle,
+                  {
+                    flex: 1,
+                    padding: 10,
+                    gap: 8,
+                    borderRadius: 16,
+                    borderWidth: showYearlyList ? 1.5 : 1,
+                    borderColor: showYearlyList ? '#0E4439' : colors.border,
+                    justifyContent: 'space-between',
+                  },
+                ]}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
+                  <View style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: '#E6F4F1', alignItems: 'center', justifyContent: 'center' }}>
+                    <Calendar size={15} color="#0E4439" />
+                  </View>
+                  <Text style={{ flex: 1, fontSize: 10.5, fontWeight: '800', color: colors.text, lineHeight: 15 }} numberOfLines={2}>
+                    {tr(language, `تفاصيل أرباح الشهور (${year})`, `Monthly Profits (${year})`)}
+                  </Text>
+                </View>
+                <Pressable
+                  disabled={exportingYearlyPdf}
+                  onPress={async (e) => {
+                    e.stopPropagation();
+                    if (!settings) return;
+                    if (yearlyRows.length === 0) {
+                      Alert.alert(tr(language, 'تنبيه', 'Notice'), tr(language, `لا توجد بيانات لسنة ${year}.`, `No data for ${year}.`));
+                      return;
+                    }
+                    setExportingYearlyPdf(true);
+                    try {
+                      await exportYearlyComparisonAsPdf({
+                        year,
+                        rows: yearlyRows,
+                        settings,
+                        monthNames,
+                      });
+                    } catch {
+                      Alert.alert(tr(language, 'خطأ', 'Error'), tr(language, 'تعذر تصدير تقرير الشهور PDF.', 'Could not export monthly report PDF.'));
+                    } finally {
+                      setExportingYearlyPdf(false);
+                    }
+                  }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 4,
+                    backgroundColor: '#F1F5F9',
+                    paddingVertical: 5,
+                    borderRadius: RADIUS.full,
+                  }}
+                >
+                  <FileText size={11} color="#334155" />
+                  <Text style={{ fontSize: 10, fontWeight: '800', color: '#334155' }}>
+                    {exportingYearlyPdf ? '...' : '↓ PDF'}
+                  </Text>
+                </Pressable>
+              </Pressable>
+
+              {/* كارت 3: تحليل أداء المنتجات */}
+              <Pressable
+                onPress={() => setShowProductPerf((prev) => !prev)}
+                style={[
+                  cardStyle,
+                  {
+                    flex: 1,
+                    padding: 10,
+                    gap: 8,
+                    borderRadius: 16,
+                    borderWidth: showProductPerf ? 1.5 : 1,
+                    borderColor: showProductPerf ? '#0E4439' : colors.border,
+                    justifyContent: 'space-between',
+                  },
+                ]}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
+                  <View style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: '#FEF3C7', alignItems: 'center', justifyContent: 'center' }}>
+                    <Award size={15} color="#D97706" />
+                  </View>
+                  <Text style={{ flex: 1, fontSize: 10.5, fontWeight: '800', color: colors.text, lineHeight: 15 }} numberOfLines={2}>
+                    {tr(language, `تحليل أداء المنتجات (${productPerfRows.length})`, `Product Perf (${productPerfRows.length})`)}
+                  </Text>
+                </View>
+                <Pressable
+                  disabled={exportingPerfPdf}
+                  onPress={async (e) => {
+                    e.stopPropagation();
+                    if (!settings) return;
+                    if (productPerfRows.length === 0) {
+                      Alert.alert(tr(language, 'تنبيه', 'Notice'), tr(language, `لا توجد مبيعات في ${periodLabel}.`, `No sales in ${periodLabel}.`));
+                      return;
+                    }
+                    setExportingPerfPdf(true);
+                    try {
+                      await exportProductPerformanceAsPdf({
+                        rows: productPerfRows,
+                        periodLabel,
+                        sortLabel: tr(language, 'أكثر هامش ربح', 'Highest Margin'),
+                        settings,
+                      });
+                    } catch {
+                      Alert.alert(tr(language, 'خطأ', 'Error'), tr(language, 'تعذر تصدير تقرير أداء المنتجات PDF.', 'Could not export product performance PDF.'));
+                    } finally {
+                      setExportingPerfPdf(false);
+                    }
+                  }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 4,
+                    backgroundColor: '#F1F5F9',
+                    paddingVertical: 5,
+                    borderRadius: RADIUS.full,
+                  }}
+                >
+                  <FileText size={11} color="#334155" />
+                  <Text style={{ fontSize: 10, fontWeight: '800', color: '#334155' }}>
+                    {exportingPerfPdf ? '...' : '↓ PDF'}
+                  </Text>
+                </Pressable>
+              </Pressable>
+            </View>
+          </View>
 
           {/* تحليل أداء المنتجات — مطوي افتراضياً مع 4 فلاتر وتصدير PDF */}
           {(() => {
