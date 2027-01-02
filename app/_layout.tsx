@@ -2,6 +2,13 @@ import React, { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
+import {
+  Tajawal_500Medium,
+  Tajawal_700Bold,
+  Tajawal_800ExtraBold,
+  Tajawal_900Black,
+} from '@expo-google-fonts/tajawal';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppProvider, useApp } from '@/context/AppContext';
 import { OnboardingModal } from '@/components/OnboardingModal';
@@ -12,6 +19,12 @@ ensureRTL();
 
 function RootNavigator() {
   const { ready, error, colors, isDark, language } = useApp();
+  const [fontsLoaded, fontError] = useFonts({
+    Tajawal_500Medium,
+    Tajawal_700Bold,
+    Tajawal_800ExtraBold,
+    Tajawal_900Black,
+  });
 
   useEffect(() => {
     ensureRTL();

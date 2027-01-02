@@ -736,7 +736,7 @@ export default function CustomersScreen() {
                         style={{
                           color: sName ? '#E3C78A' : 'rgba(227,199,138,0.72)',
                           fontSize: 10.5,
-                          fontWeight: '700',
+                          fontFamily: 'Tajawal_700Bold',
                           textAlign: 'center',
                         }}
                         numberOfLines={1}
@@ -745,7 +745,7 @@ export default function CustomersScreen() {
                       </Text>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
                         <Gift size={11} color="rgba(227,199,138,0.85)" />
-                        <Text style={{ color: 'rgba(227,199,138,0.85)', fontSize: 9.5, fontWeight: '600' }}>
+                        <Text style={{ color: 'rgba(227,199,138,0.85)', fontSize: 9.5, fontFamily: 'Tajawal_500Medium' }}>
                           {tr(language, 'بطاقة هدايا', 'Gift Card')}
                         </Text>
                       </View>
@@ -763,17 +763,17 @@ export default function CustomersScreen() {
                         gap: 4,
                       }}
                     >
-                      <Text style={{ color: '#0E4439', fontSize: 12, fontWeight: '900' }}>
+                      <Text style={{ color: '#0E4439', fontSize: 12.5, fontFamily: 'Tajawal_900Black' }}>
                         ✦ {tr(language, 'قسيمة خصم', 'Discount Voucher')} ✦
                       </Text>
-                      <Text style={{ color: '#57534E', fontSize: 10, fontWeight: '600' }}>
+                      <Text style={{ color: '#57534E', fontSize: 10.5, fontFamily: 'Tajawal_500Medium' }}>
                         {tr(
                           language,
                           `مقدمة لـ: ${previewVoucher.customer.name}`,
                           `For: ${previewVoucher.customer.name}`
                         )}
                       </Text>
-                      <Text style={{ color: '#0E4439', fontSize: 20, fontWeight: '900' }}>
+                      <Text style={{ color: '#0E4439', fontSize: 21, fontFamily: 'Tajawal_900Black' }}>
                         {tr(
                           language,
                           `خصم ${formatMoney(previewVoucher.voucher.discountAmount, currency)} ${unitLabel}`,
@@ -791,11 +791,11 @@ export default function CustomersScreen() {
                           borderRadius: RADIUS.full,
                         }}
                       >
-                        <Text style={{ color: '#0E4439', fontSize: 10.5, fontWeight: '900' }}>
+                        <Text style={{ color: '#0E4439', fontSize: 10.5, fontFamily: 'Tajawal_800ExtraBold' }}>
                           {tr(language, 'رمز الكوبون:', 'Code:')} {previewVoucher.voucher.code}
                         </Text>
                       </View>
-                      <Text style={{ color: '#64748B', fontSize: 9.5, fontWeight: '700' }}>
+                      <Text style={{ color: '#64748B', fontSize: 9.5, fontFamily: 'Tajawal_700Bold' }}>
                         {tr(language, 'صالح حتى:', 'Valid until:')} {expDate}
                       </Text>
                     </View>

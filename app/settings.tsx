@@ -3,6 +3,7 @@ import {
   Alert,
   Image,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -13,12 +14,14 @@ import {
   View,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import * as WebBrowser from 'expo-web-browser';
 import { useRouter } from 'expo-router';
 import {
   Bell,
   ChevronLeft,
   Crown,
   Database,
+  FileText,
   Globe,
   ImagePlus,
   Link2,
@@ -1393,6 +1396,40 @@ export default function SettingsScreen() {
               ? tr(language, 'جاري الحفظ...', 'Saving...')
               : tr(language, 'حفظ الإعدادات', 'Save Settings')}
           </Text>
+        </Pressable>
+
+        {/* دليل استخدام رَأْس مَالَك (PDF) */}
+        <Pressable
+          onPress={async () => {
+            const url = 'https://moazelmahdy.github.io/rasmalak-app/rasmalak_brochure.pdf';
+            try {
+              await WebBrowser.openBrowserAsync(url, {
+                toolbarColor: '#0E4439',
+                controlsColor: '#E3C78A',
+              });
+            } catch {
+              await Linking.openURL(url).catch(() => {
+                Alert.alert(
+                  tr(language, 'تعذر فتح الملف', 'Could not open PDF'),
+                  tr(language, 'تأكد من الاتصال بالإنترنت وحاول مرة أخرى.', 'Check your internet connection and try again.')
+                );
+              });
+            }
+          }}
+          style={[cardStyle, styles.accountShortcut]}
+        >
+          <View style={[styles.accountIcon, { backgroundColor: '#E6F2EE' }]}>
+            <FileText size={20} color="#0E4439" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.cardTitle, { color: colors.text }]}>
+              {tr(language, 'دليل استخدام رَأْس مَالَك (PDF)', 'RasMalak User Guide (PDF)')}
+            </Text>
+            <Text style={[styles.accountSub, { color: colors.textMuted }]}>
+              {tr(language, 'بروشور مصوّر من 7 صفحات — افتحه واحفظه أو شاركه', '7-page illustrated brochure — view, save & share')}
+            </Text>
+          </View>
+          <ChevronLeft size={18} color={colors.textMuted} />
         </Pressable>
 
         {/* أدوات تجربة سريعة */}
