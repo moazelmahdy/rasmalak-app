@@ -1989,48 +1989,57 @@
             </div>
           </div>
 
-          <!-- Loyalty Program Card -->
+          <!-- Loyalty Program Card — Simple Auto-Calculated Cashback % -->
           <div class="rm-card rounded-2xl p-4 space-y-3">
             <div>
-              <h2 class="text-sm font-extrabold">⭐ ${L('برنامج نقاط الولاء والفاوتشر', 'Loyalty Points & Vouchers')}</h2>
-              <p class="text-xs mt-0.5" style="color:var(--rm-muted)">${L('اختياري: شغّله لو حابب تكافئ عملاءك بنقاط تتحول لفاوتشر خصم.', 'Optional: reward customers with points redeemable for vouchers.')}</p>
+              <h2 class="text-sm font-extrabold">⭐ ${L('مكافآت العملاء (كاش باك / خصم)', 'Customer Rewards (Cashback)')}</h2>
+              <p class="text-xs mt-0.5" style="color:var(--rm-muted)">${L('اختياري: اختار نسبة واحدة والتطبيق يحسب كل حاجة لوحده.', 'Optional: pick one percentage and the app calculates everything automatically.')}</p>
             </div>
             <div class="grid grid-cols-2 gap-2">
-              <button type="button" onclick="state.settings.loyaltyEnabled=true;ui.loyaltyEditing=true;render();showToast(L('تم تشغيل برنامج الولاء','Loyalty enabled'))" class="py-2 rounded-xl text-xs font-extrabold border" style="${s.loyaltyEnabled ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${L('تشغيل', 'On')}</button>
-              <button type="button" onclick="state.settings.loyaltyEnabled=false;ui.loyaltyEditing=false;render();showToast(L('تم إيقاف برنامج الولاء','Loyalty disabled'))" class="py-2 rounded-xl text-xs font-extrabold border" style="${!s.loyaltyEnabled ? 'background:var(--rm-danger-bg);color:var(--rm-danger);border-color:var(--rm-danger)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${L('إيقاف', 'Off')}</button>
+              <button type="button" onclick="state.settings.loyaltyEnabled=true;ui.loyaltyEditing=true;render();showToast(L('تم تشغيل مكافآت العملاء','Rewards enabled'))" class="py-2 rounded-xl text-xs font-extrabold border" style="${s.loyaltyEnabled ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${L('تشغيل', 'On')}</button>
+              <button type="button" onclick="state.settings.loyaltyEnabled=false;ui.loyaltyEditing=false;render();showToast(L('تم إيقاف مكافآت العملاء','Rewards disabled'))" class="py-2 rounded-xl text-xs font-extrabold border" style="${!s.loyaltyEnabled ? 'background:var(--rm-danger-bg);color:var(--rm-danger);border-color:var(--rm-danger)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${L('إيقاف', 'Off')}</button>
             </div>
-            ${s.loyaltyEnabled ? (ui.loyaltyEditing ? `
-              <div class="space-y-2.5 pt-2 border-t" style="border-color:var(--rm-border)">
-                <div>
-                  <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('كل كام مبلغ مشتريات = 1 نقطة؟', 'Spend per 1 point')}</label>
-                  <input type="number" min="1" value="${s.loyaltyEarnAmount}" oninput="state.settings.loyaltyEarnAmount=Math.max(1,parseNum(this.value)||10)" class="rm-input w-full rounded-xl px-3 py-2 outline-none" />
-                </div>
-                <div class="grid grid-cols-2 gap-2">
+            ${s.loyaltyEnabled ? (() => {
+              const effPct = (s.loyaltyEarnAmount > 0 && s.loyaltyRedeemPoints > 0 && s.loyaltyRedeemValue > 0)
+                ? Math.round((s.loyaltyRedeemValue / (s.loyaltyEarnAmount * s.loyaltyRedeemPoints)) * 1000) / 10
+                : 5;
+              const pct = (effPct >= 0.5 && effPct <= 50) ? effPct : 5;
+              const sampleReward = Math.round(1000 * pct / 100);
+              const vDays = s.loyaltyVoucherDays || 30;
+              return ui.loyaltyEditing ? `
+                <div class="space-y-3 pt-2 border-t" style="border-color:var(--rm-border)">
                   <div>
-                    <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('كل كم نقطة؟', 'Points to redeem')}</label>
-                    <input type="number" min="1" value="${s.loyaltyRedeemPoints}" oninput="state.settings.loyaltyRedeemPoints=Math.max(1,Math.floor(parseNum(this.value)||100))" class="rm-input w-full rounded-xl px-3 py-2 outline-none" />
+                    <label class="text-xs font-bold block mb-1.5" style="color:var(--rm-text-sec)">${L('نسبة المكافأة من كل طلب', 'Reward % per order')}</label>
+                    <div class="grid grid-cols-3 gap-2 mb-2">
+                      ${[2, 5, 10].map(p => `<button type="button" onclick="state.settings.loyaltyRedeemPoints=100;state.settings.loyaltyRedeemValue=100;state.settings.loyaltyEarnAmount=Number((100/${p}).toFixed(2));render()" class="py-2 rounded-xl text-xs font-extrabold border" style="${pct === p ? 'background:#0E4439;color:#FFFFFF;border-color:#0E4439' : 'background:var(--rm-well);color:var(--rm-text);border-color:var(--rm-border)'}">${p}%</button>`).join('')}
+                    </div>
+                    <div class="relative">
+                      <input type="number" min="1" max="50" step="0.5" placeholder="${L('أو اكتب نسبة تانية (مثلاً 3)', 'Or enter custom % (e.g. 3)')}" value="${[2,5,10].includes(pct) ? '' : pct}" oninput="const v=Math.min(50,Math.max(0.5,parseNum(this.value)||0));if(v>0){state.settings.loyaltyRedeemPoints=100;state.settings.loyaltyRedeemValue=100;state.settings.loyaltyEarnAmount=Number((100/v).toFixed(2));const ex=document.getElementById('loyaltyLiveEx');if(ex)ex.textContent=Math.round(1000*v/100);}" class="rm-input w-full rounded-xl px-3 py-2 outline-none pl-8" />
+                      <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-extrabold" style="color:var(--rm-muted)">%</span>
+                    </div>
                   </div>
                   <div>
-                    <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('تعمل كم فلوس؟', 'Voucher value')}</label>
-                    <input type="number" min="1" value="${s.loyaltyRedeemValue}" oninput="state.settings.loyaltyRedeemValue=Math.max(1,parseNum(this.value)||20)" class="rm-input w-full rounded-xl px-3 py-2 outline-none" />
+                    <label class="text-xs font-bold block mb-1.5" style="color:var(--rm-text-sec)">${L('صلاحية قسيمة الخصم', 'Discount voucher validity')}</label>
+                    <div class="grid grid-cols-4 gap-1.5">
+                      ${[15, 30, 60, 90].map(d => `<button type="button" onclick="state.settings.loyaltyVoucherDays=${d};render()" class="py-1.5 rounded-xl text-xs font-extrabold border" style="${vDays === d ? 'background:#0E4439;color:#FFFFFF;border-color:#0E4439' : 'background:var(--rm-well);color:var(--rm-text);border-color:var(--rm-border)'}">${d} ${L('يوم', 'd')}</button>`).join('')}
+                    </div>
+                  </div>
+                  <div class="rounded-xl p-3 border" style="background:#E6F4F1;border-color:#A7F3D0">
+                    <div class="text-[11.5px] font-extrabold mb-0.5" style="color:#0E4439">${L('✓ التطبيق هيحسبها تلقائي:', '✓ Auto-calculated example:')}</div>
+                    <div class="text-xs font-bold leading-relaxed" style="color:#0E4439">${L(`العميل لما يشتري بـ <strong>1,000</strong> ياخد رصيد خصم <strong id="loyaltyLiveEx">${sampleReward}</strong> لطلبه الجاي (صالح <strong>${vDays}</strong> يوم).`, `When a customer spends <strong>1,000</strong>, they earn <strong id="loyaltyLiveEx">${sampleReward}</strong> off their next order (valid <strong>${vDays}</strong> days).`)}</div>
                   </div>
                 </div>
-                <div>
-                  <label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('مدة صلاحية الفاوتشر (بالأيام)', 'Voucher validity (days)')}</label>
-                  <input type="number" min="1" value="${s.loyaltyVoucherDays}" oninput="state.settings.loyaltyVoucherDays=Math.max(1,Math.floor(parseNum(this.value)||30))" class="rm-input w-full rounded-xl px-3 py-2 outline-none" />
+              ` : `
+                <div class="rounded-xl p-3 border space-y-1.5" style="background:var(--rm-primary-soft);border-color:var(--rm-primary-light)">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold" style="color:var(--rm-primary)">${L('✓ المكافآت مفعّلة تلقائياً', '✓ Rewards active')}</span>
+                    <button type="button" onclick="ui.loyaltyEditing=true;render()" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold border" style="background:var(--rm-card);color:var(--rm-primary);border-color:var(--rm-primary-light)">${L('✏️ تعديل', '✏️ Edit')}</button>
+                  </div>
+                  <div class="text-xs font-bold">${L(`• نسبة المكافأة: ${pct}% (كل 1,000 = ${sampleReward} خصم)`, `• Reward rate: ${pct}% (every 1,000 = ${sampleReward} off)`)}</div>
+                  <div class="text-xs font-bold">${L(`• صلاحية قسيمة الخصم: ${vDays} يوم`, `• Voucher validity: ${vDays} days`)}</div>
                 </div>
-              </div>
-            ` : `
-              <div class="rounded-xl p-3 border space-y-1.5" style="background:var(--rm-primary-soft);border-color:var(--rm-primary-light)">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-extrabold" style="color:var(--rm-primary)">${L('✓ الإعدادات مثبتة ومفعّلة', '✓ Settings active')}</span>
-                  <button type="button" onclick="ui.loyaltyEditing=true;render()" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold border" style="background:var(--rm-card);color:var(--rm-primary);border-color:var(--rm-primary-light)">${L('✏️ تعديل', '✏️ Edit')}</button>
-                </div>
-                <div class="text-xs font-bold">${L(`• كل ${fmtMoney(s.loyaltyEarnAmount)} مشتريات = 1 نقطة`, `• Every ${fmtMoney(s.loyaltyEarnAmount)} spent = 1 pt`)}</div>
-                <div class="text-xs font-bold">${L(`• كل ${s.loyaltyRedeemPoints} نقطة = ${fmtMoney(s.loyaltyRedeemValue)} خصم`, `• Every ${s.loyaltyRedeemPoints} pts = ${fmtMoney(s.loyaltyRedeemValue)} off`)}</div>
-                <div class="text-xs font-bold">${L(`• مدة صلاحية الفاوتشر: ${s.loyaltyVoucherDays} يوم`, `• Voucher validity: ${s.loyaltyVoucherDays} days`)}</div>
-              </div>
-            `) : ''}
+              `;
+            })() : ''}
           </div>
 
           <!-- Return & Refund Policy Card -->

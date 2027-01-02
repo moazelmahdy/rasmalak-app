@@ -76,14 +76,25 @@ export default function SettingsScreen() {
   );
   const [policyEditing, setPolicyEditing] = useState(false);
   const [loyaltyEnabled, setLoyaltyEnabled] = useState(Boolean(settings?.loyaltyEnabled));
+  const initialLoyaltyPct = (() => {
+    const earn = settings?.loyaltyEarnAmount ?? 20;
+    const pts = settings?.loyaltyRedeemPoints ?? 100;
+    const val = settings?.loyaltyRedeemValue ?? 100;
+    if (earn > 0 && pts > 0 && val > 0) {
+      const calc = Math.round((val / (earn * pts)) * 1000) / 10;
+      if (calc >= 0.5 && calc <= 50) return String(calc);
+    }
+    return '5';
+  })();
+  const [loyaltyRewardPct, setLoyaltyRewardPct] = useState(initialLoyaltyPct);
   const [loyaltyEarnAmount, setLoyaltyEarnAmount] = useState(
-    String(settings?.loyaltyEarnAmount ?? 10)
+    String(settings?.loyaltyEarnAmount ?? 20)
   );
   const [loyaltyRedeemPoints, setLoyaltyRedeemPoints] = useState(
     String(settings?.loyaltyRedeemPoints ?? 100)
   );
   const [loyaltyRedeemValue, setLoyaltyRedeemValue] = useState(
-    String(settings?.loyaltyRedeemValue ?? 20)
+    String(settings?.loyaltyRedeemValue ?? 100)
   );
   const [loyaltyVoucherDays, setLoyaltyVoucherDays] = useState(
     String(settings?.loyaltyVoucherDays ?? 30)
@@ -933,17 +944,17 @@ export default function SettingsScreen() {
           </View>
         </View>
 
-        {/* برنامج نقاط الولاء والفاوتشر (اختياري) */}
+        {/* مكافآت العملاء (كاش باك / خصم تلقائي) */}
         <View style={cardStyle}>
           <View style={{ gap: 6 }}>
             <Text style={[styles.cardTitle, { color: colors.text }]}>
-              {tr(language, '⭐ برنامج نقاط الولاء والفاوتشر', '⭐ Loyalty Points & Vouchers')}
+              {tr(language, '⭐ مكافآت العملاء (كاش باك / خصم)', '⭐ Customer Rewards (Cashback)')}
             </Text>
             <Text style={[styles.helperText, { color: colors.textMuted }]}>
               {tr(
                 language,
-                'اختياري: شغّله لو حابب تكافئ عملاءك بنقاط تتحول لفاوتشر خصم.',
-                'Optional: enable to reward customers with points redeemable for discount vouchers.'
+                'اختياري: اختار نسبة واحدة والتطبيق يحسب كل حاجة لوحده.',
+                'Optional: pick one percentage and the app calculates everything automatically.'
               )}
             </Text>
           </View>
@@ -996,64 +1007,116 @@ export default function SettingsScreen() {
             </Pressable>
           </View>
 
-          {loyaltyEnabled ? (
-            loyaltyEditing ? (
-              <View style={{ gap: 10, paddingTop: 6 }}>
+          {loyaltyEnabled ? (() => {
+            const pctNum = Math.min(50, Math.max(0.5, parseAmount(loyaltyRewardPct) || 5));
+            const sampleReward = Math.round((1000 * pctNum) / 100);
+            const vDays = Math.max(1, Math.floor(parseAmount(loyaltyVoucherDays) || 30));
+            const applyPct = (val: number) => {
+              const clamped = Math.min(50, Math.max(0.5, val));
+              setLoyaltyRewardPct(String(clamped));
+              setLoyaltyRedeemPoints('100');
+              setLoyaltyRedeemValue('100');
+              setLoyaltyEarnAmount(String(Number((100 / clamped).toFixed(2))));
+            };
+            return loyaltyEditing ? (
+              <View style={{ gap: 12, paddingTop: 6 }}>
                 <View style={styles.field}>
                   <Text style={[styles.label, { color: colors.textSecondary }]}>
-                    {tr(language, 'كل كام مبلغ مشتريات = 1 نقطة؟', 'Spend per 1 point')}
+                    {tr(language, 'نسبة المكافأة من كل طلب', 'Reward % per order')}
                   </Text>
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    {[2, 5, 10].map((p) => {
+                      const active = pctNum === p;
+                      return (
+                        <Pressable
+                          key={p}
+                          onPress={() => applyPct(p)}
+                          style={{
+                            flex: 1,
+                            paddingVertical: 10,
+                            borderRadius: RADIUS.md,
+                            borderWidth: 1,
+                            alignItems: 'center',
+                            backgroundColor: active ? '#0E4439' : colors.surfaceAlt,
+                            borderColor: active ? '#0E4439' : colors.border,
+                          }}
+                        >
+                          <Text style={{ fontSize: 13, fontWeight: '800', color: active ? '#FFFFFF' : colors.text }}>
+                            {p}%
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
                   <TextInput
-                    value={loyaltyEarnAmount}
-                    onChangeText={setLoyaltyEarnAmount}
+                    value={[2, 5, 10].includes(pctNum) ? '' : loyaltyRewardPct}
+                    onChangeText={(txt) => {
+                      setLoyaltyRewardPct(txt);
+                      const v = parseAmount(txt);
+                      if (v > 0) {
+                        const clamped = Math.min(50, Math.max(0.5, v));
+                        setLoyaltyRedeemPoints('100');
+                        setLoyaltyRedeemValue('100');
+                        setLoyaltyEarnAmount(String(Number((100 / clamped).toFixed(2))));
+                      }
+                    }}
                     keyboardType="decimal-pad"
-                    placeholder="10"
+                    placeholder={tr(language, 'أو اكتب نسبة تانية (مثلاً 3)', 'Or enter custom % (e.g. 3)')}
                     placeholderTextColor={colors.textMuted}
-                    style={inputStyle}
+                    style={[inputStyle, { marginTop: 6 }]}
                   />
-                </View>
-
-                <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <View style={[styles.field, { flex: 1 }]}>
-                    <Text style={[styles.label, { color: colors.textSecondary }]}>
-                      {tr(language, 'كل كم نقطة؟', 'Points to redeem')}
-                    </Text>
-                    <TextInput
-                      value={loyaltyRedeemPoints}
-                      onChangeText={setLoyaltyRedeemPoints}
-                      keyboardType="number-pad"
-                      placeholder="100"
-                      placeholderTextColor={colors.textMuted}
-                      style={inputStyle}
-                    />
-                  </View>
-                  <View style={[styles.field, { flex: 1 }]}>
-                    <Text style={[styles.label, { color: colors.textSecondary }]}>
-                      {tr(language, 'تعمل كم فلوس؟', 'Voucher value')}
-                    </Text>
-                    <TextInput
-                      value={loyaltyRedeemValue}
-                      onChangeText={setLoyaltyRedeemValue}
-                      keyboardType="decimal-pad"
-                      placeholder="20"
-                      placeholderTextColor={colors.textMuted}
-                      style={inputStyle}
-                    />
-                  </View>
                 </View>
 
                 <View style={styles.field}>
                   <Text style={[styles.label, { color: colors.textSecondary }]}>
-                    {tr(language, 'مدة صلاحية الفاوتشر (بالأيام)', 'Voucher validity (days)')}
+                    {tr(language, 'صلاحية قسيمة الخصم', 'Discount voucher validity')}
                   </Text>
-                  <TextInput
-                    value={loyaltyVoucherDays}
-                    onChangeText={setLoyaltyVoucherDays}
-                    keyboardType="number-pad"
-                    placeholder="30"
-                    placeholderTextColor={colors.textMuted}
-                    style={inputStyle}
-                  />
+                  <View style={{ flexDirection: 'row', gap: 6 }}>
+                    {[15, 30, 60, 90].map((d) => {
+                      const active = vDays === d;
+                      return (
+                        <Pressable
+                          key={d}
+                          onPress={() => setLoyaltyVoucherDays(String(d))}
+                          style={{
+                            flex: 1,
+                            paddingVertical: 8,
+                            borderRadius: RADIUS.md,
+                            borderWidth: 1,
+                            alignItems: 'center',
+                            backgroundColor: active ? '#0E4439' : colors.surfaceAlt,
+                            borderColor: active ? '#0E4439' : colors.border,
+                          }}
+                        >
+                          <Text style={{ fontSize: 12, fontWeight: '800', color: active ? '#FFFFFF' : colors.text }}>
+                            {d} {tr(language, 'يوم', 'd')}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+
+                <View
+                  style={{
+                    borderRadius: RADIUS.md,
+                    borderWidth: 1,
+                    borderColor: '#A7F3D0',
+                    backgroundColor: '#E6F4F1',
+                    padding: 12,
+                    gap: 4,
+                  }}
+                >
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: '#0E4439' }}>
+                    {tr(language, '✓ التطبيق هيحسبها تلقائي:', '✓ Auto-calculated example:')}
+                  </Text>
+                  <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#0E4439', lineHeight: 20 }}>
+                    {tr(
+                      language,
+                      `العميل لما يشتري بـ 1,000 ياخد رصيد خصم ${sampleReward} لطلبه الجاي (صالح ${vDays} يوم).`,
+                      `When a customer spends 1,000, they earn ${sampleReward} off their next order (valid ${vDays} days).`
+                    )}
+                  </Text>
                 </View>
               </View>
             ) : (
@@ -1069,7 +1132,7 @@ export default function SettingsScreen() {
               >
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary }}>
-                    {tr(language, '✓ الإعدادات مثبتة ومفعّلة', '✓ Settings active')}
+                    {tr(language, '✓ المكافآت مفعّلة تلقائياً', '✓ Rewards active')}
                   </Text>
                   <Pressable
                     onPress={() => setLoyaltyEditing(true)}
@@ -1090,27 +1153,20 @@ export default function SettingsScreen() {
                 <Text style={{ fontSize: 12, color: colors.text, fontWeight: '700' }}>
                   {tr(
                     language,
-                    `• كل ${loyaltyEarnAmount || 10} مشتريات = 1 نقطة`,
-                    `• Every ${loyaltyEarnAmount || 10} spent = 1 point`
+                    `• نسبة المكافأة: ${pctNum}% (كل 1,000 = ${sampleReward} خصم)`,
+                    `• Reward rate: ${pctNum}% (every 1,000 = ${sampleReward} off)`
                   )}
                 </Text>
                 <Text style={{ fontSize: 12, color: colors.text, fontWeight: '700' }}>
                   {tr(
                     language,
-                    `• كل ${loyaltyRedeemPoints || 100} نقطة = ${loyaltyRedeemValue || 20} خصم`,
-                    `• Every ${loyaltyRedeemPoints || 100} points = ${loyaltyRedeemValue || 20} discount`
-                  )}
-                </Text>
-                <Text style={{ fontSize: 12, color: colors.text, fontWeight: '700' }}>
-                  {tr(
-                    language,
-                    `• مدة صلاحية الفاوتشر: ${loyaltyVoucherDays || 30} يوم`,
-                    `• Voucher validity: ${loyaltyVoucherDays || 30} days`
+                    `• صلاحية قسيمة الخصم: ${vDays} يوم`,
+                    `• Voucher validity: ${vDays} days`
                   )}
                 </Text>
               </View>
-            )
-          ) : null}
+            );
+          })() : null}
         </View>
 
         {/* التنبيهات والإشعارات */}
