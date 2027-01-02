@@ -374,6 +374,9 @@
         try { window.name = 'RM_STATE:' + json; } catch {}
       } catch {}
     }
+    function saveState() {
+      savePreviewState();
+    }
 
     let state = loadSavedState();
     const nowDate = new Date();
