@@ -2058,18 +2058,9 @@
               <button type="button" onclick="state.settings.returnPolicyEnabled=false;ui.policyEditing=false;render();showToast(L('تم إيقاف ظهور السياسة في الفواتير','Policy hidden'))" class="py-2 rounded-xl text-xs font-extrabold border" style="${s.returnPolicyEnabled === false ? 'background:var(--rm-danger-bg);color:var(--rm-danger);border-color:var(--rm-danger)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${L('إيقاف', 'Off')}</button>
             </div>
             ${s.returnPolicyEnabled !== false ? (ui.policyEditing ? `
-              <div class="space-y-2 pt-2 border-t" style="border-color:var(--rm-border)">
-                <div class="flex flex-wrap gap-1.5">
-                  ${[
-                    [L('مسترد بالكامل', 'Full Refund'), L('مسترد بالكامل خلال 3 أيام بشرط بقاء المنتج بحالته الأصلية.', 'Full refund within 3 days in original condition.')],
-                    [L('مسترد خلال 7 أيام', '7-Day Refund'), L('الاسترجاع والاسترداد متاح خلال 7 أيام من الاستلام.', 'Returns accepted within 7 days of delivery.')],
-                    [L('مسترد خلال 14 يوم', '14-Day Refund'), L('الاسترجاع والاسترداد متاح خلال 14 يوم من الاستلام.', 'Returns accepted within 14 days of delivery.')],
-                    [L('استبدال فقط', 'Exchange Only'), L('الاستبدال فقط خلال 3 أيام من الاستلام بدون استرداد نقدي.', 'Exchange only within 3 days; no cash refunds.')],
-                    [L('غير مسترد', 'Non-refundable'), L('الطلبات المؤكدة غير قابلة للاسترداد أو الاستبدال.', 'Confirmed orders are non-refundable.')],
-                    [L('العربون غير مسترد', 'Deposit Non-refundable'), L('العربون غير مسترد في حالة إلغاء الطلب من العميل.', 'Deposit is non-refundable upon cancellation.')],
-                  ].map(([lbl, txt]) => `<button type="button" onclick="state.settings.returnPolicy='${txt}';render()" class="px-2.5 py-1 rounded-full text-[11px] font-bold border" style="${(s.returnPolicy || '').trim() === txt ? 'background:var(--rm-primary);color:#FFFFFF;border-color:var(--rm-primary)' : 'background:var(--rm-well);color:var(--rm-text-sec);border-color:var(--rm-border)'}">${lbl}</button>`).join('')}
-                </div>
-                <textarea id="setReturnPolicy" rows="2" oninput="state.settings.returnPolicy=this.value" placeholder="${L('اكتب سياسة الإلغاء والاسترداد الخاصة بمتجرك...', 'Write your return & refund policy...')}" class="rm-input w-full rounded-xl px-3 py-2 outline-none text-xs">${esc(s.returnPolicy || '')}</textarea>
+              <div class="space-y-2.5 pt-2 border-t" style="border-color:var(--rm-border)">
+                <textarea id="setReturnPolicy" rows="3" oninput="state.settings.returnPolicy=this.value" placeholder="${L('اكتب سياسة الإلغاء والاستبدال والاسترداد الخاصة بمتجرك...', 'Write your return & refund policy...')}" class="rm-input w-full rounded-xl px-3 py-2 outline-none text-xs">${esc(s.returnPolicy || '')}</textarea>
+                <button type="button" onclick="ui.policyEditing=false;saveSettingsForm()" class="w-full py-2.5 rounded-xl text-white text-xs font-extrabold" style="background:#0E4439">${L('حفظ التعديلات', 'Save Changes')}</button>
               </div>
             ` : `
               <div class="rounded-xl p-3 border space-y-1.5" style="background:var(--rm-primary-soft);border-color:var(--rm-primary-light)">

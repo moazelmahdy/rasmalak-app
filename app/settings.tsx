@@ -623,85 +623,7 @@ export default function SettingsScreen() {
 
             {returnPolicyEnabled ? (
               policyEditing ? (
-                <View style={{ gap: 8 }}>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 2 }}>
-                    {[
-                      {
-                        label: tr(language, 'مسترد بالكامل', 'Full Refund'),
-                        text: tr(
-                          language,
-                          'مسترد بالكامل خلال 3 أيام بشرط بقاء المنتج بحالته الأصلية.',
-                          'Full refund within 3 days in original condition.'
-                        ),
-                      },
-                      {
-                        label: tr(language, 'مسترد خلال 7 أيام', '7-Day Refund'),
-                        text: tr(
-                          language,
-                          'الاسترجاع والاسترداد متاح خلال 7 أيام من الاستلام.',
-                          'Returns and refunds accepted within 7 days of delivery.'
-                        ),
-                      },
-                      {
-                        label: tr(language, 'مسترد خلال 14 يوم', '14-Day Refund'),
-                        text: tr(
-                          language,
-                          'الاسترجاع والاسترداد متاح خلال 14 يوم من الاستلام.',
-                          'Returns and refunds accepted within 14 days of delivery.'
-                        ),
-                      },
-                      {
-                        label: tr(language, 'استبدال فقط', 'Exchange Only'),
-                        text: tr(
-                          language,
-                          'الاستبدال فقط خلال 3 أيام من الاستلام بدون استرداد نقدي.',
-                          'Exchange only within 3 days of delivery; no cash refunds.'
-                        ),
-                      },
-                      {
-                        label: tr(language, 'غير مسترد', 'Non-refundable'),
-                        text: tr(
-                          language,
-                          'الطلبات المؤكدة غير قابلة للاسترداد أو الاستبدال.',
-                          'Confirmed orders are non-refundable and non-exchangeable.'
-                        ),
-                      },
-                      {
-                        label: tr(language, 'العربون غير مسترد', 'Deposit Non-refundable'),
-                        text: tr(
-                          language,
-                          'العربون غير مسترد في حالة إلغاء الطلب من العميل.',
-                          'Deposit is non-refundable if cancelled by the customer.'
-                        ),
-                      },
-                    ].map((preset) => {
-                      const active = returnPolicy.trim() === preset.text;
-                      return (
-                        <Pressable
-                          key={preset.label}
-                          onPress={() => setReturnPolicy(preset.text)}
-                          style={{
-                            paddingHorizontal: 10,
-                            paddingVertical: 5,
-                            borderRadius: RADIUS.full,
-                            backgroundColor: active ? colors.primary : colors.surfaceAlt,
-                            borderWidth: 1,
-                            borderColor: active ? colors.primary : colors.border,
-                          }}
-                        >
-                          <Text
-                            style={{
-                              fontSize: 11,
-                              fontWeight: '700',
-                              color: active ? colors.textInverse : colors.textSecondary,
-                            }}
-                          >
-                            {preset.label}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </ScrollView>
+                <View style={{ gap: 10 }}>
                   <TextInput
                     value={returnPolicy}
                     onChangeText={setReturnPolicy}
@@ -709,12 +631,31 @@ export default function SettingsScreen() {
                     numberOfLines={3}
                     placeholder={tr(
                       language,
-                      'اكتب سياسة الإلغاء والاسترداد الخاصة بمتجرك...',
+                      'اكتب سياسة الإلغاء والاستبدال والاسترداد الخاصة بمتجرك...',
                       'Write your store return & refund policy...'
                     )}
                     placeholderTextColor={colors.textMuted}
                     style={[inputStyle, { minHeight: 74, textAlignVertical: 'top' }]}
                   />
+                  <Pressable
+                    onPress={async () => {
+                      await saveSettings({
+                        returnPolicyEnabled: true,
+                        returnPolicy: returnPolicy.trim(),
+                      });
+                      setPolicyEditing(false);
+                    }}
+                    style={{
+                      paddingVertical: 11,
+                      borderRadius: RADIUS.md,
+                      backgroundColor: '#0E4439',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#FFFFFF' }}>
+                      {tr(language, 'حفظ التعديلات', 'Save Changes')}
+                    </Text>
+                  </Pressable>
                 </View>
               ) : (
                 <View
