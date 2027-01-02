@@ -15,11 +15,13 @@ import { useRouter } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import {
   Award,
+  Banknote,
   BarChart2,
   Calendar,
   ChevronDown,
   ChevronLeft,
   ChevronUp,
+  Clock,
   Eye,
   EyeOff,
   FileText,
@@ -793,7 +795,7 @@ export default function ProfitsScreen() {
             </Pressable>
           ) : null}
 
-          {/* كارت إجمالي راس مالك مع شريط توزيع ملوّن */}
+          {/* كارت إجمالي راس مالك مع نسب مئوية وشريط توزيع وأيقونات */}
           {(() => {
             const cashV = Math.max(0, capital?.netCash ?? 0);
             const stockV = Math.max(0, capital?.inventoryCostValue ?? 0);
@@ -803,24 +805,67 @@ export default function ProfitsScreen() {
             const stockPct = (stockV / sumBar) * 100;
             const creditPct = (creditV / sumBar) * 100;
             return (
-              <View style={[cardStyle, { gap: 12 }]}>
+              <View style={[cardStyle, { gap: 14, borderRadius: 22 }]}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                  <View style={styles.cardTitleRow}>
-                    <Wallet size={18} color="#0E4439" />
-                    <Text style={[styles.cardTitle, { color: colors.text }]}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <View
+                      style={{
+                        width: 36,
+                        height: 36,
+                        borderRadius: 18,
+                        backgroundColor: '#ECFDF5',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Wallet size={18} color="#059669" />
+                    </View>
+                    <Text style={[styles.cardTitle, { fontSize: 16, fontWeight: '900', color: colors.text }]}>
                       {tr(language, 'إجمالي راس مالك', 'Total Capital')}
                     </Text>
                   </View>
-                  <Text style={{ fontSize: 19, fontWeight: '900', color: colors.text }}>
+                  <Text style={{ fontSize: 22, fontWeight: '900', color: '#0E4439' }}>
                     {fmtPriv(capital?.totalCapital ?? 0)}
                   </Text>
                 </View>
 
-                {/* شريط توزيع رأس المال */}
-                <View style={{ height: 10, borderRadius: 99, overflow: 'hidden', flexDirection: 'row', backgroundColor: '#F1F5F9' }}>
-                  {cashV > 0 ? <View style={{ width: `${cashPct}%`, backgroundColor: '#10B981' }} /> : null}
-                  {stockV > 0 ? <View style={{ width: `${stockPct}%`, backgroundColor: '#A855F7' }} /> : null}
-                  {creditV > 0 ? <View style={{ width: `${creditPct}%`, backgroundColor: '#F59E0B' }} /> : null}
+                {/* نسب مئوية فوق شريط توزيع رأس المال */}
+                <View style={{ gap: 6 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                    {cashV > 0 ? (
+                      <View style={{ width: `${cashPct}%`, alignItems: 'center' }}>
+                        <View style={{ backgroundColor: '#ECFDF5', borderRadius: 99, paddingHorizontal: 6, paddingVertical: 2 }}>
+                          <Text style={{ fontSize: 10, fontWeight: '800', color: '#047857' }} numberOfLines={1}>
+                            {cashPct.toFixed(1)}%
+                          </Text>
+                        </View>
+                      </View>
+                    ) : null}
+                    {stockV > 0 ? (
+                      <View style={{ width: `${stockPct}%`, alignItems: 'center' }}>
+                        <View style={{ backgroundColor: '#F3E8FF', borderRadius: 99, paddingHorizontal: 6, paddingVertical: 2 }}>
+                          <Text style={{ fontSize: 10, fontWeight: '800', color: '#7E22CE' }} numberOfLines={1}>
+                            {stockPct.toFixed(1)}%
+                          </Text>
+                        </View>
+                      </View>
+                    ) : null}
+                    {creditV > 0 ? (
+                      <View style={{ width: `${creditPct}%`, alignItems: 'center' }}>
+                        <View style={{ backgroundColor: '#FEF3C7', borderRadius: 99, paddingHorizontal: 6, paddingVertical: 2 }}>
+                          <Text style={{ fontSize: 10, fontWeight: '800', color: '#B45309' }} numberOfLines={1}>
+                            {creditPct.toFixed(1)}%
+                          </Text>
+                        </View>
+                      </View>
+                    ) : null}
+                  </View>
+
+                  <View style={{ height: 10, flexDirection: 'row', gap: 3 }}>
+                    {cashV > 0 ? <View style={{ flex: cashPct, borderRadius: 99, backgroundColor: '#10B981' }} /> : null}
+                    {stockV > 0 ? <View style={{ flex: stockPct, borderRadius: 99, backgroundColor: '#8B5CF6' }} /> : null}
+                    {creditV > 0 ? <View style={{ flex: creditPct, borderRadius: 99, backgroundColor: '#F59E0B' }} /> : null}
+                  </View>
                 </View>
 
                 <View style={styles.capitalGrid}>
@@ -831,29 +876,36 @@ export default function ProfitsScreen() {
                     }}
                     style={[
                       styles.capitalBox,
-                      { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' },
+                      { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0', borderRadius: 16, gap: 8 },
                     ]}
                   >
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-                      <Text style={[styles.capitalBoxLabel, { color: '#047857', fontWeight: '800' }]}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, width: '100%' }}>
+                      <View style={{ width: 24, height: 24, borderRadius: 8, backgroundColor: '#D1FAE5', alignItems: 'center', justifyContent: 'center' }}>
+                        <Banknote size={14} color="#059669" />
+                      </View>
+                      <Text style={[styles.capitalBoxLabel, { color: '#047857', fontWeight: '800', flexShrink: 1 }]} numberOfLines={1}>
                         {tr(language, 'صافي الكاش', 'Net Cash')}
                       </Text>
-                      <Text style={{ fontSize: 11, color: '#047857' }}>✎</Text>
                     </View>
-                    <Text style={[styles.capitalBoxVal, { color: '#065F46' }]}>
+                    <Text style={[styles.capitalBoxVal, { fontSize: 14.5, color: '#065F46' }]}>
                       {fmtPriv(capital?.netCash ?? 0)}
                     </Text>
                   </Pressable>
                   <View
                     style={[
                       styles.capitalBox,
-                      { backgroundColor: '#FAF5FF', borderColor: '#E9D5FF' },
+                      { backgroundColor: '#FAF5FF', borderColor: '#E9D5FF', borderRadius: 16, gap: 8 },
                     ]}
                   >
-                    <Text style={[styles.capitalBoxLabel, { color: '#7E22CE', fontWeight: '800' }]}>
-                      {tr(language, 'مخزون بالتكلفة', 'Stock Value')}
-                    </Text>
-                    <Text style={[styles.capitalBoxVal, { color: '#6B21A8' }]}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, width: '100%' }}>
+                      <View style={{ width: 24, height: 24, borderRadius: 8, backgroundColor: '#F3E8FF', alignItems: 'center', justifyContent: 'center' }}>
+                        <Package size={14} color="#7E22CE" />
+                      </View>
+                      <Text style={[styles.capitalBoxLabel, { color: '#7E22CE', fontWeight: '800', flexShrink: 1 }]} numberOfLines={1}>
+                        {tr(language, 'مخزون بالتكلفة', 'Stock Value')}
+                      </Text>
+                    </View>
+                    <Text style={[styles.capitalBoxVal, { fontSize: 14.5, color: '#5B21B6' }]}>
                       {fmtPriv(capital?.inventoryCostValue ?? 0)}
                     </Text>
                   </View>
@@ -861,16 +913,21 @@ export default function ProfitsScreen() {
                     onPress={() => router.push({ pathname: '/(tabs)/orders', params: { filter: 'credit_deposit' } })}
                     style={[
                       styles.capitalBox,
-                      { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' },
+                      { backgroundColor: '#FFFBEB', borderColor: '#FDE68A', borderRadius: 16, gap: 8 },
                     ]}
                   >
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-                      <Text style={[styles.capitalBoxLabel, { color: '#B45309', fontWeight: '800' }]}>
-                        {tr(language, 'آجل عملاء', 'Credit Due')}
-                      </Text>
-                      <ChevronLeft size={12} color="#B45309" />
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: 4 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, flex: 1 }}>
+                        <View style={{ width: 24, height: 24, borderRadius: 8, backgroundColor: '#FEF3C7', alignItems: 'center', justifyContent: 'center' }}>
+                          <Clock size={14} color="#B45309" />
+                        </View>
+                        <Text style={[styles.capitalBoxLabel, { color: '#B45309', fontWeight: '800', flexShrink: 1 }]} numberOfLines={1}>
+                          {tr(language, 'آجل عملاء', 'Credit Due')}
+                        </Text>
+                      </View>
+                      <ChevronLeft size={13} color="#B45309" />
                     </View>
-                    <Text style={[styles.capitalBoxVal, { color: '#92400E' }]}>
+                    <Text style={[styles.capitalBoxVal, { fontSize: 14.5, color: '#92400E' }]}>
                       {fmtPriv(capital?.customerReceivables ?? 0)}
                     </Text>
                   </Pressable>
