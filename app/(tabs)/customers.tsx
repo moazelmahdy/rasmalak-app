@@ -106,7 +106,7 @@ export default function CustomersScreen() {
     }
   }, []);
 
-  const handleIssueVoucher = async (c: CustomerWithMetrics) => {
+  const handleIssueVoucher = (c: CustomerWithMetrics) => {
     if (!settings) return;
     const minPts = Math.max(1, settings.loyaltyRedeemPoints);
     if (c.pointsBalance < minPts) {
@@ -120,32 +120,55 @@ export default function CustomersScreen() {
       );
       return;
     }
-    try {
-      const v = await issueCustomerVoucher({
-        customerId: c.id,
-        pointsToRedeem: c.pointsBalance,
-        settings,
-      });
-      await loadData();
-      const updated = { ...c, pointsBalance: 0 };
-      setSelectedCustomer(updated);
-      setCustomerVouchers((prev) => [v, ...prev]);
-      Alert.alert(
-        tr(language, 'تم إصدار الفاوتشر', 'Voucher Issued'),
-        tr(
-          language,
-          `الكود: ${v.code}\nالقيمة: ${formatMoney(v.discountAmount, currency)}\nصالح حتى: ${v.expiresAt}`,
-          `Code: ${v.code}\nValue: ${formatMoney(v.discountAmount, currency)}\nValid until: ${v.expiresAt}`
-        )
-      );
-    } catch (err) {
-      Alert.alert(
-        tr(language, 'تنبيه', 'Notice'),
-        err instanceof Error
-          ? err.message
-          : tr(language, 'تعذر إصدار الفاوتشر.', 'Could not issue voucher.')
-      );
-    }
+
+    const estVal =
+      Math.round((c.pointsBalance / minPts) * settings.loyaltyRedeemValue * 100) / 100;
+    const vDays = Math.max(1, settings.loyaltyVoucherDays || 30);
+
+    Alert.alert(
+      tr(language, 'تأكيد إصدار الفاوتشر', 'Confirm Voucher Issue'),
+      tr(
+        language,
+        `هل تريد تحويل ${c.pointsBalance} نقطة للعميل "${c.name}" إلى فاوتشر خصم بقيمة ${formatMoney(estVal, currency)} (صالح ${vDays} يوم)؟\n\nسيتم تصفير رصيد النقاط بعد التأكيد.`,
+        `Convert ${c.pointsBalance} points for "${c.name}" into a discount voucher worth ${formatMoney(estVal, currency)} (valid ${vDays} days)?\n\nPoints balance will reset to 0 after confirming.`
+      ),
+      [
+        { text: tr(language, 'إلغاء', 'Cancel'), style: 'cancel' },
+        {
+          text: tr(language, 'تأكيد الإصدار', 'Confirm Issue'),
+          onPress: () => {
+            void (async () => {
+              try {
+                const v = await issueCustomerVoucher({
+                  customerId: c.id,
+                  pointsToRedeem: c.pointsBalance,
+                  settings,
+                });
+                await loadData();
+                const updated = { ...c, pointsBalance: 0 };
+                setSelectedCustomer(updated);
+                setCustomerVouchers((prev) => [v, ...prev]);
+                Alert.alert(
+                  tr(language, 'تم إصدار الفاوتشر', 'Voucher Issued'),
+                  tr(
+                    language,
+                    `الكود: ${v.code}\nالقيمة: ${formatMoney(v.discountAmount, currency)}\nصالح حتى: ${v.expiresAt}`,
+                    `Code: ${v.code}\nValue: ${formatMoney(v.discountAmount, currency)}\nValid until: ${v.expiresAt}`
+                  )
+                );
+              } catch (err) {
+                Alert.alert(
+                  tr(language, 'تنبيه', 'Notice'),
+                  err instanceof Error
+                    ? err.message
+                    : tr(language, 'تعذر إصدار الفاوتشر.', 'Could not issue voucher.')
+                );
+              }
+            })();
+          },
+        },
+      ]
+    );
   };
 
   useEffect(() => {

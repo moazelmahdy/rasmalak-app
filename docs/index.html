@@ -2363,6 +2363,31 @@
       showToast(`تم اختيار العميل: ${c.name}`);
     }
 
+    function confirmIssuePreviewVoucher(cid) {
+      const c = state.customers.find(x => x.id === cid);
+      const s = state.settings;
+      if (!c) return;
+      const pts = c.pointsBalance || 0;
+      const minPts = Math.max(1, s.loyaltyRedeemPoints);
+      if (pts < minPts) return showToast(`يحتاج العميل على الأقل ${minPts} نقطة`);
+      const val = Math.round(((pts / minPts) * s.loyaltyRedeemValue) * 100) / 100;
+      const vDays = Math.max(1, s.loyaltyVoucherDays || 30);
+      openModal(
+        'تأكيد إصدار الفاوتشر',
+        `<div class="space-y-3">
+          <div class="rounded-xl p-3 border text-xs leading-relaxed font-semibold space-y-1.5" style="background:#FFFBEB;border-color:#FDE68A;color:#92400E">
+            <div>هل أنت متأكد من تحويل <strong>${pts} نقطة</strong> للعميل <strong>${esc(c.name)}</strong> إلى قسيمة خصم؟</div>
+            <div>قيمة الفاوتشر: <strong>${fmtMoney(val)}</strong> • صالح لمدة <strong>${vDays} يوم</strong>.</div>
+            <div class="text-[11px] opacity-90">سيتم تصفير رصيد النقاط بعد التأكيد.</div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="openCustomerOrdersModal(${cid})" class="py-2.5 rounded-xl text-xs font-extrabold border" style="background:var(--rm-well);border-color:var(--rm-border);color:var(--rm-text)">إلغاء</button>
+            <button type="button" onclick="issuePreviewVoucher(${cid})" class="py-2.5 rounded-xl text-xs font-extrabold text-white" style="background:#0E4439">تأكيد الإصدار</button>
+          </div>
+        </div>`
+      );
+    }
+
     function issuePreviewVoucher(cid) {
       const c = state.customers.find(x => x.id === cid);
       const s = state.settings;
@@ -2376,6 +2401,7 @@
       state.vouchers = state.vouchers || [];
       state.vouchers.unshift({ id: Date.now(), customerId: cid, code, pointsUsed: pts, discountAmount: val, expiresAt: exp, usedAt: null, orderId: null });
       c.pointsBalance = 0;
+      saveState();
       showToast(`تم إصدار فاوتشر ${code} بقيمة ${fmtMoney(val)}`);
       openCustomerOrdersModal(cid);
       render();
@@ -2404,7 +2430,7 @@
                   <div class="text-xs font-extrabold">⭐ رصيد النقاط: ${c.pointsBalance || 0} نقطة</div>
                   <div class="text-[11px]" style="color:var(--rm-text-sec)">تساوي ${fmtMoney(ptsVal)}</div>
                 </div>
-                <button type="button" onclick="issuePreviewVoucher(${c.id})" class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold text-white" style="background:var(--rm-primary)">تحويل لفاوتشر</button>
+                <button type="button" onclick="confirmIssuePreviewVoucher(${c.id})" class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold text-white" style="background:var(--rm-primary)">تحويل لفاوتشر</button>
               </div>
               ${vList.slice(0, 3).map(v => `
                 <div class="rounded-lg p-2 flex items-center justify-between gap-2 text-[11px]" style="background:var(--rm-card)">
