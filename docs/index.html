@@ -2120,21 +2120,24 @@
 
     function openGuideBrochureModal() {
       openModal(
-        L('دليل استخدام راس مالك (PDF)', 'RasMalak User Guide (PDF)'),
+        L('دليل استخدام رَأْس مَالَك (PDF)', 'RasMalak User Guide (PDF)'),
         `<div class="space-y-3">
           <div class="rounded-xl p-3 border text-xs font-bold leading-relaxed" style="background:#E6F4F1;border-color:#A7F3D0;color:#0E4439">
-            ${L('سيتم إضافة ملف الـ PDF المصوّر بلقطات الشاشة الحقيقية فور اعتماد التصميم النهائي لكل الشاشات.', 'The illustrated PDF guide with real final screenshots will be added once all screens are finalized.')}
+            ${L('دليل مصوّر من 7 صفحات بلقطات شاشة حقيقية من التطبيق — مناسب لمساعدة عملائك وكبروشور للترويج للتطبيق.', 'A 7-page illustrated guide with real app screenshots — ready to onboard merchants and promote the app.')}
           </div>
           <div class="space-y-1.5 text-xs font-semibold" style="color:var(--rm-text)">
-            <div>1. ${L('الغلاف: اعرف ربحك الحقيقي في 10 ثواني', 'Cover: Know your real profit in 10 seconds')}</div>
-            <div>2. ${L('شاشة الأرباح: الكاش الفعلي vs شامل الآجل', 'Profits: Cash vs accrual & monthly goal')}</div>
-            <div>3. ${L('رأس المال: صافي الكاش • المخزون • آجل العملاء', 'Capital: Net cash, inventory & credit due')}</div>
-            <div>4. ${L('المخزون وحاسبة التسعير وتنبيهات النفاد', 'Inventory, pricing calculator & low-stock alerts')}</div>
-            <div>5. ${L('تسجيل طلب وإيصال واتساب بلوجو و QR', 'New order & branded WhatsApp/PDF receipt')}</div>
-            <div>6. ${L('العملاء والمرتجعات وزر واتساب المباشر', 'Customers, returns & direct WhatsApp')}</div>
-            <div>7. ${L('العمل بدون نت والنسخ الاحتياطي السحابي', 'Offline mode & optional cloud backup')}</div>
+            <div>1. ${L('الغلاف: اعرف كسبت كام فعلاً في 10 ثواني', 'Cover: Know your real profit in 10 seconds')}</div>
+            <div>2. ${L('شاشة الأرباح ورأس المال (كاش فعلي vs شامل الآجل)', 'Profits & Capital (Cash vs Accrual)')}</div>
+            <div>3. ${L('المخزون والخدمات وحاسبة التسعير وتنبيهات النفاد', 'Inventory, services & pricing calculator')}</div>
+            <div>4. ${L('الطلبات وعروض الأسعار والتتبع والمرتجعات', 'Orders, quotes, tracking & returns')}</div>
+            <div>5. ${L('إيصال واتساب و PDF الفاخر بلوجو و QR', 'Branded WhatsApp & PDF receipt')}</div>
+            <div>6. ${L('العملاء ونظام المكافآت وقسيمة الخصم', 'Customers, loyalty & voucher ticket')}</div>
+            <div>7. ${L('الخصوصية، العمل بدون إنترنت، والنسخ الاحتياطي', 'Privacy, offline mode & backup')}</div>
           </div>
-          <button type="button" onclick="closeModal()" class="w-full py-2.5 rounded-xl text-white text-xs font-extrabold" style="background:#0E4439">${L('حسناً', 'Got it')}</button>
+          <a href="./rasmalak_brochure.pdf" target="_blank" rel="noopener" class="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl text-white text-xs font-extrabold" style="background:#0E4439;text-decoration:none">
+            <span>${L('فتح / تحميل البروشور (PDF)', 'Open / Download Brochure (PDF)')}</span>
+          </a>
+          <button type="button" onclick="closeModal()" class="w-full py-2 rounded-xl text-xs font-bold" style="background:var(--rm-soft);color:var(--rm-text)">${L('إغلاق', 'Close')}</button>
         </div>`
       );
     }
