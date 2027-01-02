@@ -1798,21 +1798,22 @@
       ];
       return `
         <div class="p-4 space-y-3.5">
-          <div class="rounded-[22px] p-5 text-white space-y-3 shadow-md" style="background:linear-gradient(135deg,#0E4439 0%,#145648 100%)">
+          <div class="rounded-[22px] px-4 py-4 text-white space-y-2.5 shadow-md" style="background:linear-gradient(135deg,#0E4439 0%,#145648 100%)">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[13.5px] font-bold" style="color:rgba(255,255,255,0.92)">${L('رأس مال المخزون (بالتكلفة)', 'Inventory Value (At Cost)')}</span>
-              <span class="text-[11.5px] font-extrabold px-2.5 py-0.5 rounded-full text-white" style="background:rgba(255,255,255,0.16)">${sum.totalUnits} ${L('قطعة', 'pcs')}</span>
+              <span class="text-[15px] font-extrabold" style="color:rgba(255,255,255,0.95)">${L('رأس مال المخزون (بالتكلفة)', 'Inventory Value (At Cost)')}</span>
+              <span class="text-[12.5px] font-extrabold px-3 py-1 rounded-full text-white" style="background:rgba(255,255,255,0.18)">${sum.totalUnits} ${L('قطعة', 'pcs')}</span>
             </div>
-            <div class="text-[34px] font-black text-white tabular-nums leading-none">${fmtMoney(sum.totalCostValue)}</div>
-            <div class="h-px" style="background:rgba(255,255,255,0.16)"></div>
-            <div class="grid grid-cols-2 divide-x divide-white/15">
-              <div class="pl-3">
-                <div class="text-xs font-semibold" style="color:rgba(255,255,255,0.78)">${L('قيمة البيع', 'Retail Value')}</div>
-                <div class="text-lg font-black text-white tabular-nums mt-0.5">${fmtMoney(sum.totalRetailValue)}</div>
+            <div class="text-[40px] font-black text-white tabular-nums leading-none text-center py-1">${fmtMoney(sum.totalCostValue)}</div>
+            <div class="h-px" style="background:rgba(255,255,255,0.18)"></div>
+            <div class="flex items-center">
+              <div class="flex-1 text-center">
+                <div class="text-[13.5px] font-bold" style="color:rgba(255,255,255,0.85)">${L('قيمة البيع', 'Retail Value')}</div>
+                <div class="text-[22px] font-black text-white tabular-nums mt-0.5 leading-tight">${fmtMoney(sum.totalRetailValue)}</div>
               </div>
-              <div class="pr-3">
-                <div class="text-xs font-semibold" style="color:rgba(255,255,255,0.78)">${L('المكسب المتوقع', 'Expected Profit')}</div>
-                <div class="text-lg font-black tabular-nums mt-0.5" style="color:#6EE7B7">${fmtMoney(sum.expectedProfit)}</div>
+              <div class="w-px h-9 shrink-0" style="background:rgba(255,255,255,0.2)"></div>
+              <div class="flex-1 text-center">
+                <div class="text-[13.5px] font-bold" style="color:rgba(255,255,255,0.85)">${L('المكسب المتوقع', 'Expected Profit')}</div>
+                <div class="text-[22px] font-black tabular-nums mt-0.5 leading-tight" style="color:#6EE7B7">${fmtMoney(sum.expectedProfit)}</div>
               </div>
             </div>
           </div>

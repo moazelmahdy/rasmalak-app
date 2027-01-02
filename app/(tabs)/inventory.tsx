@@ -380,43 +380,44 @@ export default function InventoryScreen() {
               {
                 backgroundColor: '#0E4439',
                 borderRadius: 22,
-                padding: 18,
-                gap: 12,
+                paddingHorizontal: 16,
+                paddingVertical: 15,
+                gap: 11,
                 shadowColor: '#0E4439',
               },
             ]}
           >
             <View style={styles.capitalHeader}>
-              <Text style={[styles.capitalTitle, { fontSize: 13.5, color: 'rgba(255,255,255,0.9)' }]}>
+              <Text style={[styles.capitalTitle, { fontSize: 15, fontWeight: '800', color: 'rgba(255,255,255,0.95)' }]}>
                 {tr(language, 'رأس مال المخزون (بالتكلفة)', 'Inventory Value (At Cost)')}
               </Text>
-              <View style={{ backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: RADIUS.full, paddingHorizontal: 10, paddingVertical: 3 }}>
-                <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#FFFFFF' }}>
+              <View style={{ backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: RADIUS.full, paddingHorizontal: 12, paddingVertical: 4 }}>
+                <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#FFFFFF' }}>
                   {formatNumber(summary?.totalUnits ?? 0)} {tr(language, 'قطعة', 'pcs')}
                 </Text>
               </View>
             </View>
-            <Text style={[styles.capitalValue, { fontSize: 34, fontWeight: '900', color: '#FFFFFF' }]}>
+            <Text style={[styles.capitalValue, { fontSize: 40, fontWeight: '900', color: '#FFFFFF', textAlign: 'center', paddingVertical: 2 }]}>
               {formatMoney(summary?.totalCostValue ?? 0, currency)}
             </Text>
 
-            <View style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.16)' }} />
+            <View style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.18)' }} />
 
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={{ fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.78)' }}>
+              <View style={{ flex: 1, alignItems: 'center', gap: 3 }}>
+                <Text style={{ fontSize: 13.5, fontWeight: '700', color: 'rgba(255,255,255,0.85)' }}>
                   {tr(language, 'قيمة البيع', 'Retail Value')}
                 </Text>
-                <Text style={{ fontSize: 18, fontWeight: '900', color: '#FFFFFF' }}>
+                <Text style={{ fontSize: 22, fontWeight: '900', color: '#FFFFFF' }}>
                   {formatMoney(summary?.totalRetailValue ?? 0, currency)}
                 </Text>
               </View>
-              <View style={{ width: 1, height: 30, backgroundColor: 'rgba(255,255,255,0.14)', marginHorizontal: 12 }} />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={{ fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.78)' }}>
+              <View style={{ width: 1, height: 34, backgroundColor: 'rgba(255,255,255,0.2)' }} />
+              <View style={{ flex: 1, alignItems: 'center', gap: 3 }}>
+                <Text style={{ fontSize: 13.5, fontWeight: '700', color: 'rgba(255,255,255,0.85)' }}>
                   {tr(language, 'المكسب المتوقع', 'Expected Profit')}
                 </Text>
-                <Text style={{ fontSize: 18, fontWeight: '900', color: '#6EE7B7' }}>
+                <Text style={{ fontSize: 22, fontWeight: '900', color: '#6EE7B7' }}>
                   {formatMoney(summary?.expectedProfit ?? 0, currency)}
                 </Text>
               </View>
