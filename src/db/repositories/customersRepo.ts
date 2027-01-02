@@ -32,8 +32,14 @@ export async function listCustomers(search?: string): Promise<Customer[]> {
   if (search?.trim()) {
     const q = `%${search.trim()}%`;
     const rows = await db.getAllAsync<CustomerRow>(
-      'SELECT * FROM customers WHERE name LIKE ? OR phone LIKE ? ORDER BY updated_at DESC',
-      [q, q]
+      `SELECT * FROM customers c
+       WHERE c.name LIKE ? OR c.phone LIKE ?
+          OR EXISTS (
+            SELECT 1 FROM customer_vouchers v
+            WHERE v.customer_id = c.id AND UPPER(v.code) LIKE UPPER(?)
+          )
+       ORDER BY c.updated_at DESC`,
+      [q, q, q]
     );
     return rows.map(mapCustomer);
   }

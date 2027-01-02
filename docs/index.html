@@ -1851,7 +1851,9 @@
         if (ui.custFilter === 'dormant' && !(c.daysSinceLastOrder !== null && c.daysSinceLastOrder >= dormantMin)) return false;
         if (ui.custFilter === 'returns' && c.returnCount < 1) return false;
         if (ui.custFilter === 'credit' && c.totalDue <= 0) return false;
-        return q ? (c.name.toLowerCase().includes(q) || (c.phone || '').includes(q)) : true;
+        if (!q) return true;
+        const hasVoucher = (state.vouchers || []).some(v => v.customerId === c.id && (v.code || '').toLowerCase().includes(q));
+        return c.name.toLowerCase().includes(q) || (c.phone || '').includes(q) || hasVoucher;
       });
       if (!list.length) return `<div class="rm-card rounded-2xl p-6 text-center text-xs" style="color:var(--rm-muted)">لا يوجد عملاء مطابقين للبحث.</div>`;
       return list.map(c => `
@@ -1884,7 +1886,7 @@
 
           <div class="rm-input rounded-xl px-3 py-2 flex items-center gap-2">
             <span style="color:var(--rm-muted)">${ICONS.search}</span>
-            <input type="text" value="${esc(ui.custSearch)}" oninput="ui.custSearch=this.value;renderCustomersListOnly()" placeholder="بحث باسم العميل أو رقم الجوال..." class="flex-1 bg-transparent outline-none text-xs" style="color:var(--rm-text)" />
+            <input type="text" value="${esc(ui.custSearch)}" oninput="ui.custSearch=this.value;renderCustomersListOnly()" placeholder="بحث بالاسم أو الرقم أو كود القسيمة..." class="flex-1 bg-transparent outline-none text-xs" style="color:var(--rm-text)" />
           </div>
 
           <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">

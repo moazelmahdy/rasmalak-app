@@ -226,7 +226,7 @@ export default function CustomersScreen() {
             <TextInput
               value={search}
               onChangeText={setSearch}
-              placeholder={tr(language, 'بحث باسم العميل أو رقم التليفون...', 'Search by name or phone...')}
+              placeholder={tr(language, 'بحث بالاسم أو الرقم أو كود القسيمة...', 'Search by name, phone, or voucher code...')}
               placeholderTextColor={colors.textMuted}
               style={[styles.searchInput, { color: colors.text }]}
             />
