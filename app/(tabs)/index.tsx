@@ -932,20 +932,22 @@ export default function ProfitsScreen() {
                   cardStyle,
                   {
                     flex: 1,
-                    padding: 10,
+                    paddingVertical: 12,
+                    paddingHorizontal: 8,
                     gap: 8,
                     borderRadius: 16,
                     borderWidth: showExpensesList ? 1.5 : 1,
                     borderColor: showExpensesList ? '#0E4439' : colors.border,
                     justifyContent: 'space-between',
+                    alignItems: 'center',
                   },
                 ]}
               >
-                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
-                  <View style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' }}>
-                    <Receipt size={15} color="#475569" />
+                <View style={{ alignItems: 'center', gap: 7 }}>
+                  <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' }}>
+                    <Receipt size={20} color="#475569" />
                   </View>
-                  <Text style={{ flex: 1, fontSize: 10.5, fontWeight: '800', color: colors.text, lineHeight: 15 }} numberOfLines={2}>
+                  <Text style={{ fontSize: 11, fontWeight: '800', color: colors.text, lineHeight: 15, textAlign: 'center' }} numberOfLines={2}>
                     {tr(language, `عرض مصاريف الفترة (${expenses.length})`, `Period Expenses (${expenses.length})`)}
                   </Text>
                 </View>
@@ -979,6 +981,7 @@ export default function ProfitsScreen() {
                     }
                   }}
                   style={{
+                    width: '100%',
                     flexDirection: 'row',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -989,7 +992,7 @@ export default function ProfitsScreen() {
                   }}
                 >
                   <FileText size={11} color="#334155" />
-                  <Text style={{ fontSize: 10, fontWeight: '800', color: '#334155' }}>
+                  <Text style={{ fontSize: 10.5, fontWeight: '800', color: '#334155' }}>
                     {exportingExpensesPdf ? '...' : '↓ PDF'}
                   </Text>
                 </Pressable>
@@ -1002,20 +1005,22 @@ export default function ProfitsScreen() {
                   cardStyle,
                   {
                     flex: 1,
-                    padding: 10,
+                    paddingVertical: 12,
+                    paddingHorizontal: 8,
                     gap: 8,
                     borderRadius: 16,
                     borderWidth: showYearlyList ? 1.5 : 1,
                     borderColor: showYearlyList ? '#0E4439' : colors.border,
                     justifyContent: 'space-between',
+                    alignItems: 'center',
                   },
                 ]}
               >
-                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
-                  <View style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: '#E6F4F1', alignItems: 'center', justifyContent: 'center' }}>
-                    <Calendar size={15} color="#0E4439" />
+                <View style={{ alignItems: 'center', gap: 7 }}>
+                  <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: '#E6F4F1', alignItems: 'center', justifyContent: 'center' }}>
+                    <Calendar size={20} color="#0E4439" />
                   </View>
-                  <Text style={{ flex: 1, fontSize: 10.5, fontWeight: '800', color: colors.text, lineHeight: 15 }} numberOfLines={2}>
+                  <Text style={{ fontSize: 11, fontWeight: '800', color: colors.text, lineHeight: 15, textAlign: 'center' }} numberOfLines={2}>
                     {tr(language, `تفاصيل أرباح الشهور (${year})`, `Monthly Profits (${year})`)}
                   </Text>
                 </View>
@@ -1043,6 +1048,7 @@ export default function ProfitsScreen() {
                     }
                   }}
                   style={{
+                    width: '100%',
                     flexDirection: 'row',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -1053,7 +1059,7 @@ export default function ProfitsScreen() {
                   }}
                 >
                   <FileText size={11} color="#334155" />
-                  <Text style={{ fontSize: 10, fontWeight: '800', color: '#334155' }}>
+                  <Text style={{ fontSize: 10.5, fontWeight: '800', color: '#334155' }}>
                     {exportingYearlyPdf ? '...' : '↓ PDF'}
                   </Text>
                 </Pressable>
@@ -1066,20 +1072,22 @@ export default function ProfitsScreen() {
                   cardStyle,
                   {
                     flex: 1,
-                    padding: 10,
+                    paddingVertical: 12,
+                    paddingHorizontal: 8,
                     gap: 8,
                     borderRadius: 16,
                     borderWidth: showProductPerf ? 1.5 : 1,
                     borderColor: showProductPerf ? '#0E4439' : colors.border,
                     justifyContent: 'space-between',
+                    alignItems: 'center',
                   },
                 ]}
               >
-                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
-                  <View style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: '#FEF3C7', alignItems: 'center', justifyContent: 'center' }}>
-                    <Award size={15} color="#D97706" />
+                <View style={{ alignItems: 'center', gap: 7 }}>
+                  <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: '#FEF3C7', alignItems: 'center', justifyContent: 'center' }}>
+                    <Award size={20} color="#D97706" />
                   </View>
-                  <Text style={{ flex: 1, fontSize: 10.5, fontWeight: '800', color: colors.text, lineHeight: 15 }} numberOfLines={2}>
+                  <Text style={{ fontSize: 11, fontWeight: '800', color: colors.text, lineHeight: 15, textAlign: 'center' }} numberOfLines={2}>
                     {tr(language, `تحليل أداء المنتجات (${productPerfRows.length})`, `Product Perf (${productPerfRows.length})`)}
                   </Text>
                 </View>
@@ -1107,6 +1115,7 @@ export default function ProfitsScreen() {
                     }
                   }}
                   style={{
+                    width: '100%',
                     flexDirection: 'row',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -1117,7 +1126,7 @@ export default function ProfitsScreen() {
                   }}
                 >
                   <FileText size={11} color="#334155" />
-                  <Text style={{ fontSize: 10, fontWeight: '800', color: '#334155' }}>
+                  <Text style={{ fontSize: 10.5, fontWeight: '800', color: '#334155' }}>
                     {exportingPerfPdf ? '...' : '↓ PDF'}
                   </Text>
                 </Pressable>
