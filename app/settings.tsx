@@ -62,7 +62,9 @@ export default function SettingsScreen() {
   );
   const [qrImageUri, setQrImageUri] = useState<string | null>(settings?.qrImageUri ?? null);
   const [qrLabel, setQrLabel] = useState(
-    settings?.qrLabel ?? 'امسح للتواصل مع المتجر'
+    settings?.qrLabel && settings.qrLabel !== 'امسح للتواصل مع المتجر' && settings.qrLabel !== 'امسح للتواصل أو للدفع'
+      ? settings.qrLabel
+      : ''
   );
   const [currency, setCurrency] = useState<CurrencyCode>(settings?.currency ?? 'EGP');
   const [brandColor, setBrandColor] = useState(settings?.brandColor ?? colors.primary);
@@ -845,8 +847,8 @@ export default function SettingsScreen() {
               onChangeText={setQrLabel}
               placeholder={tr(
                 language,
-                'مثال: امسح للدفع عبر إنستاباي أو للتواصل',
-                'e.g. Scan to pay or contact us'
+                'امسح الكود للدفع أو المتابعة',
+                'Scan code to pay or follow us'
               )}
               placeholderTextColor={colors.textMuted}
               style={inputStyle}

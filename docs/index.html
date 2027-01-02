@@ -260,7 +260,7 @@
           storeLink: '',
           qrMode: 'upload',
           qrImageUri: null,
-          qrLabel: 'امسح للتواصل أو للدفع',
+          qrLabel: '',
           logoUri: null,
           currency: 'EGP',
           brandColor: '#0F766E',
@@ -1981,7 +1981,7 @@
                 </div>`
               : `<div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('رابط إنستجرام / إنستاباي / متجرك (اختياري)', 'Store / Instagram / Payment link (optional)')}</label><input id="setStoreLink" type="text" value="${esc(s.storeLink)}" oninput="state.settings.storeLink=this.value" placeholder="${L('لو سيبته فاضي هيعمل QR لرقم الواتساب تلقائياً', 'Leave empty for automatic WhatsApp QR')}" class="rm-input w-full rounded-xl px-3 py-2 outline-none" /></div>`
             }
-            <div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('النص تحت الباركود', 'Label below QR')}</label><input id="setQrLabel" type="text" value="${esc(s.qrLabel)}" oninput="state.settings.qrLabel=this.value" placeholder="${L('مثال: امسح للدفع أو للتواصل', 'e.g. Scan to pay or contact us')}" class="rm-input w-full rounded-xl px-3 py-2 outline-none" /></div>
+            <div><label class="text-xs font-bold block mb-1" style="color:var(--rm-muted)">${L('النص تحت الباركود', 'Label below QR')}</label><input id="setQrLabel" type="text" value="${esc(s.qrLabel && s.qrLabel !== 'امسح للتواصل أو للدفع' && s.qrLabel !== 'امسح للتواصل مع المتجر' ? s.qrLabel : '')}" oninput="state.settings.qrLabel=this.value" placeholder="${L('امسح الكود للدفع أو المتابعة', 'Scan code to pay or follow us')}" class="rm-input w-full rounded-xl px-3 py-2 outline-none" /></div>
             <div class="rm-well rounded-xl p-3 flex flex-col items-center gap-1.5">
               <div class="text-xs font-bold" style="color:var(--rm-muted)">${L('معاينة الباركود كما سيظهر على الإيصال:', 'QR preview on receipt:')}</div>
               ${(s.qrMode === 'upload' && s.qrImageUri)
@@ -2102,7 +2102,7 @@
       if (nameEl && nameEl.value.trim()) state.settings.storeName = nameEl.value.trim();
       if (openCashEl) state.settings.openingCash = Math.max(0, parseNum(openCashEl.value));
       if (linkEl) state.settings.storeLink = linkEl.value.trim();
-      if (labelEl) state.settings.qrLabel = labelEl.value.trim() || L('امسح للتواصل مع المتجر', 'Scan to contact store');
+      if (labelEl) state.settings.qrLabel = labelEl.value.trim();
       if (polEl) state.settings.returnPolicy = polEl.value.trim();
       saveState();
       ui.loyaltyEditing = false;
